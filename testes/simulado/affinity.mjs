@@ -249,6 +249,8 @@ try {
   confere('recorte mostra as proporções', await barra.js("document.querySelector('#modos').hidden && !document.querySelector('#proporcoes').hidden && document.querySelector('#aplicar').textContent==='Concluir'"));
   await dormir(200);
   await salvar(barra, 'e-recorte-livre');
+  // Com o mouse em cima ou desligado, o botão aceso continua na cor de destaque.
+  confere('botões acesos ficam visíveis', await barra.js("['recortar','espelharH'].every(n=>getComputedStyle(document.querySelector('[data-ferramenta='+n+']')).backgroundColor===getComputedStyle(document.querySelector('#aplicar')).backgroundColor)"));
   await barra.clicar('#proporcoes button:nth-child(4)');
   const recorte = () => barra.js("['x','y','width','height'].map(k=>+document.querySelector('#previa .quadro').getAttribute(k))");
   const r0 = await recorte();
