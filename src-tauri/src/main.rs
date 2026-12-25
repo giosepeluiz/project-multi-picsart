@@ -82,7 +82,7 @@ fn main() {
             }
         }))
         .invoke_handler(tauri::generate_handler![
-            estado, trocar, adicionar, renomear, remover, navegar, copiar_atual, modal, definir, abrir_link, janela,
+            estado, trocar, adicionar, renomear, remover, navegar, modal, definir, abrir_link, janela,
             tecnicas, identidade, atalho_conta, entrega_inicio, entrega_parte, entrega_fim, entrega_cancelar, copiar,
             baixar, arrastar
         ])

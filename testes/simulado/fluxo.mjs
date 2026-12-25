@@ -50,6 +50,7 @@ try {
     await ate(() => barra.js(`document.querySelectorAll(".conta").length===${i} && document.querySelector("[aria-selected=true]").innerText.includes("@conta_${i}")`), 'conta ' + i);
     if (i === 3) await salvar(barra, 'barra-3-contas');
   }
+  confere('copiar não fica na barra', !(await barra.js('document.querySelector("header").innerText.includes("Copiar")')));
   confere('o + some com cinco contas', await barra.js('document.querySelector("#adicionar").hidden'));
   confere('sexta conta é recusada pelo app', (await barra.js('__TAURI_INTERNALS__.invoke("adicionar").then(()=>"criou",e=>e)')) === 'limite');
 
@@ -70,7 +71,7 @@ try {
   confere('troca por clique e por atalho', true);
 
   // Copiar sem imagem aberta, depois 8K.
-  await barra.clicar('#copiar');
+  await t1.tecla('C', 'KeyC', 67, 10);
   await aviso(t1, 'Abra uma imagem');
   confere('copiar sem imagem avisa', true);
   await t1.clicar('#g-grande');
@@ -108,7 +109,7 @@ try {
     await t1.clicar('#g-' + id);
     await ate(() => t1.js(`document.querySelector("#aberta").src.includes("${id}")`), id);
     await dormir(400);
-    await barra.clicar('#copiar');
+    await t1.tecla('C', 'KeyC', 67, 10);
     await aviso(t1, texto, 30000);
     confere(`imagem ${id}: avisa e não copia`, conferirArea('grande.jpg').includes('png=igual'));
   }

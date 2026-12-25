@@ -161,7 +161,6 @@ $('#adicionar').onclick = async (e) => {
   await chamar('adicionar');
   b.disabled = false;
 };
-$('#copiar').onclick = async () => { if (!$('#fundo').hidden) await fecharPainel(); chamar('copiar_atual'); };
 document.querySelectorAll('[data-navegar]').forEach((b) => { b.onclick = () => chamar('navegar', { acao: b.dataset.navegar }); });
 document.querySelectorAll('[data-janela]').forEach((b) => { b.onclick = () => chamar('janela', { acao: b.dataset.janela }); });
 document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input, #corpo')) e.preventDefault(); });
@@ -173,7 +172,6 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     if (estado.contas.some((c) => c.id === id)) irPara(id);
   }
-  if (e.ctrlKey && e.shiftKey && e.code === 'KeyC') { e.preventDefault(); $('#copiar').click(); }
   // Mantém o Tab dentro do painel aberto.
   if (e.key === 'Tab' && aberto) {
     const f = [...$('#painel').querySelectorAll('button, select, input, [tabindex="0"]')];

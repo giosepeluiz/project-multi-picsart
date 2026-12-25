@@ -5,6 +5,6 @@
   "permissions": [
     "core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize",
     "allow-estado", "allow-trocar", "allow-adicionar", "allow-renomear", "allow-remover", "allow-navegar",
-    "allow-copiar-atual", "allow-modal", "allow-definir", "allow-abrir-link", "allow-janela", "allow-tecnicas"
+    "allow-modal", "allow-definir", "allow-abrir-link", "allow-janela", "allow-tecnicas"
   ]
 }

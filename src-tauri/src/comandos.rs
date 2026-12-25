@@ -134,11 +134,6 @@ pub fn navegar(app: AppHandle, acao: String) -> R<()> {
 }
 
 #[tauri::command]
-pub fn copiar_atual(app: AppHandle) -> R<()> {
-    tela_ativa(&app)?.eval("window.__multiPicsart?.copiarAtual()").map_err(falha)
-}
-
-#[tauri::command]
 pub fn modal(app: AppHandle, s: State<App>, aberto: bool) {
     s.tela.lock().unwrap().modal = aberto;
     navegador::arrumar(&app);

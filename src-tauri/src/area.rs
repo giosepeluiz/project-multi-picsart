@@ -84,7 +84,7 @@ fn escrever_dib(rgba: &RgbaImage, destino: &mut [u8]) {
     let passo = l as usize * 4;
     let linhas = rgba.as_raw().chunks_exact(passo).rev();
     for (d, o) in destino[CABECALHO..].chunks_exact_mut(passo).zip(linhas) {
-        for (p, q) in d.as_chunks_mut::<4>().0.iter_mut().zip(o.chunks_exact(4)) {
+        for (p, q) in d.as_chunks_mut::<4>().0.iter_mut().zip(o.as_chunks::<4>().0) {
             p.copy_from_slice(&[q[2], q[1], q[0], q[3]]);
         }
     }

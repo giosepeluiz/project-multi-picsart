@@ -322,7 +322,6 @@
   // ---------- O que o app chama ----------
   const CORES = ['#FF47FF', '#42C6FF', '#24C7C2', '#FFB340', '#A78BFA'];
   Object.defineProperty(window, '__multiPicsart', { value: Object.freeze({
-    copiarAtual,
     aviso: (c, tipo) => aviso(c, tipo),
     voceEsta: (nome, id) => {
       const rotulo = nome || t('conta', { n: id });
