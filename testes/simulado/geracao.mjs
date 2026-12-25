@@ -37,7 +37,7 @@ try {
   await aviso(t1, 'Perfil Padrão aplicado');
   console.log('      aplicar perfil:', Date.now() - ini, 'ms');
   await espera(t1, { modelo: 'gemini-nano-banana-3', resolution: '4K', aspectRatio: 'auto', thinkingLevel: 'high', background: 'opaque', count: 1 }, 'Padrão aplicado inteiro');
-  confere('janelas do site ficaram fechadas', await t1.js('!janela && !document.adoptedStyleSheets.length'));
+  confere('janelas do site ficaram fechadas', await t1.js('!janela && document.adoptedStyleSheets.length === 2'));
   await salvar(t1, 'g-fileira');
   await t1.tecla('3', 'Digit3', 51, 1);
   await espera(t1, { modelo: 'gemini-3.1-flash-image', resolution: '1K', aspectRatio: '1:1', thinkingLevel: 'minimal' }, 'Alt+3 aplica o Rápido');

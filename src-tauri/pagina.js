@@ -125,15 +125,32 @@
     :host{--botao:#2F2F2F;--hover:#3B3B3B;--borda:#3B3B3B;--texto:#fff;--t2:#B3B3B3;--ok:#24C7C2;--erro:#FF6B6B;color:var(--texto)}
     :host([claro]){--botao:#ECECEC;--hover:#E0E0E0;--borda:#D9D9D9;--texto:#121212;--t2:#4D4D4D;--ok:#00736F;--erro:#C62828}
     *{box-sizing:border-box}
-    .grupo{display:flex;flex-direction:column;gap:8px;width:100%;margin:0 0 8px}
+    .grupo{display:flex;flex-direction:column;gap:8px;width:100%}
+    .nomenu{padding:0 0 4px;margin:0 0 4px;border-bottom:1px solid var(--borda)}
+    .nomenu button{justify-content:flex-start;height:36px;padding:0 12px;border-radius:10px;background:transparent}
+    .usar button{height:42px;padding:0 8px;font-weight:500}
+    .nomenu button:hover{background:var(--hover)}
     button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--botao);color:var(--texto);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}
     button:hover{background:var(--hover)}
     button.principal{background:#FF47FF;color:#000}
     button.principal:hover{background:#FF6BFF}
     button:focus-visible{outline:2px solid #42C6FF;outline-offset:2px}
     button[disabled]{opacity:.6;cursor:default}
-    .dica{margin:0;font-size:12px;text-align:center;color:var(--t2)}
     .aviso{position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;max-width:min(480px,90vw);padding:12px 16px;border:1px solid var(--borda);border-radius:16px;background:var(--botao);font-size:14px;line-height:1.4}
+    .carregando{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:rgba(12,12,16,.55);backdrop-filter:blur(28px) saturate(1.3);color:#fff;font-family:system-ui,sans-serif;transition:opacity .25s}
+    .carregando.sai{opacity:0;pointer-events:none}
+      .carregando svg{position:relative;width:96px;height:96px;overflow:visible;filter:drop-shadow(0 0 22px rgba(255,71,255,.45))}
+    .palco{position:relative;display:grid;place-items:center;width:200px;height:180px}
+    .aura{position:absolute;width:180px;height:180px;border-radius:50%;background:conic-gradient(#FF47FF,#A78BFA,#42C6FF,#24C7C2,#FF47FF);filter:blur(42px);opacity:.45;animation:girar 5s linear infinite}
+    .carregando path{transform-box:fill-box;transform-origin:center}
+    .grande{animation:brilho 1.8s ease-in-out infinite}
+    .grande:nth-of-type(2){animation-delay:.35s}.grande:nth-of-type(3){animation-delay:.7s}
+    .po{animation:subir 3.8s ease-out infinite}
+    @keyframes girar{to{transform:rotate(1turn)}}
+    @keyframes subir{0%{transform:translateY(10px) scale(.2);opacity:0}30%{opacity:1}100%{transform:translateY(-110px) scale(1) rotate(90deg);opacity:0}}
+    .carregando p{margin:0;min-height:24px;font-size:16px;font-weight:600}
+    @keyframes brilho{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.62) rotate(45deg);opacity:.55}}
+    @media (prefers-reduced-motion:reduce){.carregando path,.aura{animation:none}.po{opacity:0}}
     .aviso.topo{bottom:auto;top:24px}
     .aviso b{display:block;font-weight:700}.aviso span span{color:var(--t2)}
     .aviso .ok{color:var(--ok)}.aviso .erro{color:var(--erro)}
@@ -152,6 +169,7 @@
     .alterado{flex:none;font-size:12px;color:var(--t2)}
     @media (prefers-reduced-motion:reduce){*{transition:none!important}}`);
   const siteClaro = () => {
+    if (!document.body) return false;
     const c = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g)?.map(Number);
     return !!c && c[3] !== 0 && (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 > 140;
   };
@@ -161,6 +179,50 @@
     r.adoptedStyleSheets = [folha];
     h.toggleAttribute('claro', siteClaro());
     return [h, r];
+  };
+
+  // ---------- Carregamento: fica na frente até o site e a última configuração estarem prontos ----------
+  let carregando = null, trocaFrase = 0;
+  const mostrarCarregando = () => {
+    if (!/^\/ai-playground(\/|$)/.test(location.pathname) || !document.documentElement) return;
+    const [h, r] = caixa();
+    h.dataset.mpCarregando = '';
+    const no = (nome, v, ...filhos) => { const e = document.createElementNS('http://www.w3.org/2000/svg', nome); for (const k in v) e.setAttribute(k, v[k]); e.append(...filhos); return e; };
+    // Desenho próprio: estrelas de quatro pontas.
+    const estrela = (x, y, z, resto) => no('path', { d: `M${x} ${y - z}Q${x + z * .14} ${y - z * .14} ${x + z} ${y}Q${x + z * .14} ${y + z * .14} ${x} ${y + z}Q${x - z * .14} ${y + z * .14} ${x - z} ${y}Q${x - z * .14} ${y - z * .14} ${x} ${y - z}Z`, ...resto });
+    const cor = (offset, c) => no('stop', { offset, 'stop-color': c });
+    const s = no('svg', { viewBox: '0 0 96 96', 'aria-hidden': 'true' },
+      no('defs', {}, no('linearGradient', { id: 'g', x1: 0, y1: 0, x2: 1, y2: 1 }, cor(0, '#FF47FF'), cor(.55, '#A78BFA'), cor(1, '#42C6FF'))),
+      ...[[40, 54, 32], [74, 24, 16], [78, 74, 10]].map(([x, y, z]) => estrela(x, y, z, { fill: 'url(#g)', class: 'grande' })),
+      // Poeira mágica: sobe, brilha e some.
+      ...[-34, -12, 14, 48, 82, 104, 128].map((x, i) => estrela(x, 96 + (i % 3) * 14, 3 + (i % 3), { fill: ['#FF47FF', '#42C6FF', '#FFFFFF'][i % 3], class: 'po', style: `animation-delay:${-i * .55}s` })));
+    const palco = el('div', 'palco', el('div', 'aura'), s);
+    const p = el('p', '');
+    p.setAttribute('role', 'status');
+    const fundo = el('div', 'carregando', palco, p);
+    r.append(fundo);
+    let n = 0;
+    const frase = () => {
+      const l = t('carregando').split('|');
+      if (!l[0]) return;
+      // A primeira é sempre a que explica; as outras vêm em ordem sorteada.
+      p.textContent = n++ ? l[1 + Math.floor(Math.random() * (l.length - 1))] : l[0];
+      p.animate?.([{ opacity: 0 }, { opacity: 1 }], 300);
+    };
+    trocaFrase = setInterval(() => { if (n) frase(); }, 2200);
+    // Um clique dispensa. E nunca prende a pessoa: some sozinho em 10 segundos.
+    fundo.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); esconderCarregando(); });
+    setTimeout(() => esconderCarregando(), 10000);
+    document.documentElement.append(h);
+    carregando = { h, fundo, frase };
+  };
+  const esconderCarregando = () => {
+    if (!carregando) return;
+    const { h, fundo } = carregando;
+    carregando = null;
+    clearInterval(trocaFrase);
+    fundo.classList.add('sai');
+    setTimeout(() => h.remove(), 260);
   };
 
   // ---------- Avisos ----------
@@ -203,41 +265,97 @@
   };
 
   // ---------- Botões no painel da imagem ----------
+  const q = (id) => document.querySelector(`[data-testid="${CSS.escape(id)}"]`);
   const visivel = (i) => { const r = i.getBoundingClientRect(); return r.width * r.height; };
   const imagemDoPainel = () => {
+    const maior = (n) => [...n.querySelectorAll('img')].filter((x) => visivel(x) > 40000).sort((a, b) => visivel(b) - visivel(a))[0];
     let n = document.querySelector('[data-testid="generation-download"]');
-    for (let i = 0; n && n !== document.body && i < 20; i++, n = n.parentElement) {
-      const imgs = [...n.querySelectorAll('img')].filter((x) => visivel(x) > 40000).sort((a, b) => visivel(b) - visivel(a));
+    // O site põe a mesma foto desfocada ao fundo: a que vale é a do lugar da foto.
+    const lugar = n && document.querySelector('[data-testid="image-holder"]');
+    if (lugar && maior(lugar)) return maior(lugar);
+    for (let k = 0; n && n !== document.body && k < 20; k++, n = n.parentElement) {
       // A maior imagem do painel é a aberta. Se ela não for conhecida, não troca por outra.
-      if (imgs.length) return imgs[0];
+      const img = maior(n);
+      if (img) return img;
     }
     return null;
   };
-  let grupo = null, dica = null, preparada = '';
+
+  // O site tem duas versões deste painel ("rail" e "current") e pode mostrar qualquer uma.
+  // Janela baixa: os textos vão para uma faixa embaixo da foto. Com altura de sobra, ficam na coluna do site.
+  // Só estilo: nada sai do lugar no React. Vídeo e áudio ficam como o site fez.
+  const RAIL = '[data-testid=file-preview-root][data-panel-preview]:not([data-is-mobile])';
+  const FOTO = ':not(:has([data-testid=image-holder] :is(video,audio)))';
+  const BAIXA = '@media(min-width:768px) and (max-height:859px)';
+  const ANIMAR = '[data-testid=generation-action-video]:not([aria-haspopup])';
+  const FAIXA = 'height:var(--mp);box-sizing:border-box;overflow:auto;scrollbar-width:thin;';
+  const arranjo = new CSSStyleSheet();
+  arranjo.replaceSync(`
+    /* O Animate fica dentro do menu Usar (ver completarMenus). */
+    [data-testid=file-preview-root]:has([data-testid=generation-use-menu]) :is(div:has(>button:only-child${ANIMAR}),button${ANIMAR}){display:none}
+    /* Destaque só no Copiar original: os botões do site ficam em cinza. */
+    [data-testid=file-preview-root] button[data-testid^=generation-action-]{background:#2f2f2f!important;color:#fff!important}
+    [data-testid=file-preview-root] button[data-testid^=generation-action-]:hover{background:#3b3b3b!important}
+    [data-testid=file-preview-root] button[data-testid^=generation-action-] *{color:inherit!important}
+    @media(min-width:768px) and (min-height:640px){${RAIL}>aside{overflow:visible}}
+    ${BAIXA}{
+      ${RAIL}${FOTO}:has(>aside [data-testid=heading-wrapper]){--mp:clamp(88px,20vh,152px);display:flex;
+        &>aside{position:static;z-index:2;align-self:flex-start;margin:12px 12px 0 auto;overflow:visible;gap:12px;padding-bottom:16px}
+        &>aside>div:has([data-testid=heading-wrapper]){position:absolute;left:16px;right:16px;bottom:12px;${FAIXA}margin:0;padding:16px 20px;border-radius:18px;background:#1c1c1c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+        &>aside>div:has([data-testid=heading-wrapper])>div{flex-direction:row;align-items:flex-start;gap:24px}
+        &>aside>div:has([data-testid=heading-wrapper])>div>*{flex:1 1 0;min-width:0}
+        &>aside>div:has([data-testid=heading-wrapper])>div>section:has([data-testid=prompt-copy]){flex-grow:1.6;padding:0;background:none}
+        & [data-testid=prompt-copy]{margin-top:8px}
+        & [data-testid=image-holder]{bottom:calc(var(--mp) + 24px)}
+        & [data-testid=generation-use-menu-popover]{top:100%;bottom:auto;margin:8px 0 0;max-height:calc(100vh - 304px)}
+      }
+      [data-testid=file-preview-root]:not([data-panel-preview])${FOTO}:has(>[data-testid=content-wrapper] [data-testid=generation-download]){--mp:clamp(88px,20vh,152px);box-sizing:border-box;padding-bottom:calc(var(--mp) + 12px);
+        &::before{content:'';position:absolute;left:16px;right:16px;bottom:12px;height:var(--mp);border-radius:18px;background:rgba(128,128,128,.12)}
+        &>[data-testid=content-wrapper]{padding-top:16px}
+        & [data-testid=heading-wrapper]{position:absolute;left:36px;bottom:12px;width:calc(28% - 20px);${FAIXA}padding:16px 0;background:none}
+        &>[data-testid=content-wrapper]>div:has([data-testid=generation-download])>div:first-child:not(:has([data-testid=generation-download])){position:absolute;left:calc(28% + 40px);right:36px;bottom:12px;${FAIXA}padding:16px 0;flex-direction:row;gap:24px}
+        &>[data-testid=content-wrapper]>div:has([data-testid=generation-download])>div:first-child:not(:has([data-testid=generation-download]))>*{flex:1 1 0;min-width:0}
+      }
+    }
+    @media(min-width:768px) and (max-height:560px){
+      ${RAIL}${FOTO}:has(>aside [data-testid=heading-wrapper]){
+        &>aside{margin-top:8px;gap:8px;padding-top:8px;padding-bottom:8px}
+      }
+    }`);
+
+  // Publicidade do próprio PicsArt. O aviso de cookies fica: é uma escolha da pessoa.
+  const semAnuncios = new CSSStyleSheet();
+  semAnuncios.replaceSync(`
+    [data-testid=banner-content]:has([data-testid^=promo-top-banner]),#pnWrapper,[data-testid=special-offer-popup],#app-promo-banner,[data-testid=app-promo-banner-test],[data-testid=app-smart-banner-test],
+    [data-testid=desktop-app-promo],[data-testid=extension-promo],[data-testid^=desktop-app-promo-],[data-testid^=extension-promo-]{display:none!important}`);
+  const vestir = () => {
+    const faltam = [arranjo, semAnuncios].filter((x) => !document.adoptedStyleSheets.includes(x));
+    if (faltam.length) document.adoptedStyleSheets = [...document.adoptedStyleSheets, ...faltam];
+  };
+
+  let grupo = null, preparada = '';
+  const botaoDe = (nome, chave, alvo, classe = '') => {
+    const b = el('button', classe, icone(nome), t(chave));
+    b.type = 'button';
+    b.addEventListener('click', (e) => { e.stopPropagation(); if (e.isTrusted) alvo(); });
+    return b;
+  };
   const montar = () => {
-    const ancora = document.querySelector('[data-testid="generation-download"]');
+    vestir();
+    const ancora = q('generation-download');
     if (!ancora) { grupo?.remove(); grupo = null; preparada = ''; return; }
     if (!grupo?.isConnected) {
-      let linha = ancora;
-      for (let i = 0; i < 4 && linha.parentElement; i++) {
-        const s = getComputedStyle(linha.parentElement);
-        if (!(s.display.includes('flex') && s.flexDirection.startsWith('row')) && !s.display.includes('grid')) break;
+      // Entra na mesma coluna dos botões do site.
+      let linha = q('action-footer-row') || q('phone-bar-actions') || ancora;
+      for (let k = 0; k < 6 && linha.parentElement; k++) {
+        const e = getComputedStyle(linha.parentElement);
+        if (e.display.includes('flex') && e.flexDirection.startsWith('column')) break;
         linha = linha.parentElement;
       }
       const [h, r] = caixa();
-      const botao = (nome, chave, classe) => {
-        const b = el('button', classe, icone(nome), t(chave));
-        b.type = 'button';
-        b.addEventListener('click', (e) => {
-          e.stopPropagation();
-          if (e.isTrusted) agir(originalDe(imagemDoPainel()), nome);
-        });
-        return b;
-      };
-      dica = el('p', 'dica');
-      r.append(el('div', 'grupo', botao('copiar', 'copiar', 'principal'), botao('baixar', 'baixar', ''), dica));
+      r.append(el('div', 'grupo', botaoDe('copiar', 'copiar', () => agir(originalDe(imagemDoPainel()), 'copiar'), 'principal')));
       h.style.width = '100%';
-      linha.before(h);
+      if (q('phone-bar-actions')) linha.before(h); else linha.parentElement.prepend(h);
       grupo = h;
     }
     grupo.toggleAttribute('claro', siteClaro());
@@ -247,12 +365,52 @@
     atualizarArrasto();
   };
   const atualizarArrasto = () => {
-    if (!dica) return;
     const img = imagemDoPainel();
     const a = originalDe(img);
-    const texto = !a ? '' : prontos.has(a.url) ? t('arraste') : buscas.has(a.url) ? t('preparando') : '';
-    if (dica.textContent !== texto) dica.textContent = texto;
-    if (img && a && !img.draggable) img.draggable = true;
+    if (!img || !a) return;
+    const texto = prontos.has(a.url) ? t('arraste') : buscas.has(a.url) ? t('preparando') : '';
+    if (img.title !== texto) img.title = texto;
+    if (!img.draggable) img.draggable = true;
+    const b = q('generation-download-options') && q('generation-download');
+    if (b && b.title !== t('baixar')) b.title = t('baixar');
+  };
+
+  // Um Download só: o botão do site baixa o original, e a seta dele continua com os outros formatos.
+  const seta = () => q('generation-download-options');
+  document.addEventListener('click', (e) => {
+    if (!e.isTrusted || !seta() || !(e.target instanceof Element) || !e.target.closest('[data-testid="generation-download"]')) return;
+    const a = originalDe(imagemDoPainel());
+    if (!a) return; // original desconhecido (vídeo, por exemplo): vale o download do site
+    e.preventDefault(); e.stopPropagation();
+    agir(a, 'baixar');
+  }, true);
+  let noMenu = null, noUsar = null;
+  const completarMenus = () => {
+    const usar = q('generation-use-menu-popover');
+    const animar = usar && !noUsar?.isConnected && document.querySelector('[data-testid=file-preview-root] button' + ANIMAR);
+    if (animar) {
+      const [h, r] = caixa();
+      const desenho = animar.querySelector('svg')?.cloneNode(true);
+      desenho?.setAttribute('style', 'width:20px;height:20px;flex:none;fill:currentColor');
+      const b = el('button', '', ...(desenho ? [desenho] : []), animar.textContent.trim());
+      b.type = 'button';
+      b.setAttribute('role', 'menuitem');
+      // Quem age é o botão do site, com o clique da pessoa.
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (!e.isTrusted) return; q('generation-use-menu')?.click(); animar.click(); });
+      r.append(el('div', 'nomenu usar', b));
+      usar.prepend(h);
+      noUsar = h;
+    }
+    const pop = q('generation-download-popover');
+    if (!pop || (noMenu?.isConnected && pop.contains(noMenu))) return;
+    const a = originalDe(imagemDoPainel());
+    if (!a) return;
+    const [h, r] = caixa();
+    const b = botaoDe('baixar', 'baixar', () => { (seta() || q('generation-download'))?.click(); agir(a, 'baixar'); });
+    b.setAttribute('role', 'menuitem');
+    r.append(el('div', 'nomenu', b));
+    pop.prepend(h);
+    noMenu = h;
   };
 
   // ---------- Quem está logado ----------
@@ -268,7 +426,6 @@
   };
 
   // ---------- Campo de geração: ler ----------
-  const q = (id) => document.querySelector(`[data-testid="${CSS.escape(id)}"]`);
   const pausa = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
   /** Peça do React que está valendo agora para um elemento. A guardada no elemento pode ser a versão anterior. */
   const fibraAtual = (no) => {
@@ -312,7 +469,7 @@
   // Usa os botões do próprio site e confere cada um. Clique ou tecla da pessoa no meio: para e avisa.
   let aplicando = false, interrompido = false;
   let proximo = null; // pedido feito durante outro: o novo assume
-  for (const tipo of ['pointerdown', 'keydown']) window.addEventListener(tipo, (e) => { if (aplicando && e.isTrusted) interrompido = true; }, true);
+  for (const tipo of ['pointerdown', 'keydown']) window.addEventListener(tipo, (e) => { if (aplicando && e.isTrusted && !e.target?.hasAttribute?.('data-mp-carregando')) interrompido = true; }, true);
   const ate = async (f, ms = 2500) => {
     const fim = performance.now() + ms;
     for (;;) {
@@ -452,6 +609,7 @@
     } catch { /* sem dados: segue com o que o site mostra */ } finally {
       removeEventListener('pointerdown', mexer, true); removeEventListener('keydown', mexer, true);
       fase = 'pronto';
+      esconderCarregando();
       agendar();
     }
   };
@@ -590,8 +748,14 @@
   // ---------- Observação da página, com pausa de 150 ms ----------
   let espera = 0;
   const agendar = () => { if (!espera) espera = setTimeout(() => { espera = 0; if (!document.body) return; for (const f of [montar, identificar, acompanhar, montarFileira]) try { f(); } catch { /* o site mudou nesta parte: as outras continuam */ } }, 150); };
-  const observar = () => { new MutationObserver(agendar).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['src', 'aria-pressed', 'aria-selected'] }); agendar(); };
-  if (document.documentElement) observar(); else document.addEventListener('DOMContentLoaded', observar);
+  const observar = () => { new MutationObserver(() => {
+    // Antes de pintar, para nada pular na tela.
+    try { if (!grupo?.isConnected && q('generation-download')) montar(); completarMenus(); } catch { /* o site mudou nesta parte */ }
+    agendar();
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['src', 'aria-pressed', 'aria-selected'] }); agendar(); };
+  const nascer = () => { vestir(); try { mostrarCarregando(); } catch { /* sem a tela de carregamento, o site abre como sempre */ } observar(); };
+  if (document.documentElement) nascer();
+  else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); nascer(); } }).observe(document, { childList: true });
 
   // ---------- O que o app chama ----------
   const CORES = ['#FF47FF', '#42C6FF', '#24C7C2', '#FFB340', '#A78BFA'];
@@ -610,6 +774,7 @@
       const s = navigator.language;
       idioma = escolha !== 'sistema' ? escolha : nova[s] ? s : s.startsWith('pt') ? 'pt-PT' : s.startsWith('es') ? 'es' : 'en';
       grupo?.remove(); grupo = null; agendar();
+      carregando?.frase();
     },
   }) });
 })();

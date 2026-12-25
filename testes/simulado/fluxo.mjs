@@ -50,8 +50,9 @@ try {
   await aviso(t1, 'Abra uma imagem');
   confere('copiar sem imagem avisa', true);
   await t1.clicar('#g-grande');
-  await ate(async () => (await t1.sombra()).some((x) => x.texto === 'Arraste a imagem para outro app'), 'original pronto', 60000);
-  confere('botões e preparo do original', (await t1.sombra()).filter((x) => x.tag === 'BUTTON').length === 2);
+  await ate(() => t1.js('document.querySelector("#aberta").title === "Arraste a imagem para outro app"'), 'original pronto', 60000);
+  confere('botões e preparo do original', (await t1.sombra()).filter((x) => x.tag === 'BUTTON').length === 1);
+  confere('banner de publicidade escondido', await t1.js('document.querySelector("#anuncio").offsetHeight === 0'));
   await salvar(t1, 'painel');
   const conferirArea = (arq) => execFileSync('powershell', ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', path.join(aqui, 'area.ps1'), path.join(sim, arq)], { encoding: 'utf8' }).trim();
   let ini = Date.now();
@@ -63,24 +64,29 @@ try {
   confere('8K na área de transferência', r.includes('png=igual') && r.includes('dib=igual') && r.includes('historico=0'), r);
   // Baixar: a tela do Windows sugere o nome e o arquivo sai com os mesmos bytes.
   const alvo = path.join(saida, 'baixado ção.jpg');
-  await t1.clicarSombra('Baixar original');
+  await t1.clicar('[data-testid=generation-download]');
   const s1 = execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(aqui, 'salvar.ps1'), String(app.pid), alvo], { encoding: 'latin1' });
   await aviso(t1, 'Original salvo', 20000);
   confere('baixar grava os mesmos bytes', fs.readFileSync(alvo).equals(fs.readFileSync(path.join(sim, 'grande.jpg'))) && /sugerido=bancada/.test(s1));
   // PNG com transparência, pelo botão direito e pelo teclado.
+  confere('o Download do site não rodou junto', (await t1.js('baixouSite')) === 0);
+  await t1.clicar('[data-testid=panel-close]');
   await t1.clicar('#g-alfa', 'right');
-  await ate(async () => (await t1.sombra()).filter((x) => x.texto === 'Copiar original').length === 2, 'menu');
+  await ate(async () => (await t1.sombra()).filter((x) => x.tag === 'BUTTON' && x.texto === 'Copiar original').length === 1, 'menu');
   await salvar(t1, 'menu');
   await t1.clicarSombra('Copiar original');
   await aviso(t1, 'Original copiado 4096 × 2731', 60000);
   r = conferirArea('alfa.png');
   confere('4K com transparência na área', r.includes('png=igual') && r.includes('dib=igual'), r);
+  await t1.clicar('#g-grande');
+  await dormir(300);
   await t1.tecla('C', 'KeyC', 67, 10);
   await aviso(t1, 'Original copiado 9984', 60000);
   confere('Ctrl+Shift+C', true);
 
   // Erros de propósito.
   for (const [id, texto] of [['falso', 'O arquivo recebido não é'], ['cortado', 'O arquivo chegou incompleto'], ['desconhecida', 'Não achei o original']]) {
+    await t1.clicar('[data-testid=panel-close]');
     await t1.clicar('#g-' + id);
     await ate(() => t1.js(`document.querySelector("#aberta").src.includes("${id}")`), id);
     await dormir(400);
@@ -88,12 +94,13 @@ try {
     await aviso(t1, texto, 30000);
     confere(`imagem ${id}: avisa e não copia`, conferirArea('grande.jpg').includes('png=igual'));
   }
-  confere('clique falso por script é ignorado', await t1.js('(()=>{document.querySelector("#g-alfa").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true}));return true})()') && (await t1.sombra()).filter((x) => x.texto === 'Copiar original').length === 1);
+  confere('clique falso por script é ignorado', await t1.js('(()=>{document.querySelector("#g-alfa").dispatchEvent(new MouseEvent("contextmenu",{bubbles:true}));return true})()') && (await t1.sombra()).filter((x) => x.tag === 'BUTTON' && x.texto === 'Copiar original').length === 1);
   await t1.js('__TAURI_INTERNALS__.invoke("arrastar",{url:"https://gcdn.picsart.com/orig/grande"}).catch(()=>{})');
   const dados = path.join(path.dirname(exe), 'dados');
   const soltos = fs.readdirSync(path.join(dados, 'temp'), { recursive: true }).filter((f) => f.endsWith('.jpg'));
   confere('arquivo de arrastar é o original, com nome limpo', soltos.length === 1 && path.basename(soltos[0]) === 'bancada ação.jpg' && fs.readFileSync(path.join(dados, 'temp', soltos[0])).equals(fs.readFileSync(path.join(sim, 'grande.jpg'))), soltos.join());
   confere('busca do original vai sem cookies', !doServidor().includes('COOKIE'));
+  await t1.clicar('[data-testid=panel-close]');
   await t1.clicar('#fora');
   await aviso(t1, 'Use e-mail e senha');
   confere('login externo avisa e a página fica', (await t1.js('location.host')) === 'picsart.com');
@@ -104,7 +111,7 @@ try {
   const corpo = () => barra.js('document.querySelector("#corpo").innerText');
   for (const [n, nome] of [[1, 'aparencia'], [2, 'contas'], [3, 'dados'], [4, 'privacidade'], [5, 'sobre']]) { await barra.clicar(`#categorias button:nth-child(${n})`); await dormir(400); await salvar(barra, 'config-' + nome); }
   confere('painel cabe na janela', await barra.js('document.querySelector("#painel").getBoundingClientRect().bottom <= innerHeight'));
-  confere('Sobre mostra a versão', (await corpo()).includes('0.2.0 (beta)'));
+  confere('Sobre mostra a versão', (await corpo()).includes('0.2.1 (beta)'));
   for (const [chave, valor] of [['tema', 'claro'], ['fonte', 'muito-grande'], ['idioma', 'es']]) await barra.js(`__TAURI_INTERNALS__.invoke("definir",{chave:"${chave}",valor:"${valor}"})`);
   await dormir(400);
   await salvar(barra, 'config-claro-es-grande');

@@ -28,7 +28,8 @@ export const abrir = async () => {
 };
 export const fechar = async () => { const fim = new Promise((r) => app.on('exit', r)); await barra.clicar('[data-janela=fechar]').catch(() => {}); await Promise.race([fim, dormir(8000).then(() => { throw new Error('não fechou'); })]); };
 const vistas = new Set();
-export const telaNova = async () => { const a = await ate(async () => (await telas(PORTA)).find((t) => t.url.includes('picsart.com') && !vistas.has(t.id)), 'tela da conta'); vistas.add(a.id); const t = await ligar(a); await ate(() => t.js('!!document.querySelector("#g-grande") && !!window.__multiPicsart'), 'site'); return t; };
+// Espera o carregamento sair da frente; antes disso, entrega a tela a quem quiser olhar.
+export const telaNova = async (durante) => { const a = await ate(async () => (await telas(PORTA)).find((t) => t.url.includes('picsart.com') && !vistas.has(t.id)), 'tela da conta'); vistas.add(a.id); const t = await ligar(a); await ate(() => t.js('!!document.querySelector("#g-grande") && !!window.__multiPicsart'), 'site'); await durante?.(t); await ate(() => t.js('!document.querySelector("[data-mp-carregando]")'), 'carregamento sair', 12000); return t; };
 export const entrar = async (t, nome) => { await t.clicar('#u'); await t.digitar(nome); await t.clicar('#entrar'); };
 export const aviso = (t, inicio, ms) => ate(async () => (await t.sombra()).find((x) => x.tag === 'DIV' && x.texto.startsWith(inicio)), 'aviso ' + inicio, ms);
 export const terminar = () => { app?.kill(); servidor.kill(); console.log(falhas ? falhas + ' falha(s)' : 'tudo certo'); process.exit(falhas ? 1 : 0); };

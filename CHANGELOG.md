@@ -1,5 +1,17 @@
 # Histórico de versões
 
+## 0.2.1 (2026-12-25)
+
+### Mudou
+- **Painel da foto:** Copiar original fica junto dos botões do site, em destaque. Os outros ficam em cinza, e o Animate foi para o menu Use photo.
+- **Um Download só:** o botão baixa o original, e a seta mostra o original e os formatos do site.
+- Em janelas baixas, título, data, prompt e tamanho vão para uma faixa embaixo da foto. Com altura de sobra, ficam na coluna do site.
+- Publicidade do PicsArt escondida: faixa do topo, janela de oferta e convite de notificações. O aviso de cookies continua.
+- Tela de carregamento enquanto o site e a última configuração ficam prontos.
+
+### Corrigido
+- O menu de formatos do Download aparecia cortado na esquerda.
+
 ## 0.2.0 (2026-12-25)
 
 ### Novo

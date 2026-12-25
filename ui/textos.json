@@ -130,7 +130,8 @@
    "op_quality": "Qualidade",
    "op_count": "Quantidade",
    "erro_config": "Não reconheci a configuração do site.",
-   "erro_sumiu": "Este perfil não existe mais."
+   "erro_sumiu": "Este perfil não existe mais.",
+   "carregando": "A mágica está acontecendo…|Acordando os pixels…|Tirando ideias da cartola…|Misturando luz, cor e um pouco de encanto…|Polindo as estrelinhas…|Sussurrando para a imaginação…|Lembrando onde você parou…|Quase lá, sem truques…"
   },
   "painel": {
    "prompts": "Prompts",
@@ -321,7 +322,8 @@
    "op_quality": "Qualidade",
    "op_count": "Quantidade",
    "erro_config": "Não reconheci a configuração do site.",
-   "erro_sumiu": "Este perfil já não existe."
+   "erro_sumiu": "Este perfil já não existe.",
+   "carregando": "A magia está a acontecer…|A acordar os píxeis…|A tirar ideias da cartola…|A misturar luz, cor e um pouco de encanto…|A polir as estrelinhas…|A sussurrar à imaginação…|A lembrar onde ficou…|Quase lá, sem truques…"
   },
   "painel": {
    "prompts": "Prompts",
@@ -512,7 +514,8 @@
    "op_quality": "Quality",
    "op_count": "Count",
    "erro_config": "The site settings were not recognized.",
-   "erro_sumiu": "This profile no longer exists."
+   "erro_sumiu": "This profile no longer exists.",
+   "carregando": "The magic is happening…|Waking up the pixels…|Pulling ideas out of the hat…|Mixing light, colour and a little wonder…|Polishing the sparkles…|Whispering to the imagination…|Remembering where you left off…|Almost there, no tricks…"
   },
   "painel": {
    "prompts": "Prompts",
@@ -703,7 +706,8 @@
    "op_quality": "Calidad",
    "op_count": "Cantidad",
    "erro_config": "No reconocí la configuración del sitio.",
-   "erro_sumiu": "Este perfil ya no existe."
+   "erro_sumiu": "Este perfil ya no existe.",
+   "carregando": "La magia está ocurriendo…|Despertando los píxeles…|Sacando ideas de la chistera…|Mezclando luz, color y un poco de encanto…|Puliendo las estrellitas…|Susurrando a la imaginación…|Recordando dónde lo dejó…|Ya casi, sin trucos…"
   },
   "painel": {
    "prompts": "Prompts",

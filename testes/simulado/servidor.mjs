@@ -46,8 +46,24 @@ E.onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipb
 window.gerados=[];T('generate-button').onclick=e=>{gerados.push(e.isTrusted)};
 `;
 
+// As duas versões do painel da foto do site. Na "rail", o painel corta o que passa da borda, como no real.
+const MODAL = `
+window.versao='rail';window.baixouSite=0;window.pop=null;
+window.animou=0;const TEXTOS='<div data-testid=heading-wrapper><h2 data-testid=file-name style="margin:0">bancada-de-marmore-com-xicara</h2><p>25 Dec 2026</p><span>Nano Banana 3</span></div>',PROMPT='<section><header class=lin><h3>Prompt</h3><button data-testid=prompt-copy>c</button></header><p>Uma xicara de cafe sobre uma bancada de marmore branco, luz da manha</p></section><ul style="margin:0"><li>8K</li><li>JPEG</li><li>9984 x 6656</li></ul>';
+const menuDe=(id,itens,estilo,onde)=>{const a=T(id);if(a){a.remove();return}const p=document.createElement('div');p.className='pop';p.dataset.testid=id;p.style.cssText=estilo;for(const x of itens){const b=document.createElement('button');b.textContent=x;b.style.cssText='display:block;width:100%';b.onclick=()=>{baixouSite++;p.remove()};p.append(b)}onde.append(p)};
+window.abrirFoto=(u)=>{q('#fundo')?.remove();const F=document.createElement('div');F.id='fundo';F.dataset.v=versao;
+ const foto='<img id=aberta draggable=false>',acoes='<button data-testid=generation-action-video style="background:#e55cf5;color:#000">Animate</button><button data-testid=generation-action-recreate>Recreate</button>';
+ F.innerHTML=versao=='rail'
+ ?'<div data-testid=file-preview-root data-panel-preview><div style="position:absolute;inset:0"><img class=desfoque style="position:absolute;inset:0;width:100%;height:100%;opacity:.2"><div data-testid=image-holder style="position:absolute;left:16px;right:400px;top:16px;display:flex;align-items:center;justify-content:center">'+foto+'</div></div><aside data-testid=content-wrapper><div class=lin style="flex:none"><div class=lin id=dl style="gap:0"><button data-testid=generation-download style="width:114px">Download</button><div style="position:relative" id=dlm><button data-testid=generation-download-options style="width:40px">v</button></div></div><span style="flex:1"></span><button data-testid=panel-close>x</button></div><div style="flex:1;min-height:0;overflow-y:auto"><div class=col style="gap:20px">'+TEXTOS+PROMPT+'</div></div><div class=col style="flex:none">'+acoes+'<div class=lin data-testid=action-footer-row><div style="position:relative;flex:1" id=um><button data-testid=generation-use-menu style="width:100%">Use photo</button></div><button>Tools</button></div></div><div data-testid=generation-reactions style="flex:none;height:45px">How do you like the result?</div></aside></div>'
+ :'<div data-testid=file-preview-root><div data-testid=image-holder>'+foto+'</div><div data-testid=content-wrapper>'+TEXTOS+'<div class=col style="gap:16px;min-height:0"><div class=col style="flex:1;overflow:auto">'+PROMPT+'</div><div class=col style="margin-top:auto"><div class=col id=bb><div style="display:contents">'+acoes+'</div><div class=lin><button data-testid=generation-use-menu>Use photo</button><span style="display:inline-flex"><button data-testid=generation-download>Download</button></span></div></div></div></div></div></div>';
+ document.body.append(F);for(const i of F.querySelectorAll('img'))i.src=u;
+ if(versao=='rail'){q('[data-testid=image-holder]').style.bottom='';T('generation-download').onclick=()=>{baixouSite++};T('generation-download-options').onclick=()=>menuDe('generation-download-popover',['PNG','JPEG','WebP','PDF','Low','Medium','High'],'right:0;top:43px',q('#dlm'));
+  T('generation-use-menu').onclick=()=>menuDe('generation-use-menu-popover',['Create ads','Edit','Use','Cutout','BG swap','Upscale','Music','Lipsync','Open in Editor'],'left:0;width:264px',q('#um'));T('generation-action-video').onclick=()=>{window.animou=(window.animou||0)+1};T('panel-close').onclick=()=>F.remove()}
+ else T('generation-download').onclick=()=>menuDe('generation-download-popover',['PNG','JPEG','Download as JPEG'],'position:fixed;z-index:9;right:60px;top:260px;width:290px',document.body)};
+`;
+
 const PAGINA = `<!doctype html><meta charset=utf-8><title>simulado</title>
-<style>body{background:#121212;color:#fff;font:14px sans-serif;margin:0;display:flex;gap:16px}img{display:block}.painel{width:260px}#barra{border:1px solid #444;padding:12px;width:600px}#editor{min-height:40px;white-space:pre-wrap}#pop,#modelos{border:1px solid #555;padding:8px}.l{display:flex}</style>
+<style>body{background:#121212;color:#fff;font:14px sans-serif;margin:0;display:flex;gap:16px}img{display:block}.painel{width:260px}#barra{border:1px solid #444;padding:12px;width:600px}#editor{min-height:40px;white-space:pre-wrap}#pop,#modelos{border:1px solid #555;padding:8px}#fundo{position:fixed;inset:0;background:#000a}:where(#fundo *){box-sizing:border-box}:where(#fundo) [data-testid=file-preview-root]{position:absolute;inset:36px;overflow:hidden;border-radius:20px;background:#181818}:where(#fundo[data-v=rail]) [data-testid=image-holder]{bottom:16px}:where(.pop[data-testid=generation-use-menu-popover]){bottom:calc(100% + 8px)}:where(#fundo) aside{position:absolute;top:12px;right:12px;bottom:12px;width:372px;display:flex;flex-direction:column;gap:20px;overflow-y:auto;background:#1c1c1c;border-radius:18px;padding:12px 20px 20px 24px}:where(#fundo) .col{display:flex;flex-direction:column;gap:8px}#fundo .lin{display:flex;align-items:center;gap:8px}#fundo [data-testid=image-holder] img{max-width:100%;max-height:100%}#fundo button{height:40px;border-radius:20px;border:0;background:#333;color:#fff}.pop{position:absolute;z-index:30;width:220px;background:#1c1c1c;border:1px solid #555;border-radius:16px;padding:4px;overflow-y:auto}:where(#fundo[data-v=current]) [data-testid=file-preview-root]{overflow:visible;display:flex;gap:12px;padding:0 16px}#fundo[data-v=current] [data-testid=image-holder]{position:relative;flex:1;padding:12px 0;min-width:0}:where(#fundo[data-v=current]) [data-testid=content-wrapper]{width:344px;display:grid;grid-template-rows:auto 1fr;gap:16px;padding-left:12px;min-height:0}.l{display:flex}</style>
 <nav><button data-testid="boards-sidebar-profile-button"><span data-testid="avatar-image"></span><span id=quem></span></button>
 <p><input id=u placeholder=nome><button id=entrar>Entrar</button>
 <p id=grade></p><a id=fora href="https://accounts.google.com/o/oauth2/auth">Google</a></nav>
@@ -55,18 +71,18 @@ const PAGINA = `<!doctype html><meta charset=utf-8><title>simulado</title>
 <div data-testid=prompt-editor id=editor contenteditable=plaintext-only role=textbox></div>
 <div><button data-testid=mode-tab-video role=tab aria-selected=true>Video</button><button data-testid=mode-tab-image role=tab aria-selected=false>Image</button>
 <button data-testid=model-selector></button><button data-testid=spec-params></button><button data-testid=count-decrement>-</button><span data-testid=count-value></span><button data-testid=count-increment>+</button>
-<button data-testid=generate-button>Generate</button></div></div></div><div id=janela></div><div id=visor></div></div>
+<button data-testid=generate-button>Generate</button></div></div></div><div id=janela></div><div id=visor></div></div><div id=pnWrapper><div id=pnCard style="position:fixed;z-index:999999;left:0;top:0;width:300px;height:150px;background:#000">Turn On Notifications</div></div><div data-testid=special-offer-popup style="position:fixed;inset:0;z-index:1001;background:#000c">Oferta</div><div data-testid=banner-content id=anuncio><button data-testid=promo-top-banner-button>Claim offer</button></div>
 <script nonce=x>
 const q=s=>document.querySelector(s);
 const c=()=>document.cookie.match(/u=([^;]+)/)?.[1];
 const pinta=()=>{q('#quem').textContent=c()?'@'+c():''};pinta();
 q('#entrar').onclick=()=>{document.cookie='u='+q('#u').value+';max-age=9999999;path=/;secure';pinta()};
 ${GERACAO}
+${MODAL}
 fetch('https://api.picsart.com/gw-v2/cloud-storage/v1/me/files').then(r=>r.json()).then(j=>{
  for(const f of [...j.response,{id:'desconhecida',preview:{url:'https://gcdn.picsart.com/previa/desconhecida?r=480'}}]){
   const i=new Image(120,80);i.src=f.preview.url;i.id='g-'+f.id;q('#grade').append(i);
-  i.onclick=()=>{q('#visor').innerHTML='<div class=l><img id=aberta draggable=false width=540 height=360><div class=painel><div class=l><button data-testid=generation-download>Download</button><button data-testid=generation-use-menu>Use</button></div></div></div>';
-   q('#aberta').src=f.preview.url.replace('r=480','r=1440');};
+  i.onclick=()=>abrirFoto(f.preview.url.replace('r=480','r=1440'));
  }});
 </script>`;
 
