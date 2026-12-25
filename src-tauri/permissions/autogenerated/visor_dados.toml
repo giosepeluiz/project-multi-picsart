@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-visor-dados"
+description = "Enables the visor_dados command without any pre-configured scope."
+commands.allow = ["visor_dados"]
+
+[[permission]]
+identifier = "deny-visor-dados"
+description = "Denies the visor_dados command without any pre-configured scope."
+commands.deny = ["visor_dados"]

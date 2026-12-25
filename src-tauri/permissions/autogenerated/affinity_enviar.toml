@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-affinity-enviar"
+description = "Enables the affinity_enviar command without any pre-configured scope."
+commands.allow = ["affinity_enviar"]
+
+[[permission]]
+identifier = "deny-affinity-enviar"
+description = "Denies the affinity_enviar command without any pre-configured scope."
+commands.deny = ["affinity_enviar"]

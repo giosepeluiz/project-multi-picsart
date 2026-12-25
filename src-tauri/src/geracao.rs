@@ -133,6 +133,31 @@ pub async fn foto_salvar(app: AppHandle, w: Webview, texto: String, config: Opti
     navegador::abrir_painel(&app, "foto").map_err(falha)
 }
 
+/// O que a barra mostra na aba da conta. Só a situação: nada do prompt nem da imagem.
+#[derive(Clone, Copy, Default, PartialEq, Serialize)]
+pub struct Andamento {
+    pub andando: bool,
+    /// Terminou com a conta fora da tela, e a pessoa ainda não voltou a ela.
+    pub pronta: bool,
+}
+
+#[tauri::command]
+pub fn geracao_andamento(app: AppHandle, w: Webview, s: State<App>, andando: bool, acabou: bool) -> R<()> {
+    let conta = conta_de(&w)?;
+    let fora = s.tela.lock().unwrap().ativa != conta;
+    {
+        let mut m = s.geracoes.lock().unwrap();
+        let antes = m.get(&conta).copied().unwrap_or_default();
+        let agora = Andamento { andando, pronta: fora && (acabou || antes.pronta) };
+        if antes == agora {
+            return Ok(());
+        }
+        m.insert(conta, agora);
+    }
+    crate::comandos::avisar_barra(&app);
+    Ok(())
+}
+
 // ---------- Painel ----------
 #[tauri::command]
 pub fn foto_pendente(s: State<App>) -> Option<Value> {

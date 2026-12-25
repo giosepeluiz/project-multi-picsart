@@ -2,7 +2,7 @@
 //! O site só pergunta se há uma forma e pede para abrir a janela; quem aplica é a tela local do app.
 use crate::{
     banco,
-    comandos::{conta_de, falha, original, R},
+    comandos::{conta_de, falha, original, reservar_modal, tela_ativa, R},
     formatos::Formato,
     imagem::{self, Original},
     mcp::{Cliente, Erro},
@@ -23,6 +23,8 @@ use tauri::{AppHandle, Manager, State, Webview};
 const MARCA: &str = "@@MP@@";
 const TEMPORARIO: &str = "multi-picsart-temp-";
 const LADO_PREVIA: u32 = 2000;
+/// Lado maior da seleção enviada como referência, em pixels: do mínimo ao máximo.
+const REFERENCIA: (u32, u32) = (1024, 2048);
 
 /// O que a pessoa fez no editor. São só números: quem recorta, gira e posiciona é o Affinity.
 #[derive(Deserialize, Serialize, Clone)]
@@ -85,7 +87,7 @@ fn montar(corpo: &str, dados: &Value) -> String {
     let encaixe = include_str!("../../ui/encaixe.js").replace("export function", "function");
     let comum = include_str!("../affinity/comum.js");
     format!(
-        "(() => {{\n'use strict';\ntry {{\nconst DADOS = JSON.parse(lerDados('{dados}'));\n{encaixe}\n{comum}\nconst r = (() => {{\n{corpo}\n}})();\nconsole.log('{MARCA}' + JSON.stringify({{ ok: r }}));\n}} catch (e) {{ console.log('{MARCA}' + JSON.stringify({{ erro: String((e && e.message) || e) }})); }}\n{LER_DADOS}\n}})();"
+        "(() => {{\n'use strict';\ntry {{\nconst DADOS = JSON.parse(lerDados('{dados}'));\n{encaixe}\n{comum}\nconst r = (() => {{\n{corpo}\n}})();\nconsole.log('{MARCA}' + JSON.stringify({{ ok: r }}));\n}} catch (e) {{ console.log('{MARCA}' + JSON.stringify({{ erro: String((e && e.message) || e), onde: String((e && e.stack) || '') }})); }}\n{LER_DADOS}\n}})();"
     )
 }
 
@@ -108,7 +110,10 @@ fn interpretar(saida: &str) -> Result<Value, &'static str> {
     let v = saida.lines().find_map(|l| l.trim().strip_prefix(MARCA)).and_then(|j| serde_json::from_str::<Value>(j).ok());
     match v {
         Some(v) if v["ok"].is_object() => Ok(v["ok"].clone()),
-        Some(v) => Err(codigo(v["erro"].as_str().unwrap_or_default())),
+        Some(v) => {
+            eprintln!("affinity: {}", v["onde"].as_str().unwrap_or_default());
+            Err(codigo(v["erro"].as_str().unwrap_or_default()))
+        }
         None => Err(codigo(saida)),
     }
 }
@@ -119,6 +124,7 @@ fn codigo(m: &str) -> &'static str {
     match m {
         m if m.contains("DOCUMENTO_MUDOU") => "affinity_documento",
         m if m.contains("FORMA_") => "affinity_forma",
+        m if m.contains("SEM_SELECAO") => "affinity_selecao",
         m if m.contains("PERMISSION_DENIED") || m.contains("NOT_ALLOWED") => "affinity_permissao",
         _ => "affinity_falha",
     }
@@ -138,21 +144,51 @@ pub fn affinity_ver(w: Webview, s: State<App>) -> R<&'static str> {
     })
 }
 
+// ---------- Seleção como referência ----------
+// Só a barra chama estes dois: a página não pode pedir o que está aberto no Affinity.
+
+/// Há algo selecionado? `None` quando a pessoa está em outro programa: aí o app não pergunta nada ao Affinity.
+#[tauri::command(async)]
+pub fn affinity_selecionado(app: AppHandle, s: State<App>, agora: bool) -> Option<bool> {
+    if !agora && !navegador::janela(&app).is_some_and(|j| j.is_focused().unwrap_or(false)) {
+        return None;
+    }
+    Some(s.affinity.ler(false).is_ok_and(|v| v["selecao"] == true))
+}
+
+/// Leva a seleção ao campo de geração da conta na tela, com o clique da pessoa na barra.
+#[tauri::command(async)]
+pub fn affinity_enviar(app: AppHandle, s: State<App>) -> R<()> {
+    let w = tela_ativa(&app)?;
+    let pagina = |chamada: String| w.eval(format!("window.__multiPicsart?.{chamada}")).map_err(falha);
+    pagina("aviso('trazendo','espera')".into())?;
+    match exportar(&app, &s) {
+        Ok(jpeg) => pagina(format!("receber('{}')", STANDARD.encode(jpeg))),
+        Err(e) => pagina(format!("falhou('{e}')")),
+    }
+}
+
+/// JPEG de alta qualidade com fundo branco: transparência vira preto em alguns modelos.
+fn exportar(app: &AppHandle, s: &State<App>) -> R<Vec<u8>> {
+    let arquivo = Temporario::novo(&app.path().desktop_dir().map_err(falha)?, "png")?;
+    let dados = json!({ "caminho": arquivo.0, "minimo": REFERENCIA.0, "maximo": REFERENCIA.1, "nossas": [] });
+    s.affinity.rodar(include_str!("../affinity/exportar.js"), &dados, 60).map_err(|e| match e {
+        "affinity_tempo" | "affinity_falha" => "affinity_exportar",
+        e => e,
+    })?;
+    let png = std::fs::read(&arquivo.0).map_err(|_| "affinity_exportar")?;
+    let o = imagem::conferir("affinity".into(), "affinity", png, None)?;
+    let (jpeg, _) = Formato::JpegAlta.converter(&o)?.ok_or("converter")?;
+    Ok(jpeg)
+}
+
 #[tauri::command(async)]
 pub fn affinity_abrir(app: AppHandle, w: Webview, s: State<App>, url: String) -> R<()> {
     let conta = conta_de(&w)?;
     let original = original(&w, &s, &url)?;
-    {
-        let mut t = s.tela.lock().unwrap();
-        if t.ativa != conta || t.modal {
-            return Err("ocupado");
-        }
-        t.modal = true;
-        *s.affinity.pedido.lock().unwrap() = Some(Pedido { original, conta, forma: Value::Null });
-    }
-    navegador::arrumar(&app);
-    let b = app.get_webview("barra").ok_or("interno")?;
-    b.set_focus().and_then(|_| b.eval("window.abrirAffinity?.()")).map_err(falha)
+    reservar_modal(&s, conta)?;
+    *s.affinity.pedido.lock().unwrap() = Some(Pedido { original, conta, forma: Value::Null });
+    navegador::mostrar_modal(&app, "abrirAffinity")
 }
 
 // ---------- Janela de ajuste ----------
@@ -230,12 +266,16 @@ impl Drop for Temporario {
 }
 
 impl Temporario {
+    fn novo(mesa: &Path, ext: &str) -> R<Self> {
+        Ok(Self(mesa.join(format!("{TEMPORARIO}{}.{ext}", crate::novo_perfil().map_err(falha)?))))
+    }
+
     fn gravar(mesa: &Path, o: &Original) -> R<Self> {
         // O Affinity pode não seguir a rotação EXIF: nesse caso entrega os pixels já girados.
         let girada = imagem::orientacao(&o.bytes, o.formato) != Orientation::NoTransforms;
         let png = if girada { Formato::Png.converter(o)?.map(|(b, _)| b) } else { None };
         let ext = if png.is_some() { "png" } else { imagem::extensao(o.formato) };
-        let t = Self(mesa.join(format!("{TEMPORARIO}{}.{ext}", crate::novo_perfil().map_err(falha)?)));
+        let t = Self::novo(mesa, ext)?;
         let gravou = std::fs::OpenOptions::new()
             .write(true)
             .create_new(true)
@@ -245,12 +285,17 @@ impl Temporario {
     }
 }
 
-/// Sobra de um fechamento forçado no meio de uma aplicação. Só apaga nomes que o próprio app cria.
+/// Uma aplicação leva segundos: com mais tempo que isto, ninguém usa mais o arquivo.
+const SOBRA: Duration = Duration::from_secs(600);
+
+/// Sobra de um fechamento forçado no meio de uma aplicação. Só apaga nomes que o próprio app cria,
+/// e nunca um recente: ele pode ser de outra cópia do app, trabalhando agora.
 pub fn limpar_sobras(mesa: &Path) {
     for e in std::fs::read_dir(mesa).into_iter().flatten().flatten() {
         let nome = e.file_name().to_string_lossy().into_owned();
         let nosso = nome.strip_prefix(TEMPORARIO).and_then(|n| n.split_once('.'));
-        if nosso.is_some_and(|(id, ext)| crate::perfil_bytes(id).is_some() && ["png", "jpg", "webp"].contains(&ext)) {
+        let velho = || e.metadata().and_then(|m| m.modified()).is_ok_and(|t| t.elapsed().is_ok_and(|d| d > SOBRA));
+        if nosso.is_some_and(|(id, ext)| crate::perfil_bytes(id).is_some() && ["png", "jpg", "webp"].contains(&ext)) && velho() {
             let _ = std::fs::remove_file(e.path());
         }
     }
@@ -287,6 +332,7 @@ mod testes {
         assert_eq!(interpretar("@@MP@@{\"erro\":\"DOCUMENTO_MUDOU\"}"), Err("affinity_documento"));
         assert_eq!(interpretar("@@MP@@{\"erro\":\"FORMA_ABERTA\"}"), Err("affinity_forma"));
         assert_eq!(interpretar("Error: PERMISSION_DENIED"), Err("affinity_permissao"));
+        assert_eq!(interpretar("@@MP@@{\"erro\":\"SEM_SELECAO\"}"), Err("affinity_selecao"));
         for m in ["", "@@MP@@{cortado", "@@MP@@{\"ok\":null}"] {
             assert_eq!(interpretar(m), Err("affinity_falha"), "{m}");
         }
@@ -304,6 +350,11 @@ mod testes {
         assert_eq!(std::fs::read(&caminho).unwrap(), png);
         std::fs::write(d.join("multi-picsart-temp-minhas fotos.png"), b"x").unwrap();
         std::fs::write(d.join("foto.png"), b"x").unwrap();
+        limpar_sobras(&d);
+        assert!(caminho.exists(), "recente: outra cópia do app pode estar usando");
+        let f = std::fs::File::options().write(true).open(&caminho).unwrap();
+        f.set_modified(std::time::SystemTime::now() - SOBRA * 2).unwrap();
+        drop(f);
         limpar_sobras(&d);
         assert!(!caminho.exists());
         assert_eq!(std::fs::read_dir(&d).unwrap().count(), 2);

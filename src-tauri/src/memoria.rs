@@ -26,7 +26,11 @@ fn ocupada(app: &AppHandle, id: i64) -> bool {
 /// Espera a página sumir: só depois o lugar pode ser reusado.
 pub fn fechar(app: &AppHandle, id: i64) -> tauri::Result<()> {
     let nome = navegador::rotulo(id);
-    app.state::<App>().entregas.lock().unwrap().esquecer(&nome);
+    let s = app.state::<App>();
+    s.entregas.lock().unwrap().esquecer(&nome);
+    if let Some(g) = s.geracoes.lock().unwrap().get_mut(&id) {
+        g.andando = false; // sem a página, ninguém acompanha
+    }
     if let Some(w) = app.get_webview(&nome) {
         w.close()?;
     }

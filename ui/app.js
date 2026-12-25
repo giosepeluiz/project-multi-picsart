@@ -1,5 +1,6 @@
 // Barra do topo e painel de Configurações.
 import { abrirAffinity, desenharAffinity, prepararAffinity } from './affinity.js';
+import { abrirVisor, esquecerVisor, prepararVisor, redesenharVisor } from './visor.js';
 import { $, aoMudarSistema, aparencia, CORES, el, icone, idiomaEmUso as resolver, invocar, magia, traduzir } from './comum.js';
 
 const IDIOMAS = { 'pt-BR': 'Português (Brasil)', 'pt-PT': 'Português (Portugal)', en: 'English', es: 'Español' };
@@ -32,7 +33,11 @@ const foto = (c) => {
 const desenharBarra = () => {
   $('#contas').replaceChildren(...estado.contas.map((c) => {
     const ativa = c.id === estado.ativa;
-    const b = el('button', { className: 'conta', role: 'tab', ariaSelected: String(ativa), title: `${nomeDe(c)} (Ctrl+${c.id})`, ariaLabel: nomeDe(c), onclick: () => irPara(c.id) }, foto(c));
+    // Só quem está fora da tela precisa de sinal.
+    const g = !ativa && estado.geracoes[c.id];
+    const sinal = g?.pronta ? 'pronta' : g?.andando ? 'andando' : '';
+    const nome = sinal ? `${nomeDe(c)}: ${t('geracao_' + sinal)}` : nomeDe(c);
+    const b = el('button', { className: 'conta ' + sinal, role: 'tab', ariaSelected: String(ativa), title: `${nome} (Ctrl+${c.id})`, ariaLabel: nome, onclick: () => irPara(c.id) }, foto(c));
     if (ativa) b.append(el('b', {}, nomeDe(c)));
     b.style.setProperty('--da-conta', CORES[c.id - 1]);
     return b;
@@ -57,6 +62,7 @@ window.atualizar = (novo) => {
   desenharBarra();
   if (!$('#fundo').hidden && !$('#painel').hidden) desenharPainel();
   if (!$('#affinity').hidden) desenharAffinity();
+  if (!$('#visor').hidden) redesenharVisor();
   $('#abrindo p').textContent = traduzir(idiomaEmUso(), 'pagina', 'carregando').split('|')[0];
 };
 
@@ -167,7 +173,9 @@ const fecharPainel = async () => {
   await invocar('modal', { aberto: false });
   $('#fundo').hidden = true;
   recado();
-  if (!$('#affinity').hidden) $('#affinity').hidden = true; else $('#abrir-config').focus();
+  const local = ['#affinity', '#visor'].map($).find((j) => !j.hidden);
+  if (local) local.hidden = true; else $('#abrir-config').focus();
+  esquecerVisor();
 };
 
 // Aparece quando a barra ocupa a janela sem painel: a conta ainda está abrindo.
@@ -175,8 +183,32 @@ $('#abrindo').append(magia('abrindo-conta'));
 $('#abrindo p').textContent = traduzir(idiomaEmUso(), 'pagina', 'carregando').split('|')[0];
 
 prepararAffinity(t, fecharPainel);
+const mostrarSo = (janela) => { for (const j of document.querySelectorAll('.janela')) j.hidden = j !== $(janela); $('#fundo').hidden = false; };
 /** Chamada pelo app quando a pessoa clica em Aplicar no Affinity. */
-window.abrirAffinity = () => { $('#painel').hidden = true; $('#affinity').hidden = $('#fundo').hidden = false; abrirAffinity(); };
+window.abrirAffinity = () => { mostrarSo('#affinity'); abrirAffinity(); };
+prepararVisor(t, fecharPainel);
+/** Chamada pelo app com uma ou duas fotos já na memória dele. */
+window.abrirVisor = () => { mostrarSo('#visor'); abrirVisor(); };
+
+// Seleção do Affinity como referência: o botão só aparece com algo selecionado lá.
+let olhando = false;
+const olharAffinity = async (agora) => {
+  if (olhando || $('#do-affinity').ariaBusy === 'true') return;
+  olhando = true;
+  const tem = await invocar('affinity_selecionado', { agora }).catch(() => null);
+  olhando = false;
+  if (tem !== null) $('#do-affinity').hidden = !tem;
+};
+setInterval(() => olharAffinity(false), 3000);
+$('#barra').addEventListener('pointerenter', () => olharAffinity(true));
+$('#do-affinity').onclick = async (e) => {
+  const b = e.currentTarget;
+  if (b.ariaBusy === 'true') return;
+  b.ariaBusy = 'true';
+  if (!$('#fundo').hidden) await fecharPainel();
+  await chamar('affinity_enviar');
+  b.ariaBusy = 'false';
+};
 
 $('#abrir-config').onclick = () => ($('#fundo').hidden ? abrirPainel() : fecharPainel());
 $('#fechar-x').onclick = $('#fechar-config').onclick = fecharPainel;

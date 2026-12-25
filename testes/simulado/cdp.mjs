@@ -41,6 +41,8 @@ export async function ligar(alvo) {
     anda(root, false);
     return achados;
   };
+  /** O texto em negrito dentro de um elemento da sombra. */
+  const negrito = async (nodeId) => (await manda('DOM.querySelector', { nodeId, selector: 'b' })).nodeId;
   const clicarSombra = async (inicio, tag = 'BUTTON') => {
     const a = (await sombra()).filter((x) => x.tag === tag && x.texto.startsWith(inicio)).at(-1);
     if (!a) throw new Error('sem botão ' + inicio);
@@ -48,7 +50,7 @@ export async function ligar(alvo) {
     await clicarEm((c[0] + c[4]) / 2, (c[1] + c[5]) / 2);
   };
   return {
-    manda, js, mouse, clicarEm, centro, sombra, clicarSombra, erros: console_, fechar: () => ws.close(),
+    manda, js, mouse, clicarEm, centro, sombra, negrito, clicarSombra, erros: console_, fechar: () => ws.close(),
     clicar: async (sel, botao) => clicarEm(...(await centro(sel)), botao),
     digitar: (text) => manda('Input.insertText', { text }),
     tecla: async (key, code, vk, modifiers = 0) => { await manda('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: vk, modifiers }); await manda('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, modifiers }); },

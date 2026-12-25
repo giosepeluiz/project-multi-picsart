@@ -148,7 +148,14 @@
    "recorteDica": "Arraste as bordas para escolher a parte que fica. O original não muda.",
    "concluirRecorte": "Concluir",
    "medidaRecorte": "Recorte de {l} × {a} px",
-   "resolucao": "{n} ppi"
+   "resolucao": "{n} ppi",
+   "geracao_pronta": "geração terminada",
+   "geracao_andando": "gerando",
+   "comparar": "Comparar",
+   "verInteira": "Inteira",
+   "dicaVisor": "A roda do mouse aproxima. Arraste para mover. Clique duplo alterna entre inteira e 100%.",
+   "selecao": "Seleção do Affinity",
+   "selecaoDica": "Pôr a seleção do Affinity no campo como imagem de referência"
   },
   "pagina": {
    "copiar": "Copiar original",
@@ -236,7 +243,18 @@
    "trocadaNoAffinity": "Imagem da forma trocada",
    "trocadaNoAffinityDetalhe": "Um Ctrl+Z no Affinity desfaz.",
    "salvarDaFoto": "Salvar prompt e modelo",
-   "erro_sem_texto": "Esta foto não tem prompt nem modelo para salvar"
+   "erro_sem_texto": "Esta foto não tem prompt nem modelo para salvar",
+   "ver": "Ver em 100%",
+   "comparar": "Comparar",
+   "compararCom": "Comparar com a escolhida",
+   "escolhaOutra": "Agora escolha a segunda foto",
+   "escolhaOutraDica": "Clique nela com o botão direito e use Comparar.",
+   "desistir": "Cancelar a comparação",
+   "trazendo": "Trazendo a seleção do Affinity…",
+   "erro_affinity_fechado": "O Affinity não respondeu. Abra o programa e ligue o Model Context Protocol nas configurações dele.",
+   "erro_affinity_selecao": "Nada está selecionado no Affinity. Selecione algo e tente de novo.",
+   "erro_affinity_exportar": "O Affinity não exportou a seleção. Veja se ele está pedindo uma permissão e tente de novo.",
+   "erro_affinity_permissao": "O Affinity não deixou exportar. Permita o acesso a arquivos nas configurações dele."
   },
   "painel": {
    "prompts": "Prompts",
@@ -452,7 +470,14 @@
    "recorteDica": "Arraste as margens para escolher a parte que fica. O original não muda.",
    "concluirRecorte": "Concluir",
    "medidaRecorte": "Recorte de {l} × {a} px",
-   "resolucao": "{n} ppi"
+   "resolucao": "{n} ppi",
+   "geracao_pronta": "geração terminada",
+   "geracao_andando": "a gerar",
+   "comparar": "Comparar",
+   "verInteira": "Inteira",
+   "dicaVisor": "A roda do rato aproxima. Arraste para mover. O duplo clique alterna entre inteira e 100%.",
+   "selecao": "Seleção do Affinity",
+   "selecaoDica": "Pôr a seleção do Affinity no campo como imagem de referência"
   },
   "pagina": {
    "copiar": "Copiar original",
@@ -540,7 +565,18 @@
    "trocadaNoAffinity": "Imagem da forma trocada",
    "trocadaNoAffinityDetalhe": "Um Ctrl+Z no Affinity desfaz.",
    "salvarDaFoto": "Guardar prompt e modelo",
-   "erro_sem_texto": "Esta foto não tem prompt nem modelo para guardar"
+   "erro_sem_texto": "Esta foto não tem prompt nem modelo para guardar",
+   "ver": "Ver a 100%",
+   "comparar": "Comparar",
+   "compararCom": "Comparar com a escolhida",
+   "escolhaOutra": "Agora escolha a segunda foto",
+   "escolhaOutraDica": "Clique nela com o botão direito e use Comparar.",
+   "desistir": "Cancelar a comparação",
+   "trazendo": "A trazer a seleção do Affinity…",
+   "erro_affinity_fechado": "O Affinity não respondeu. Abra o programa e ligue o Model Context Protocol nas definições dele.",
+   "erro_affinity_selecao": "Nada está selecionado no Affinity. Selecione algo e tente de novo.",
+   "erro_affinity_exportar": "O Affinity não exportou a seleção. Veja se ele está a pedir uma permissão e tente de novo.",
+   "erro_affinity_permissao": "O Affinity não deixou exportar. Permita o acesso a ficheiros nas definições dele."
   },
   "painel": {
    "prompts": "Prompts",
@@ -756,7 +792,14 @@
    "recorteDica": "Drag the edges to choose the part to keep. The original does not change.",
    "concluirRecorte": "Done",
    "medidaRecorte": "Crop of {l} × {a} px",
-   "resolucao": "{n} ppi"
+   "resolucao": "{n} ppi",
+   "geracao_pronta": "generation finished",
+   "geracao_andando": "generating",
+   "comparar": "Compare",
+   "verInteira": "Fit",
+   "dicaVisor": "Use the wheel to zoom. Drag to move. Double-click switches between fit and 100%.",
+   "selecao": "Affinity selection",
+   "selecaoDica": "Add the Affinity selection to the prompt as a reference image"
   },
   "pagina": {
    "copiar": "Copy original",
@@ -844,7 +887,18 @@
    "trocadaNoAffinity": "Image in the shape replaced",
    "trocadaNoAffinityDetalhe": "One Ctrl+Z in Affinity undoes it.",
    "salvarDaFoto": "Save prompt and model",
-   "erro_sem_texto": "This photo has no prompt or model to save"
+   "erro_sem_texto": "This photo has no prompt or model to save",
+   "ver": "View at 100%",
+   "comparar": "Compare",
+   "compararCom": "Compare with the chosen one",
+   "escolhaOutra": "Now choose the second photo",
+   "escolhaOutraDica": "Right-click it and use Compare.",
+   "desistir": "Cancel the comparison",
+   "trazendo": "Bringing the Affinity selection…",
+   "erro_affinity_fechado": "Affinity did not respond. Open it and turn on Model Context Protocol in its settings.",
+   "erro_affinity_selecao": "Nothing is selected in Affinity. Select something and try again.",
+   "erro_affinity_exportar": "Affinity did not export the selection. Check whether it is asking for a permission and try again.",
+   "erro_affinity_permissao": "Affinity did not allow the export. Allow file access in its settings."
   },
   "painel": {
    "prompts": "Prompts",
@@ -1060,7 +1114,14 @@
    "recorteDica": "Arrastra los bordes para elegir la parte que queda. El original no cambia.",
    "concluirRecorte": "Terminar",
    "medidaRecorte": "Recorte de {l} × {a} px",
-   "resolucao": "{n} ppi"
+   "resolucao": "{n} ppi",
+   "geracao_pronta": "generación terminada",
+   "geracao_andando": "generando",
+   "comparar": "Comparar",
+   "verInteira": "Completa",
+   "dicaVisor": "La rueda del ratón acerca. Arrastra para mover. El doble clic alterna entre completa y 100%.",
+   "selecao": "Selección de Affinity",
+   "selecaoDica": "Poner la selección de Affinity en el campo como imagen de referencia"
   },
   "pagina": {
    "copiar": "Copiar original",
@@ -1148,7 +1209,18 @@
    "trocadaNoAffinity": "Imagen de la forma cambiada",
    "trocadaNoAffinityDetalhe": "Un Ctrl+Z en Affinity lo deshace.",
    "salvarDaFoto": "Guardar prompt y modelo",
-   "erro_sem_texto": "Esta foto no tiene prompt ni modelo para guardar"
+   "erro_sem_texto": "Esta foto no tiene prompt ni modelo para guardar",
+   "ver": "Ver al 100%",
+   "comparar": "Comparar",
+   "compararCom": "Comparar con la elegida",
+   "escolhaOutra": "Ahora elige la segunda foto",
+   "escolhaOutraDica": "Haz clic derecho en ella y usa Comparar.",
+   "desistir": "Cancelar la comparación",
+   "trazendo": "Trayendo la selección de Affinity…",
+   "erro_affinity_fechado": "Affinity no respondió. Ábrelo y activa Model Context Protocol en sus ajustes.",
+   "erro_affinity_selecao": "No hay nada seleccionado en Affinity. Selecciona algo e inténtalo de nuevo.",
+   "erro_affinity_exportar": "Affinity no exportó la selección. Mira si está pidiendo un permiso e inténtalo de nuevo.",
+   "erro_affinity_permissao": "Affinity no permitió exportar. Permite el acceso a archivos en sus ajustes."
   },
   "painel": {
    "prompts": "Prompts",

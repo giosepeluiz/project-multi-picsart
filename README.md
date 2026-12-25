@@ -6,7 +6,7 @@
 
 ### Suas contas do PicsArt AI Playground lado a lado, e a imagem original direto no seu programa.
 
-![Versão](https://img.shields.io/badge/versão-0.4.0_beta-FF47FF?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-0.5.0_beta-FF47FF?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-11-0078d4?style=for-the-badge)
 [![Licença MIT](https://img.shields.io/badge/licença-MIT-24C7C2?style=for-the-badge)](LICENSE)
 
@@ -30,6 +30,9 @@ Copiar a imagem da tela do PicsArt traz só a prévia. Para ter a imagem complet
 | 🧹 **Contas paradas** | A página de uma conta sem uso é fechada e devolve memória, sem sair do login |
 | 🖱️ **Arrastar** | Da página direto para outro programa |
 | 🅰️ **Aplicar no Affinity** | A foto entra na forma selecionada, com um editor para mover, girar, recortar e espelhar antes |
+| 🖼️ **Do Affinity para o PicsArt** | A seleção do Affinity vai para o campo como imagem de referência |
+| 🔍 **Ver em 100% e comparar** | O original em pixels reais, ou duas fotos lado a lado com o mesmo zoom |
+| ✅ **Sinal de geração pronta** | A aba da conta avisa quando a geração termina, mesmo fora da tela |
 | 🎛️ **Perfis de geração** | Um clique aplica modelo, resolução, proporção, pensamento e o resto |
 | 📝 **Prompts salvos** | Com campos para completar, categoria e perfil ligado. Dá para salvar direto da foto, com o modelo usado |
 | 🔁 **Última configuração** | Cada conta volta como você deixou, com o texto do campo |
@@ -42,7 +45,7 @@ O app **nunca aperta Generate** nem baixa nada sozinho.
 
 | Sistema | Arquivo | Como abrir |
 |---|---|---|
-| Windows 11 | `Multi-PicsArt-0.4.0-Windows-Portable.zip` | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
+| Windows 11 | `Multi-PicsArt-0.5.0-Windows-Portable.zip` | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
 
 > [!WARNING]
 > O programa não tem assinatura digital, então o Windows pode avisar na primeira vez. Clique em **Mais informações** e **Executar assim mesmo**.
@@ -62,6 +65,14 @@ O app **nunca aperta Generate** nem baixa nada sozinho.
 
 No editor: `Ctrl+Z` e `Ctrl+Y` desfazem e refazem, `C` recorta, `R` gira 90°, `H` e `V` espelham, a roda do mouse aproxima, espaço arrasta a vista e `Ctrl+0` enquadra.
 
+### Do Affinity para o PicsArt
+
+Com o Model Context Protocol ligado, selecione uma ou mais camadas no Affinity. O botão **Seleção do Affinity** aparece na barra do Multi PicsArt e põe a imagem no campo de geração, com fundo branco e até 2048 px no lado maior. O modelo escolhido precisa aceitar imagem.
+
+### Comparar
+
+Clique numa foto com o botão direito e escolha **Comparar**. Depois faça o mesmo na segunda. No visor, a roda do mouse aproxima, `0` mostra a foto inteira e `1` mostra em 100%.
+
 ### Atalhos
 
 | Atalho | Ação |
@@ -77,6 +88,7 @@ Sem coleta de dados. As sessões ficam no seu PC e o app não vê a sua senha. D
 
 ## 🕰️ Histórico de versões
 
+- **0.5.0**: seleção do Affinity como referência, sinal de geração pronta, comparar e ver em 100%.
 - **0.4.0**: Aplicar no Affinity, com editor, e campos nos prompts.
 - **0.3.0**: seis formatos no Download e contas paradas.
 - **0.2.0**: perfis, prompts, última configuração e histórico.

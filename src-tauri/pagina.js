@@ -117,6 +117,9 @@
     baixar: ['M10 3v9', 'm6.500 8.700 3.500 3.500 3.500-3.500', 'M3.500 13.500v1A2.500 2.500 0 0 0 6 17h8a2.500 2.500 0 0 0 2.500-2.500v-1'],
     ok: ['M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'm7.200 10.200 2 2 3.700-4'],
     affinity: ['M4.4 3C6.5 2.3 8.6 1.95 10.96 1.95C14.72 1.95 17 3.18 17 5.19C17 7.29 14.9 8.16 12.8 9.13C9.47 10.7 7.64 11.84 7.64 13.5C7.64 14.38 8.16 14.81 9.04 14.81C10.88 14.81 12.1 13.59 12.97 12.71C14.11 11.49 14.81 10.26 15.6 8.43L16.74 8.43L16.74 17.88L12.28 17.88C12.28 16.82 12.71 16.21 13.41 15.16C14.38 13.59 15.25 12.19 15.69 10.35C14.72 12.01 13.5 13.85 12.36 15.25C10.88 17.09 9.21 18.05 7.11 18.05C4.58 18.05 3 16.56 3 13.94C3 10.61 6.68 9.39 10.18 8.25C13.68 7.11 15.95 6.59 15.95 5.19C15.95 4.4 14.9 4.05 13.32 4.05C10.18 4.05 6.68 5.89 4.4 7.46Z'], // o "a" do Affinity, em uma cor
+    ver: ['M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Z', 'M13.500 13.500 17 17', 'M9 6.500v5M6.500 9h5'],
+    comparar: ['M10 2.500v15', 'M7 4.500H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2', 'M13 4.500h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2'],
+    fechar: ['m5.500 5.500 9 9M14.500 5.500l-9 9'],
     salvar: ['M6 3.500h8A1.500 1.500 0 0 1 15.500 5v11.500L10 13l-5.500 3.500V5A1.500 1.500 0 0 1 6 3.500z', 'M10 6v4M8 8h4'],
     prompts: ['M4 5.500A2 2 0 0 1 6 3.500h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', 'M7 7.500h6M7 10.500h6M7 13.500h3.500'],
     erro: ['M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'M10 6.500v4', 'M10 13.300h.01'],
@@ -164,8 +167,8 @@
     .palco{position:relative;display:grid;place-items:center;width:200px;height:180px}
     .aura{position:absolute;width:180px;height:180px;border-radius:50%;background:conic-gradient(#FF47FF,#A78BFA,#42C6FF,#24C7C2,#FF47FF);filter:blur(42px);opacity:.45;animation:girar 5s linear infinite}
     .carregando path{transform-box:fill-box;transform-origin:center}
-    .grande{animation:brilho 1.8s ease-in-out infinite}
-    .grande:nth-of-type(2){animation-delay:.35s}.grande:nth-of-type(3){animation-delay:.7s}
+    path.grande{animation:brilho 1.8s ease-in-out infinite}
+    path.grande:nth-of-type(2){animation-delay:.35s}path.grande:nth-of-type(3){animation-delay:.7s}
     .po{animation:subir 3.8s ease-out infinite}
     /* Só aparece se demorar: uma chegada rápida não pisca. */
     .pequena{inset:auto;gap:4px;border-radius:18px;pointer-events:none;animation:surgir .2s .12s backwards}
@@ -180,14 +183,17 @@
     @keyframes brilho{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.62) rotate(45deg);opacity:.55}}
     @media (prefers-reduced-motion:reduce){.carregando path,.mini path,.aura{animation:none}.po{opacity:0}}
     .aviso.topo{bottom:auto;top:24px}
+    .bandeja{position:fixed;z-index:2147483646;left:50%;top:16px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;max-width:min(460px,92vw);padding:8px;border:1px solid var(--borda);border-radius:16px;background:var(--botao);font-size:14px;line-height:1.4}
+    .bandeja img{flex:none;width:44px;height:44px;border-radius:10px;object-fit:cover}
+    .bandeja b{display:block}.bandeja small{color:var(--t2);font-size:13px}
+    .bandeja button{flex:none}
     .aviso b{display:block;font-weight:700}.aviso span span{color:var(--t2)}
     .aviso .ok{color:var(--ok)}.aviso .erro{color:var(--erro)}
     .aviso svg{flex:none}
     .menu{position:fixed;z-index:2147483647;min-width:200px;padding:6px;border:1px solid var(--borda);border-radius:16px;background:var(--botao)}
     .menu button{justify-content:flex-start;border-radius:8px;background:transparent;font-weight:500}
     .menu button:hover{background:var(--hover)}
-    .foto{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#000;font-size:18px;font-weight:700}
-    .grande{font-size:18px}
+    .aviso.topo b{font-size:18px}
     .fileira{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
     .lista{display:flex;flex:1 1 260px;gap:8px;min-width:0;padding:3px;margin:-3px;overflow-x:auto;scrollbar-width:none;position:relative}
     .ficha{flex:none;width:auto;height:32px;max-width:220px;padding:0 12px;border:1px solid var(--borda);border-radius:10px;font-size:13px;white-space:nowrap}
@@ -301,6 +307,15 @@
       if (acao === 'copiar') {
         const m = await invocar('copiar', { url: a.url });
         aviso('copiado', 'ok', m);
+      } else if (acao === 'ver') {
+        avisoAtual?.remove();
+        await invocar('visor_abrir', { urls: [a.url] });
+      } else if (acao === 'comparar') {
+        const outra = escolhida;
+        await garantir(outra);
+        avisoAtual?.remove();
+        await invocar('visor_abrir', { urls: [outra.url, a.url] });
+        largarEscolhida();
       } else if (acao === 'affinity') {
         avisoAtual?.remove();
         await invocar('affinity_abrir', { url: a.url });
@@ -312,6 +327,30 @@
       }
     } catch (e) { erro(e); } finally { ocupado = false; }
   };
+
+  // Comparar: a primeira foto espera numa bandeja até a pessoa escolher a segunda.
+  let escolhida = null, bandeja = null;
+  const largarEscolhida = () => { bandeja?.remove(); bandeja = escolhida = null; };
+  const falta = (a) => !escolhida || escolhida.url === a.url;
+  const comparar = (a, img) => {
+    if (!falta(a)) { agir(a, 'comparar'); return; }
+    largarEscolhida();
+    escolhida = a;
+    garantir(a).catch(() => {});
+    const [h, r] = caixa();
+    const x = el('button', 'redondo', icone('fechar'));
+    x.type = 'button'; x.title = x.ariaLabel = t('desistir');
+    x.addEventListener('click', (e) => { if (e.isTrusted) largarEscolhida(); });
+    const mini = el('img'); mini.src = img.currentSrc || img.src; mini.alt = '';
+    const b = el('div', 'bandeja', mini, el('span', '', el('b', '', t('escolhaOutra')), el('small', '', t('escolhaOutraDica'))), x);
+    b.setAttribute('role', 'status');
+    r.append(b);
+    h.style.fontFamily = getComputedStyle(document.body).fontFamily;
+    document.body.append(h);
+    bandeja = h;
+  };
+  const acaoDaFoto = (nome, a, img) => (nome === 'comparar' ? comparar(a, img) : agir(a, nome));
+  const nomeDaAcao = (nome, a) => (nome === 'baixar' ? tituloBaixar() : nome === 'comparar' && !falta(a) ? t('compararCom') : t(nome));
 
   // ---------- Botões no painel da imagem ----------
   let preferido = 'original', ultimo = '';
@@ -499,19 +538,29 @@
   let noMenu = null, noUsar = null;
   const completarMenus = () => {
     const usar = q('generation-use-menu-popover');
-    const animar = usar && !noUsar?.isConnected && document.querySelector('[data-testid=file-preview-root] button' + ANIMAR);
-    if (animar) {
-      const [h, r] = caixa();
-      const desenho = animar.querySelector('svg')?.cloneNode(true);
+    if (usar && !noUsar?.isConnected) {
+      const animar = document.querySelector('[data-testid=file-preview-root] button' + ANIMAR);
+      const desenho = animar?.querySelector('svg')?.cloneNode(true);
       desenho?.setAttribute('style', 'width:20px;height:20px;flex:none;fill:currentColor');
-      const b = el('button', '', ...(desenho ? [desenho] : []), animar.textContent.trim());
-      b.type = 'button';
-      b.setAttribute('role', 'menuitem');
-      // Quem age é o botão do site, com o clique da pessoa.
-      b.addEventListener('click', (e) => { e.stopPropagation(); if (!e.isTrusted) return; q('generation-use-menu')?.click(); animar.click(); });
-      r.append(el('div', 'nomenu usar', b));
-      usar.prepend(h);
-      noUsar = h;
+      const item = (acao, ...dentro) => {
+        const b = el('button', '', ...dentro);
+        b.type = 'button';
+        b.setAttribute('role', 'menuitem');
+        b.addEventListener('click', (e) => { e.stopPropagation(); if (!e.isTrusted) return; q('generation-use-menu')?.click(); acao(); });
+        return b;
+      };
+      const img = imagemDoPainel(), a = originalDe(img);
+      const itens = [
+        // Quem anima é o botão do site, com o clique da pessoa.
+        ...(animar ? [item(() => animar.click(), ...(desenho ? [desenho] : []), animar.textContent.trim())] : []),
+        ...(a ? ['ver', 'comparar'].map((nome) => item(() => acaoDaFoto(nome, a, img), icone(nome), nomeDaAcao(nome, a))) : []),
+      ];
+      if (itens.length) {
+        const [h, r] = caixa();
+        r.append(el('div', 'nomenu usar', ...itens));
+        usar.prepend(h);
+        noUsar = h;
+      }
     }
     const pop = q('generation-download-popover');
     if (!pop || (noMenu?.isConnected && pop.contains(noMenu))) return;
@@ -808,6 +857,32 @@
     if (marcada && (marcada.offsetLeft < lista.scrollLeft || marcada.offsetLeft + marcada.offsetWidth > lista.scrollLeft + lista.clientWidth)) lista.scrollLeft = marcada.offsetLeft - 8;
   };
 
+  // A seleção do Affinity entra como se a pessoa tivesse colado uma imagem no campo: quem recebe, confere e envia é o site.
+  const receber = (base64) => {
+    const dentro = new DataTransfer();
+    dentro.items.add(new File([Uint8Array.from(atob(base64), (c) => c.charCodeAt(0))], 'affinity.jpg', { type: 'image/jpeg' }));
+    const colar = new ClipboardEvent('paste', { clipboardData: dentro, bubbles: true, cancelable: true });
+    q('prompt-editor')?.dispatchEvent(colar);
+    avisoAtual?.remove();
+    if (!colar.defaultPrevented) aviso('aplicar_campo', 'erro');
+  };
+
+  // Gerações em andamento: o site guarda a lista das que ainda não terminaram. O app só lê e conta.
+  let vivas = new Set(), andava = false;
+  const pendentes = () => { try { return JSON.parse(localStorage.getItem('ai-playground-pending') || '[]').map((x) => [String(x.taskId), x.asset.timestamp]); } catch { return []; } };
+  const verGeracoes = () => {
+    const lista = pendentes();
+    const ids = new Set(lista.map((x) => x[0]));
+    const acabou = [...vivas].some((x) => !ids.has(x));
+    // Com mais de uma hora, o próprio site desiste dela.
+    vivas = new Set(lista.filter((x) => Date.now() - x[1] < 3600000).map((x) => x[0]));
+    const andando = vivas.size > 0;
+    if (!acabou && andando === andava) return;
+    andava = andando;
+    invocar('geracao_andamento', { andando, acabou }).catch(() => {});
+  };
+  setInterval(verGeracoes, 2000);
+
   // Histórico: o app só observa quando a própria pessoa manda gerar.
   const anotar = () => {
     const cfg = lerConfig();
@@ -820,7 +895,7 @@
   const ocupada = () => {
     const texto = contexto()?.prompt ?? q('prompt-editor')?.textContent ?? '';
     const andando = [...document.querySelectorAll('[data-testid=progress-container],[data-testid=progress-circular]')].some((x) => x.getClientRects().length);
-    return !!semEspaco(texto) || andando || buscas.size > 0 || ocupado || Date.now() - gerouEm < 30 * 60000
+    return !!semEspaco(texto) || andando || vivas.size > 0 || !!escolhida || buscas.size > 0 || ocupado || Date.now() - gerouEm < 30 * 60000
       || !!q('prompt-bar-v2')?.querySelector('img[src^="blob:"],img[src*="cloud-storage"]');
   };
 
@@ -830,17 +905,17 @@
   const fecharMenu = () => { menu?.remove(); menu = null; };
   document.addEventListener('contextmenu', (e) => {
     fecharMenu();
-    const a = e.isTrusted && originalDe(imagemEm(e));
+    const img = imagemEm(e), a = e.isTrusted && originalDe(img);
     if (!a) return;
     e.preventDefault(); e.stopPropagation();
     const [h, r] = caixa();
     const item = (nome) => {
-      const b = el('button', '', icone(nome), nome === 'baixar' ? tituloBaixar() : t(nome));
+      const b = el('button', '', icone(nome), nomeDaAcao(nome, a));
       b.setAttribute('role', 'menuitem');
-      b.addEventListener('click', (c) => { fecharMenu(); if (c.isTrusted) agir(a, nome); });
+      b.addEventListener('click', (c) => { fecharMenu(); if (c.isTrusted) acaoDaFoto(nome, a, img); });
       return b;
     };
-    const m = el('div', 'menu', item('copiar'), item('baixar'));
+    const m = el('div', 'menu', ...['copiar', 'baixar', 'ver', 'comparar'].map(item));
     m.setAttribute('role', 'menu');
     r.append(m);
     h.style.fontFamily = getComputedStyle(document.body).fontFamily;
@@ -867,6 +942,7 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && menu) { fecharMenu(); return; }
+    if (e.key === 'Escape' && escolhida && e.isTrusted) largarEscolhida();
     const perfil = e.isTrusted && e.altKey && !e.ctrlKey && !e.shiftKey && !e.repeat && dados.perfis[Number(/^Digit([1-9])$/.exec(e.code)?.[1]) - 1];
     if (perfil) { e.preventDefault(); e.stopPropagation(); usarPerfil(perfil); return; }
     if (!e.isTrusted || !e.ctrlKey || e.altKey || e.repeat) return;
@@ -887,7 +963,7 @@
   let espera = 0, estavaNoPlayground = noPlayground();
   /** Entrou no Playground sem abrir a página de novo (depois do login, por exemplo). */
   const verEntrada = () => { const aqui = noPlayground(); if (aqui && !estavaNoPlayground && fase === 'parado') mostrarCarregando(); estavaNoPlayground = aqui; };
-  const agendar = () => { if (!espera) espera = setTimeout(() => { espera = 0; if (!document.body) return; for (const f of [verEntrada, montar, verCargaFoto, identificar, acompanhar, montarFileira]) try { f(); } catch { /* o site mudou nesta parte: as outras continuam */ } }, 150); };
+  const agendar = () => { if (!espera) espera = setTimeout(() => { espera = 0; if (!document.body) return; for (const f of [verEntrada, montar, verCargaFoto, identificar, acompanhar, montarFileira, verGeracoes]) try { f(); } catch { /* o site mudou nesta parte: as outras continuam */ } }, 150); };
   const observar = () => { new MutationObserver(() => {
     // Antes de pintar, para nada pular na tela.
     try { if (!grupo?.isConnected && q('generation-download')) montar(); verCargaFoto(); completarMenus(); } catch { /* o site mudou nesta parte */ }
@@ -898,25 +974,23 @@
   else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); nascer(); } }).observe(document, { childList: true });
 
   // ---------- O que o app chama ----------
-  const CORES = ['#FF47FF', '#42C6FF', '#24C7C2', '#FFB340', '#A78BFA'];
   Object.defineProperty(window, '__multiPicsart', { value: Object.freeze({
     aviso: (c, tipo, v) => aviso(c, tipo, v),
+    falhou: (codigo) => erro(codigo),
+    receber,
     perfis: (novos) => { dados = novos; if (!dados.perfis.some((p) => p.id === ativo)) ativo = null; agendar(); },
     usar: (pedido) => { aplicar(pedido); },
     ocupada,
     noAffinity: (trocada) => { aviso(trocada ? 'trocadaNoAffinity' : 'aplicadaNoAffinity'); verAffinity(); },
     formatos: (padrao, usado) => { preferido = padrao; ultimo = usado; agendar(); },
     voceEsta: (nome, id) => {
-      const rotulo = nome || t('conta', { n: id });
-      const f = el('span', 'foto', rotulo.replace('@', '').charAt(0).toUpperCase());
-      f.style.background = CORES[id - 1];
-      mostrar([f, el('span', '', el('span', '', t('voceEsta')), el('b', 'grande', rotulo))], 'topo', 1800);
+      mostrar([el('span', '', el('span', '', t('voceEsta')), el('b', '', nome || t('conta', { n: id })))], 'topo', 1800);
     },
     textos: (nova, escolha) => {
       tabela = nova;
       const s = navigator.language;
       idioma = escolha !== 'sistema' ? escolha : nova[s] ? s : s.startsWith('pt') ? 'pt-PT' : s.startsWith('es') ? 'es' : 'en';
-      grupo?.remove(); grupo = null; agendar();
+      grupo?.remove(); grupo = null; largarEscolhida(); agendar();
     },
   }) });
 })();

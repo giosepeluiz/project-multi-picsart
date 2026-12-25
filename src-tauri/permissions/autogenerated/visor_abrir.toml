@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-visor-abrir"
+description = "Enables the visor_abrir command without any pre-configured scope."
+commands.allow = ["visor_abrir"]
+
+[[permission]]
+identifier = "deny-visor-abrir"
+description = "Denies the visor_abrir command without any pre-configured scope."
+commands.deny = ["visor_abrir"]

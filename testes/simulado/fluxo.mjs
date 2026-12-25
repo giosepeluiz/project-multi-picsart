@@ -40,8 +40,12 @@ try {
   // Trocar com um clique e com atalho.
   await barra.clicar('.conta:nth-child(1)');
   await ate(() => barra.js('document.querySelector("[aria-selected=true]").innerText.includes("@conta_um")'), 'troca por clique');
-  await aviso(t1, 'C Você está em');
+  const { id: troca } = await aviso(t1, 'Você está em @conta_um');
+  await dormir(400);
   await salvar(t1, 'troca');
+  // O nome já herdou a animação das estrelas do carregamento: aqui ele precisa ficar reto e parado.
+  const { model: { content: c } } = await t1.manda('DOM.getBoxModel', { nodeId: await t1.negrito(troca) });
+  confere('aviso de troca: nome reto e sem foto', c[1] === c[3] && c[0] === c[6]);
   await t1.tecla('2', 'Digit2', 50, 2);
   await ate(() => barra.js('document.querySelector("[aria-selected=true]").innerText.includes("@conta_2")'), 'Ctrl+2');
   await barra.tecla('1', 'Digit1', 49, 2);

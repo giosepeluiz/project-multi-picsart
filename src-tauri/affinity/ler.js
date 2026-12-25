@@ -1,10 +1,11 @@
 // A forma selecionada agora, ou o motivo de não servir. Não altera nada.
 if (!doc) return { motivo: 'SEM_DOCUMENTO' };
 const nos = [...doc.selection.nodes];
-const motivo = !nos.length ? 'NADA' : nos.length > 1 ? 'VARIAS' : problema(nos[0]);
-if (motivo) return { motivo };
+const selecao = nos.length > 0;
+const motivo = !selecao ? 'NADA' : nos.length > 1 ? 'VARIAS' : problema(nos[0]);
+if (motivo) return { motivo, selecao };
 const n = nos[0];
-const base = { motivo: '', troca: !!nossa(n) };
+const base = { motivo: '', selecao, troca: !!nossa(n) };
 if (!DADOS.completo) return base;
 
 const m = medidas(n);

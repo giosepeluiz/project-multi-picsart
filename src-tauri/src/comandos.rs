@@ -36,7 +36,7 @@ pub fn estado(app: AppHandle, s: State<App>) -> R<Value> {
     let ativa = s.tela.lock().unwrap().ativa;
     Ok(json!({
         "contas": contas, "ativa": ativa, "max": banco::MAX_CONTAS,
-        "abertas": memoria::abertas(&app), "formato": s.preferencia("formato"), "memoria": s.preferencia("memoria"),
+        "geracoes": *s.geracoes.lock().unwrap(), "abertas": memoria::abertas(&app), "formato": s.preferencia("formato"), "memoria": s.preferencia("memoria"),
         "tema": s.preferencia("tema"), "fonte": s.preferencia("fonte"), "idioma": s.preferencia("idioma"),
     }))
 }
@@ -52,6 +52,10 @@ pub fn ir_para(app: &AppHandle, id: i64) -> R<()> {
     };
     let antes = std::mem::replace(&mut s.tela.lock().unwrap().ativa, id);
     let mudou = antes != id;
+    // Quem chega na conta já vê o resultado: o sinal cumpriu o papel.
+    if let Some(g) = s.geracoes.lock().unwrap().get_mut(&id) {
+        g.pronta = false;
+    }
     memoria::trocou(&s, antes, id);
     navegador::abrir_conta(app, &conta).map_err(falha)?;
     navegador::arrumar(app);
@@ -111,6 +115,7 @@ pub async fn remover(app: AppHandle, id: i64, copiar_para: Option<i64>) -> R<()>
         let _vez = s.troca.lock().unwrap();
         memoria::fechar(&app, id).map_err(falha)?;
         s.saidas.lock().unwrap().remove(&id);
+        s.geracoes.lock().unwrap().remove(&id);
     }
     let ativa = s.tela.lock().unwrap().ativa;
     let destino = if ativa != id { ativa } else { resto[0].id };
@@ -147,8 +152,19 @@ pub fn modal(app: AppHandle, s: State<App>, aberto: bool) {
     s.tela.lock().unwrap().modal = aberto;
     if !aberto {
         s.affinity.esquecer();
+        s.visor.lock().unwrap().clear();
     }
     navegador::arrumar(&app);
+}
+
+/// Uma janela local por vez, e só a pedido da conta que está na tela.
+pub fn reservar_modal(s: &App, conta: i64) -> R<()> {
+    let mut t = s.tela.lock().unwrap();
+    if t.ativa != conta || t.modal {
+        return Err("ocupado");
+    }
+    t.modal = true;
+    Ok(())
 }
 
 fn nas_contas(app: &AppHandle, script: &str) {

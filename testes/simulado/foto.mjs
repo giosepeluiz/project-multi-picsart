@@ -81,6 +81,11 @@ try {
   await clicarTexto('form button', 'Salvar');
   await ate(() => painel.js('!!document.querySelector(".uso mark")'), 'campo marcado na lista');
   await salvar(painel, 's-lista');
+  // O texto do campo leva um instante para ser gravado: é ele que faz o painel perguntar se substitui.
+  const inicio = Date.now();
+  await ate(() => painel.js('__TAURI_INTERNALS__.invoke("painel").then(x=>x.ultima?.texto.includes("Uma xícara"))'), 'texto do campo gravado', 8000);
+  confere('texto do campo gravado', true, `${Date.now() - inicio} ms depois`);
+  await dormir(100);
   await clicarTexto('.uso', alvo);
   confere('ao usar, o campo já vem com o texto inicial', (await ate(() => valor('.uso-aberto input').catch(() => null), 'campo')) === 'xícara azul');
   await dormir(200);

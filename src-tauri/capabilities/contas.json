@@ -8,6 +8,7 @@
     "allow-identidade", "allow-atalho-conta", "allow-entrega-inicio", "allow-entrega-parte", "allow-entrega-fim",
     "allow-entrega-cancelar", "allow-copiar", "allow-baixar", "allow-arrastar",
     "allow-geracao-ler", "allow-geracao-ultima", "allow-geracao-modo", "allow-geracao-feita", "allow-perfil-atualizar",
-    "allow-lateral", "allow-foto-salvar", "allow-affinity-ver", "allow-affinity-abrir"
+    "allow-lateral", "allow-foto-salvar", "allow-affinity-ver", "allow-affinity-abrir",
+    "allow-geracao-andamento", "allow-visor-abrir"
   ]
 }

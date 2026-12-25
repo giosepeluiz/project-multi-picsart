@@ -46,7 +46,9 @@ for(const m of ['video','image'])T('mode-tab-'+m).onclick=()=>{modo=m;desenha()}
 const abre=n=>()=>{janela=janela==n?'':n;avancado=false;desenha()};T('spec-params').onclick=abre('opcoes');T('model-selector').onclick=abre('modelos');
 T('count-increment').onclick=()=>{ctx={...ctx,count:Math.min(4,ctx.count+1)};desenha()};T('count-decrement').onclick=()=>{ctx={...ctx,count:Math.max(1,ctx.count-1)};desenha()};
 const E=T('prompt-editor');const leu=()=>{ctx={...ctx,prompt:E.innerText};desenha()};E.oninput=leu;
-E.onpaste=e=>{e.preventDefault();document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));leu()};
+window.coladas=[];E.onpaste=e=>{e.preventDefault();const F=[...e.clipboardData.items].map(i=>i.getAsFile()).filter(Boolean);
+ if(F.length){for(const f of F)createImageBitmap(f).then(b=>{const k=document.createElement('canvas');k.width=b.width;k.height=b.height;const x=k.getContext('2d');x.drawImage(b,0,0);coladas.push({nome:f.name,tipo:f.type,bytes:f.size,w:b.width,h:b.height,canto:[...x.getImageData(2,2,1,1).data],meio:[...x.getImageData(b.width>>1,b.height>>1,1,1).data]});k.style.cssText='height:64px;display:block';E.before(k)});return}
+ document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));leu()};
 window.gerados=[];T('generate-button').onclick=e=>{gerados.push(e.isTrusted)};
 `;
 

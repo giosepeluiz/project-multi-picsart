@@ -12,6 +12,7 @@ fn main() {
         "repor_fabrica", "perfil_usar", "prompt_usar", "historico", "historico_usar", "historico_limpar",
         "exportar", "importar", "painel_conta", "liberar",
         "foto_salvar", "foto_pendente", "affinity_ver", "affinity_abrir", "affinity_forma", "affinity_previa", "affinity_aplicar",
+        "affinity_selecionado", "affinity_enviar", "geracao_andamento", "visor_abrir", "visor_dados", "visor_imagem",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(comandos)).expect("falha no tauri-build");
 }

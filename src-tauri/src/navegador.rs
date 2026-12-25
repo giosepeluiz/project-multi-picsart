@@ -71,6 +71,13 @@ pub fn arrumar(app: &AppHandle) {
     }
 }
 
+/// Mostra uma janela local do app por cima do site. O lugar já foi reservado em `reservar_modal`.
+pub fn mostrar_modal(app: &AppHandle, funcao: &str) -> Result<(), &'static str> {
+    arrumar(app);
+    let b = app.get_webview("barra").ok_or("interno")?;
+    b.set_focus().and_then(|_| b.eval(format!("window.{funcao}?.()"))).map_err(crate::comandos::falha)
+}
+
 /// Mostra o painel ao lado do site, na aba pedida. Ele só existe depois do primeiro uso.
 pub fn abrir_painel(app: &AppHandle, aba: &str) -> tauri::Result<()> {
     let Some(j) = janela(app) else { return Ok(()) };

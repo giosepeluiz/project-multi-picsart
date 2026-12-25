@@ -14,6 +14,7 @@ mod mcp;
 mod memoria;
 mod navegador;
 mod pastas;
+mod visor;
 
 use std::{collections::HashMap, path::PathBuf, sync::Mutex, time::Instant};
 use tauri::{Manager, WindowEvent};
@@ -39,6 +40,10 @@ pub struct App {
     /// Uma troca ou um fechamento de conta por vez.
     pub troca: Mutex<()>,
     pub affinity: affinity::Affinity,
+    /// Originais abertos no visor: um, ou dois para comparar.
+    pub visor: Mutex<Vec<std::sync::Arc<imagem::Original>>>,
+    /// Situação das gerações de cada conta, para o sinal na barra.
+    pub geracoes: Mutex<HashMap<i64, geracao::Andamento>>,
     /// Prompt e configuração de uma foto, a caminho do painel lateral.
     pub foto: Mutex<Option<serde_json::Value>>,
 }
@@ -90,6 +95,8 @@ fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         saidas: Default::default(),
         troca: Default::default(),
         affinity: Default::default(),
+        visor: Default::default(),
+        geracoes: Default::default(),
         foto: Default::default(),
     };
     pastas::limpar_temporarios(&estado.temp());
@@ -109,6 +116,7 @@ fn main() {
     use affinity::*;
     use comandos::*;
     use geracao::*;
+    use visor::*;
     let r = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(j) = navegador::janela(app) {
@@ -122,7 +130,8 @@ fn main() {
             baixar, arrastar, geracao_ler, geracao_ultima, geracao_modo, geracao_feita, perfil_atualizar, lateral, painel,
             perfil_salvar, prompt_salvar, item_excluir, item_ordenar, item_copiar, inicio_definir, repor_fabrica, perfil_usar,
             prompt_usar, historico, historico_usar, historico_limpar, exportar, importar, painel_conta, liberar,
-            foto_salvar, foto_pendente, affinity_ver, affinity_abrir, affinity_forma, affinity_previa, affinity_aplicar
+            foto_salvar, foto_pendente, affinity_ver, affinity_abrir, affinity_forma, affinity_previa, affinity_aplicar,
+            affinity_selecionado, affinity_enviar, geracao_andamento, visor_abrir, visor_dados, visor_imagem
         ])
         .setup(iniciar_ou_avisar)
         .on_window_event(|j, e| match e {

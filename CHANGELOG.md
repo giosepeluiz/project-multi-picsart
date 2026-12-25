@@ -1,5 +1,21 @@
 # Histórico de versões
 
+## 0.5.0 (2026-12-25)
+
+### Novo
+- **Seleção do Affinity como referência:** com algo selecionado no Affinity, um botão na barra põe a seleção no campo de geração. Gerar continua sendo com você.
+- **Sinal na aba da conta:** um anel enquanto a geração anda e um ✓ quando ela termina com a conta fora da tela. Voltar à conta apaga o sinal.
+- **Comparar duas fotos:** lado a lado, com o zoom e a posição andando juntos. Pelo botão direito ou pelo menu Use photo.
+- **Ver em 100%:** abre o original com os pixels reais, não a prévia. A roda do mouse aproxima até 800%.
+
+### Mudou
+- O aviso de troca de conta mostra só o nome, sem a foto.
+- Uma conta com geração em andamento não é fechada para poupar memória.
+
+### Corrigido
+- O nome da conta aparecia girado no aviso de troca.
+- Abrir outra cópia do app não interrompe mais uma imagem que está entrando no Affinity.
+
 ## 0.4.0 (2026-12-25)
 
 ### Novo

@@ -26,12 +26,20 @@ i { display: block; flex: none; width: 20px; height: 20px; background: currentCo
 
 #barra { display: flex; align-items: center; gap: 4px; height: 60px; padding: 0 8px 0 14px; border-bottom: 3px solid var(--cor, var(--borda)); }
 #contas { display: flex; align-items: center; gap: 4px; margin-left: 10px; min-width: 0; }
-.conta { display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px; border: 2px solid transparent; border-radius: 12px; background: transparent; min-width: 0; }
+.conta { position: relative; display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 6px; border: 2px solid transparent; border-radius: 12px; background: transparent; min-width: 0; }
 .conta:hover { background: var(--botao); }
 .conta[aria-selected=true] { border-color: var(--da-conta); background: var(--aba); padding-right: 12px; }
 .conta b { overflow: hidden; max-width: 200px; font-size: calc(16px * var(--escala)); font-weight: 650; text-overflow: ellipsis; white-space: nowrap; }
 .foto { display: grid; place-items: center; flex: none; width: 30px; height: 30px; overflow: hidden; border-radius: 50%; background: var(--da-conta); color: #000; font-weight: 700; }
 .foto img { width: 100%; height: 100%; object-fit: cover; }
+/* Sinal da geração: anel enquanto o site trabalha, ✓ quando termina com a conta fora da tela. */
+.conta.andando .foto { box-shadow: 0 0 0 2px var(--fundo), 0 0 0 4px var(--da-conta); animation: pulsar 1.6s ease-in-out infinite; }
+.conta.pronta::after { content: '✓'; position: absolute; top: 1px; left: 25px; display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--fundo); border-radius: 50%; background: var(--texto); color: var(--fundo); font: 900 10px/1 "Segoe UI", sans-serif; }
+@keyframes pulsar { 50% { box-shadow: 0 0 0 2px var(--fundo), 0 0 0 4px color-mix(in srgb, var(--da-conta) 25%, transparent); } }
+#do-affinity { min-width: 0; min-height: 36px; margin-left: 8px; padding: 0 12px; border-radius: 12px; }
+#do-affinity span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#do-affinity[aria-busy=true] { opacity: .6; cursor: progress; }
+#do-affinity[aria-busy=true] i { animation: brilho 1.2s ease-in-out infinite; }
 .icone { display: grid; place-items: center; flex: none; width: 36px; height: 36px; border-radius: 8px; background: transparent; }
 .icone:hover { background: var(--botao); }
 .icone.fechar:hover { background: #C42B1C; color: #fff; }
@@ -137,11 +145,36 @@ dt { color: var(--texto-2); } dd { margin: 0; font-weight: 700; text-align: righ
 #ajuste .acoes { position: sticky; bottom: -20px; margin: auto 0 -20px; padding: 8px 0 20px; background: var(--fundo); }
 #ajuste .acoes .pilula { flex: 1; }
 
+/* Visor */
+#visor { position: relative; display: flex; flex-direction: column; width: 100%; height: 100%; overflow: hidden; }
+#zoom-visor { display: flex; align-items: center; gap: 4px; margin-left: auto; }
+#zoom-visor .pilula { min-height: 32px; padding: 0 12px; border-radius: 8px; background: transparent; white-space: nowrap; }
+#zoom-visor .pilula:hover { background: var(--botao); }
+#zoom-visor [aria-pressed=true] { background: var(--botao); }
+#zoom-visor button:disabled { opacity: .35; cursor: default; }
+#lados { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); flex: 1; gap: 2px; min-height: 0; background: var(--borda); }
+#lados figure { display: flex; flex-direction: column; min-width: 0; min-height: 0; margin: 0; background: var(--painel); }
+.lado { position: relative; flex: 1; min-height: 0; overflow: hidden; outline-offset: -2px; touch-action: none; }
+.lado.mao { cursor: grab; }
+.lado.arrastando { cursor: grabbing; }
+.lado img { position: absolute; top: 0; left: 0; max-width: none; pointer-events: none; }
+.lado .pontos { image-rendering: pixelated; }
+#lados figcaption { display: flex; justify-content: space-between; gap: 16px; padding: 8px 16px; background: var(--fundo); }
+#lados figcaption b { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
+#lados figcaption span { flex: none; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+#carga-visor { position: absolute; inset: 0; background: color-mix(in srgb, var(--painel) 60%, transparent); backdrop-filter: blur(18px); }
+#visor .cabeca { position: relative; z-index: 1; background: var(--fundo); }
+#visor .pe { padding: 8px 16px; font-size: calc(12px * var(--escala)); }
+#erro-visor { color: var(--erro); }
+/* Janela mais alta que larga: uma em cima da outra. */
+@media (max-aspect-ratio: 1) { #lados { grid-auto-flow: row; grid-auto-rows: minmax(0, 1fr); } }
+@media (max-height: 600px) { #fundo:has(#visor:not([hidden])) { padding: 0; } #visor { border: 0; border-radius: 0; } #visor .pe:not(:has(#erro-visor:not(:empty))) { display: none; } #visor .cabeca { padding: 6px 12px; } }
+
 /* Janela baixa: sai o que é só explicação, para a prévia e os botões caberem. */
 @media (max-height: 600px) { #dica-previa, .modo small { display: none; } .palco { padding: 12px; } #ajuste { gap: 10px; padding: 16px 16px 20px; } .modo { padding: 8px 14px; } .modo input { grid-row: auto; } }
-@media (max-width: 1000px) { .conta b { max-width: 110px; } }
-@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
-@media (forced-colors: active) { i { background: ButtonText; } .conta[aria-selected=true] { border-color: Highlight; } }
+@media (max-width: 1000px) { .conta b { max-width: 110px; } #do-affinity { padding: 0 8px; } #do-affinity span { display: none; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } .conta.andando .foto, #do-affinity i { animation: none !important; } }
+@media (forced-colors: active) { i { background: ButtonText; } .conta[aria-selected=true] { border-color: Highlight; } .conta.pronta::after { background: Highlight; color: HighlightText; forced-color-adjust: none; } }
 
 /* Painel lateral */
 .lateral { display: flex; flex-direction: column; border-left: 1px solid var(--borda); }
