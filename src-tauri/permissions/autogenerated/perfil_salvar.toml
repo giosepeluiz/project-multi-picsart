@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-perfil-salvar"
+description = "Enables the perfil_salvar command without any pre-configured scope."
+commands.allow = ["perfil_salvar"]
+
+[[permission]]
+identifier = "deny-perfil-salvar"
+description = "Denies the perfil_salvar command without any pre-configured scope."
+commands.deny = ["perfil_salvar"]

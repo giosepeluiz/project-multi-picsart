@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-historico-usar"
+description = "Enables the historico_usar command without any pre-configured scope."
+commands.allow = ["historico_usar"]
+
+[[permission]]
+identifier = "deny-historico-usar"
+description = "Denies the historico_usar command without any pre-configured scope."
+commands.deny = ["historico_usar"]

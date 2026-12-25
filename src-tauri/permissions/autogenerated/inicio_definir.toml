@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-inicio-definir"
+description = "Enables the inicio_definir command without any pre-configured scope."
+commands.allow = ["inicio_definir"]
+
+[[permission]]
+identifier = "deny-inicio-definir"
+description = "Denies the inicio_definir command without any pre-configured scope."
+commands.deny = ["inicio_definir"]

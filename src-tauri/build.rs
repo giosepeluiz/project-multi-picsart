@@ -5,6 +5,10 @@ fn main() {
         "definir", "abrir_link", "janela", "tecnicas",
         "identidade", "atalho_conta", "entrega_inicio", "entrega_parte", "entrega_fim", "entrega_cancelar",
         "copiar", "baixar", "arrastar",
+        "geracao_ler", "geracao_ultima", "geracao_modo", "geracao_feita", "perfil_atualizar", "lateral",
+        "painel", "perfil_salvar", "prompt_salvar", "item_excluir", "item_ordenar", "item_copiar", "inicio_definir",
+        "repor_fabrica", "perfil_usar", "prompt_usar", "historico", "historico_usar", "historico_limpar",
+        "exportar", "importar", "painel_conta",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(comandos)).expect("falha no tauri-build");
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-prompt-usar"
+description = "Enables the prompt_usar command without any pre-configured scope."
+commands.allow = ["prompt_usar"]
+
+[[permission]]
+identifier = "deny-prompt-usar"
+description = "Denies the prompt_usar command without any pre-configured scope."
+commands.deny = ["prompt_usar"]

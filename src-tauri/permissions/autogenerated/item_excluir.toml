@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-item-excluir"
+description = "Enables the item_excluir command without any pre-configured scope."
+commands.allow = ["item_excluir"]
+
+[[permission]]
+identifier = "deny-item-excluir"
+description = "Denies the item_excluir command without any pre-configured scope."
+commands.deny = ["item_excluir"]

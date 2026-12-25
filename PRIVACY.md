@@ -3,8 +3,8 @@
 Versão de 25/12/2026. Responsável: Giosepe Luiz dos Santos, contato@arqueirover.de.
 
 - **O que o app não coleta:** nada. Sem estatísticas, anúncios ou rastreamento.
-- **O que fica no seu PC:** a sessão de cada conta, o @nome e a foto vistos no site, os apelidos e as preferências. O app não vê nem guarda a sua senha.
+- **O que fica no seu PC:** a sessão de cada conta, o @nome e a foto vistos no site, os apelidos, as preferências, os perfis e prompts, a última configuração com o texto do campo e o histórico do que você gerou (texto e opções, sem as imagens). Esses textos não são criptografados. O app não vê nem guarda a sua senha.
 - **Conexões:** só as do site do PicsArt, inclusive para buscar a imagem original que você abrir. Links de outros sites abrem no seu navegador. O uso do site segue a [política do PicsArt](https://picsart.com/privacy-policy/).
 - **Arquivos:** copiar não cria arquivo da imagem, mas o navegador interno tem cache, como qualquer navegador. Arrastar cria um arquivo temporário, apagado ao abrir e ao fechar o app.
-- **Seus direitos:** os dados estão no seu PC e você os controla. Para apagar os de uma conta, use Configurações > Contas > Remover. Para apagar tudo, feche o app e exclua a pasta `dados` (portátil) ou `%LOCALAPPDATA%\MultiPicsArt`.
+- **Seus direitos:** os dados estão no seu PC e você os controla. Para apagar os de uma conta, use Configurações > Contas > Remover. Para apagar só o histórico, use o botão Limpar histórico no painel. Para apagar tudo, feche o app e exclua a pasta `dados` (portátil) ou `%LOCALAPPDATA%\MultiPicsArt`.
 - **Versão portátil:** não compartilhe a pasta `dados`. Ela contém as suas sessões.

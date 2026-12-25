@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-repor-fabrica"
+description = "Enables the repor_fabrica command without any pre-configured scope."
+commands.allow = ["repor_fabrica"]
+
+[[permission]]
+identifier = "deny-repor-fabrica"
+description = "Denies the repor_fabrica command without any pre-configured scope."
+commands.deny = ["repor_fabrica"]

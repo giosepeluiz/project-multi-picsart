@@ -6,6 +6,7 @@ use tauri::{
 };
 
 pub const ALTURA_BARRA: f64 = 60.0;
+const LARGURA_PAINEL: f64 = 360.0;
 const INICIO: &str = "https://picsart.com/ai-playground/app";
 
 pub fn rotulo(id: i64) -> String {
@@ -42,18 +43,23 @@ pub fn arrumar(app: &AppHandle) {
         return; // minimizada
     }
     let t = t.to_logical::<f64>(escala);
-    let (ativa, modal) = {
-        let e = app.state::<App>().tela.lock().unwrap().clone();
-        (e.ativa, e.modal)
-    };
+    let crate::Tela { ativa, modal, lateral } = app.state::<App>().tela.lock().unwrap().clone();
+    let altura = (t.height - ALTURA_BARRA).max(1.0);
+    let largura = if lateral { t.width - LARGURA_PAINEL } else { t.width };
     for w in j.webviews() {
         if w.label() == "barra" {
             let _ = w.set_size(LogicalSize::new(t.width, if modal { t.height } else { ALTURA_BARRA }));
             continue;
         }
+        if w.label() == "painel" {
+            let _ = w.set_position(LogicalPosition::new(largura, ALTURA_BARRA));
+            let _ = w.set_size(LogicalSize::new(LARGURA_PAINEL, altura));
+            let _ = if lateral && !modal { w.show() } else { w.hide() };
+            continue;
+        }
         if w.label() == rotulo(ativa) && !modal {
             let _ = w.set_position(LogicalPosition::new(0.0, ALTURA_BARRA));
-            let _ = w.set_size(LogicalSize::new(t.width, (t.height - ALTURA_BARRA).max(1.0)));
+            let _ = w.set_size(LogicalSize::new(largura, altura));
             let _ = w.show();
             memoria(&w, false);
         } else {
@@ -61,6 +67,24 @@ pub fn arrumar(app: &AppHandle) {
             memoria(&w, w.label() != rotulo(ativa));
         }
     }
+}
+
+/// Mostra o painel ao lado do site, na aba pedida. Ele só existe depois do primeiro uso.
+pub fn abrir_painel(app: &AppHandle, aba: &str) -> tauri::Result<()> {
+    let Some(j) = janela(app) else { return Ok(()) };
+    if let Some(w) = app.get_webview("painel") {
+        w.eval(format!("window.abrirAba?.('{aba}')"))?;
+    } else {
+        let b = WebviewBuilder::new("painel", WebviewUrl::App(format!("painel.html#{aba}").into()))
+            .data_directory(app.state::<App>().dados.join("navegador"))
+            .disable_drag_drop_handler();
+        j.add_child(b, LogicalPosition::new(0.0, ALTURA_BARRA), LogicalSize::new(LARGURA_PAINEL, 600.0))?;
+    }
+    arrumar(app);
+    if let Some(w) = app.get_webview("painel") {
+        w.set_focus()?;
+    }
+    Ok(())
 }
 
 /// Conta parada devolve memória, mas a página segue rodando: uma geração em andamento termina.

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-perfil-atualizar"
+description = "Enables the perfil_atualizar command without any pre-configured scope."
+commands.allow = ["perfil_atualizar"]
+
+[[permission]]
+identifier = "deny-perfil-atualizar"
+description = "Denies the perfil_atualizar command without any pre-configured scope."
+commands.deny = ["perfil_atualizar"]

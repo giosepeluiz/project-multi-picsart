@@ -1,10 +1,10 @@
-//! Banco local (SQLite): contas e preferências. Perfis e prompts entram na 0.2.0.
+//! Banco local (SQLite): estrutura, contas e preferências. Perfis e prompts ficam em `biblioteca`.
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::Serialize;
 use std::path::Path;
 
 pub const MAX_CONTAS: i64 = 5;
-const MIGRACOES: [&str; 1] = [include_str!("../migracoes/001.sql")];
+const MIGRACOES: [&str; 2] = [include_str!("../migracoes/001.sql"), include_str!("../migracoes/002.sql")];
 
 #[derive(Serialize, Clone, Debug)]
 pub struct Conta {
@@ -31,6 +31,12 @@ pub fn abrir(arquivo: &Path) -> rusqlite::Result<Connection> {
         t.pragma_update(None, "user_version", (i + 1) as i64)?;
         t.commit()?;
     }
+    if v == 1 {
+        // Contas criadas na 0.1.0 ainda não têm perfis nem prompts.
+        for conta in contas(&c)? {
+            crate::biblioteca::fabrica(&mut c, conta.id)?;
+        }
+    }
     Ok(c)
 }
 
@@ -42,11 +48,12 @@ pub fn contas(c: &Connection) -> rusqlite::Result<Vec<Conta>> {
         .collect()
 }
 
-/// Cria a conta no primeiro lugar livre. `None` quando já existem cinco.
-pub fn adicionar(c: &Connection, perfil: &str) -> rusqlite::Result<Option<i64>> {
+/// Cria a conta no primeiro lugar livre, já com os perfis e prompts de fábrica. `None` quando já existem cinco.
+pub fn adicionar(c: &mut Connection, perfil: &str) -> rusqlite::Result<Option<i64>> {
     let usados: Vec<i64> = contas(c)?.iter().map(|x| x.id).collect();
     let Some(id) = (1..=MAX_CONTAS).find(|i| !usados.contains(i)) else { return Ok(None) };
     c.execute("INSERT INTO contas (id, perfil) VALUES (?1, ?2)", params![id, perfil])?;
+    crate::biblioteca::fabrica(c, id)?;
     Ok(Some(id))
 }
 
@@ -85,21 +92,21 @@ mod testes {
 
     #[test]
     fn cinco_contas_no_maximo_e_reusa_lugar_livre() {
-        let c = abrir(Path::new(":memory:")).unwrap();
+        let mut c = abrir(Path::new(":memory:")).unwrap();
         for i in 1..=5 {
-            assert_eq!(adicionar(&c, &format!("p{i}")).unwrap(), Some(i));
+            assert_eq!(adicionar(&mut c, &format!("p{i}")).unwrap(), Some(i));
         }
-        assert_eq!(adicionar(&c, "p6").unwrap(), None);
+        assert_eq!(adicionar(&mut c, "p6").unwrap(), None);
         remover(&c, 3).unwrap();
-        assert_eq!(adicionar(&c, "novo").unwrap(), Some(3));
+        assert_eq!(adicionar(&mut c, "novo").unwrap(), Some(3));
         assert_eq!(contas(&c).unwrap()[2].perfil, "novo");
         assert!(c.execute("INSERT INTO contas (id, perfil) VALUES (6, 'x')", []).is_err());
     }
 
     #[test]
     fn texto_malicioso_fica_como_texto() {
-        let c = abrir(Path::new(":memory:")).unwrap();
-        adicionar(&c, "p").unwrap();
+        let mut c = abrir(Path::new(":memory:")).unwrap();
+        adicionar(&mut c, "p").unwrap();
         let mau = "'; DROP TABLE contas;--";
         renomear(&c, 1, Some(mau)).unwrap();
         assert_eq!(contas(&c).unwrap()[0].apelido.as_deref(), Some(mau));
@@ -112,8 +119,8 @@ mod testes {
         let p = std::env::temp_dir().join(format!("mpa-{}.db", std::process::id()));
         let _ = std::fs::remove_file(&p);
         {
-            let c = abrir(&p).unwrap();
-            adicionar(&c, "p").unwrap();
+            let mut c = abrir(&p).unwrap();
+            adicionar(&mut c, "p").unwrap();
             definir(&c, "tema", "claro").unwrap();
             definir(&c, "tema", "escuro").unwrap();
         }
@@ -122,5 +129,24 @@ mod testes {
         assert_eq!(preferencia(&c, "tema").unwrap().as_deref(), Some("escuro"));
         drop(c);
         let _ = std::fs::remove_file(&p);
+    }
+
+    #[test]
+    fn quem_vem_da_0_1_0_mantem_as_contas_e_ganha_os_de_fabrica() {
+        let d = std::env::temp_dir().join(format!("mpa-m-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&d);
+        std::fs::create_dir_all(&d).unwrap();
+        let p = d.join("a.db");
+        let v1 = Connection::open(&p).unwrap();
+        v1.execute_batch(MIGRACOES[0]).unwrap();
+        v1.execute_batch("INSERT INTO contas (id, perfil, apelido) VALUES (2, 'x', 'Loja'); PRAGMA user_version = 1;").unwrap();
+        drop(v1);
+        for _ in 0..2 {
+            let c = abrir(&p).unwrap();
+            assert_eq!(contas(&c).unwrap()[0].apelido.as_deref(), Some("Loja"));
+            assert_eq!(crate::biblioteca::perfis(&c, 2).unwrap().len(), 4);
+        }
+        assert!(d.join("a.v1.bak").exists());
+        std::fs::remove_dir_all(&d).unwrap();
     }
 }

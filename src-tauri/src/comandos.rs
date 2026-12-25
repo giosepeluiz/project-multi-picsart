@@ -1,15 +1,15 @@
 //! Comandos chamados pelas telas. As permissões ficam em `capabilities/`: a barra e o site têm listas separadas.
 //! Erros são códigos curtos, traduzidos na tela.
-use crate::{area, banco, entregas::Entregas, imagem::Original, navegador, App};
+use crate::{area, banco, biblioteca, entregas::Entregas, imagem::Original, navegador, App};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::sync::Arc;
 use tauri::{AppHandle, Manager, State, Webview};
 
-type R<T> = Result<T, &'static str>;
+pub type R<T> = Result<T, &'static str>;
 const FALHA: &str = "interno";
 
-fn falha<E: std::fmt::Display>(e: E) -> &'static str {
+pub fn falha<E: std::fmt::Display>(e: E) -> &'static str {
     eprintln!("erro: {e}");
     FALHA
 }
@@ -19,6 +19,7 @@ fn avisar_barra(app: &AppHandle) {
     if let (Some(b), Ok(v)) = (app.get_webview("barra"), estado(app.state())) {
         let _ = b.eval(format!("window.atualizar?.({v})"));
     }
+    crate::geracao::avisar_painel(app);
 }
 
 // ---------- Barra ----------
@@ -33,7 +34,7 @@ pub fn estado(s: State<App>) -> R<Value> {
     }))
 }
 
-fn ir_para(app: &AppHandle, id: i64) -> R<()> {
+pub fn ir_para(app: &AppHandle, id: i64) -> R<()> {
     let s = app.state::<App>();
     let conta = {
         let b = s.banco.lock().unwrap();
@@ -64,7 +65,7 @@ pub async fn trocar(app: AppHandle, id: i64) -> R<()> {
 #[tauri::command]
 pub async fn adicionar(app: AppHandle) -> R<()> {
     let perfil = crate::novo_perfil().map_err(falha)?;
-    let id = banco::adicionar(&app.state::<App>().banco.lock().unwrap(), &perfil).map_err(falha)?.ok_or("limite")?;
+    let id = banco::adicionar(&mut app.state::<App>().banco.lock().unwrap(), &perfil).map_err(falha)?.ok_or("limite")?;
     ir_para(&app, id)
 }
 
@@ -78,16 +79,21 @@ pub fn renomear(app: AppHandle, s: State<App>, id: i64, apelido: String) -> R<()
 }
 
 /// Tira a conta do app e apaga a sessão dela deste PC. A confirmação é feita na tela.
+/// Com `copiar_para`, os perfis e prompts vão antes para outra conta.
 #[tauri::command]
-pub async fn remover(app: AppHandle, id: i64) -> R<()> {
+pub async fn remover(app: AppHandle, id: i64, copiar_para: Option<i64>) -> R<()> {
     let s = app.state::<App>();
     let (conta, resto) = {
-        let b = s.banco.lock().unwrap();
+        let mut b = s.banco.lock().unwrap();
         let todas = banco::contas(&b).map_err(falha)?;
         let conta = todas.iter().find(|c| c.id == id).cloned().ok_or("conta")?;
+        if let Some(para) = copiar_para.filter(|p| *p != id && todas.iter().any(|c| c.id == *p)) {
+            let p = biblioteca::pacote(&b, id).map_err(falha)?;
+            biblioteca::juntar(&mut b, para, &p).map_err(falha)?;
+        }
         banco::remover(&b, id).map_err(falha)?;
         if todas.len() == 1 {
-            banco::adicionar(&b, &crate::novo_perfil().map_err(falha)?).map_err(falha)?;
+            banco::adicionar(&mut b, &crate::novo_perfil().map_err(falha)?).map_err(falha)?;
         }
         (conta, banco::contas(&b).map_err(falha)?)
     };
@@ -116,7 +122,7 @@ pub async fn remover(app: AppHandle, id: i64) -> R<()> {
     Err("sessao")
 }
 
-fn tela_ativa(app: &AppHandle) -> R<Webview> {
+pub fn tela_ativa(app: &AppHandle) -> R<Webview> {
     let id = app.state::<App>().tela.lock().unwrap().ativa;
     app.get_webview(&navegador::rotulo(id)).ok_or("conta")
 }
@@ -152,7 +158,7 @@ pub fn definir(app: AppHandle, s: State<App>, chave: String, valor: String) -> R
     }
     banco::definir(&s.banco.lock().unwrap(), &chave, &valor).map_err(falha)?;
     if chave == "idioma" {
-        for w in app.webviews().values().filter(|w| w.label() != "barra") {
+        for w in app.webviews().values().filter(|w| w.label().starts_with("conta-")) {
             let _ = w.eval(navegador::script_textos(&valor));
         }
     }
@@ -199,7 +205,7 @@ pub fn tecnicas(app: AppHandle, s: State<App>) -> Value {
 // ---------- Site ----------
 
 /// Confere que o pedido veio da tela de uma conta e devolve o número dela.
-fn conta_de(w: &Webview) -> R<i64> {
+pub fn conta_de(w: &Webview) -> R<i64> {
     w.label().strip_prefix("conta-").and_then(|n| n.parse().ok()).ok_or("conta")
 }
 
@@ -215,6 +221,10 @@ pub fn identidade(app: AppHandle, w: Webview, s: State<App>, nome: String, foto:
     let id = conta_de(&w)?;
     if !nome_valido(&nome) {
         return Err("nome");
+    }
+    let antes = banco::contas(&s.banco.lock().unwrap()).map_err(falha)?.into_iter().find(|c| c.id == id).and_then(|c| c.nome);
+    if antes.is_some_and(|a| a != nome) {
+        let _ = w.eval(format!("window.__multiPicsart?.aviso('outraPessoa','ok',{})", json!({ "nome": nome })));
     }
     let foto = foto.filter(|f| crate::imagem::validar_url(f).is_ok());
     let mudou = banco::identidade(&s.banco.lock().unwrap(), id, &nome, foto.as_deref()).map_err(falha)?;
@@ -299,7 +309,7 @@ pub async fn baixar(app: AppHandle, w: Webview, s: State<'_, App>, url: String) 
 }
 
 /// Escreve num arquivo ao lado e só então troca: falha no meio não estraga o que já existia.
-fn gravar(destino: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
+pub fn gravar(destino: &std::path::Path, bytes: &[u8]) -> std::io::Result<()> {
     let mut parcial = destino.as_os_str().to_owned();
     parcial.push(".parcial");
     let r = std::fs::write(&parcial, bytes).and_then(|_| std::fs::rename(&parcial, destino));

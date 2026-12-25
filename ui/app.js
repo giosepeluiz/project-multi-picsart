@@ -1,34 +1,16 @@
-// Barra do topo e painel de Configurações. Todo texto de fora entra por textContent, nunca como HTML.
-const invocar = window.__TAURI_INTERNALS__.invoke;
-const CORES = ['#FF47FF', '#42C6FF', '#24C7C2', '#FFB340', '#A78BFA'];
+// Barra do topo e painel de Configurações.
+import { $, aoMudarSistema, aparencia, CORES, el, icone, idiomaEmUso as resolver, invocar, traduzir } from './comum.js';
+
 const IDIOMAS = { 'pt-BR': 'Português (Brasil)', 'pt-PT': 'Português (Portugal)', en: 'English', es: 'Español' };
-const textos = await (await fetch('textos.json')).json();
-const $ = (s) => document.querySelector(s);
 
 let estado = await invocar('estado');
 let categoria = 'aparencia';
 let confirmar = null; // conta à espera da confirmação de remoção
+let levarPara = '';   // para onde vão os perfis e prompts da conta removida
 
 // ---------- Textos ----------
-const idiomaEmUso = () => {
-  if (estado.idioma !== 'sistema') return estado.idioma;
-  const s = navigator.language;
-  return textos[s] ? s : s.startsWith('pt') ? 'pt-PT' : s.startsWith('es') ? 'es' : 'en';
-};
-const t = (chave, v = {}) => (textos[idiomaEmUso()].app[chave] ?? textos['pt-BR'].app[chave] ?? '').replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
-
-/** Cria um elemento: atributos, eventos (`on...`) e filhos. */
-const el = (tag, props = {}, ...filhos) => {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-    else if (k in e && k !== 'role') e[k] = v;
-    else e.setAttribute(k, v);
-  }
-  e.append(...filhos);
-  return e;
-};
-const icone = (nome) => { const i = el('i'); i.style.setProperty('--i', `url(icones/${nome}.svg)`); return i; };
+const idiomaEmUso = () => resolver(estado.idioma);
+const t = (chave, v) => traduzir(idiomaEmUso(), 'app', chave, v);
 document.querySelectorAll('[data-icone]').forEach((i) => i.style.setProperty('--i', `url(icones/${i.dataset.icone}.svg)`));
 
 const recado = (texto = '') => { $('#recado').textContent = texto; };
@@ -58,17 +40,13 @@ const desenharBarra = () => {
 };
 const irPara = async (id) => { if (!$('#fundo').hidden) await fecharPainel(); chamar('trocar', { id }); };
 
-const escuroDoSistema = matchMedia('(prefers-color-scheme: dark)');
 const aplicarAparencia = () => {
-  const r = document.documentElement;
-  r.dataset.modo = estado.tema === 'sistema' ? (escuroDoSistema.matches ? 'escuro' : 'claro') : estado.tema;
-  r.dataset.fonte = estado.fonte;
-  r.lang = idiomaEmUso();
+  aparencia(estado);
   document.querySelectorAll('[data-i18n]').forEach((e) => { e.textContent = t(e.dataset.i18n); });
   document.querySelectorAll('[data-i18n-title]').forEach((e) => { e.title = e.ariaLabel = t(e.dataset.i18nTitle); });
   document.querySelectorAll('[data-i18n-aria]').forEach((e) => { e.ariaLabel = t(e.dataset.i18nAria); });
 };
-escuroDoSistema.addEventListener('change', aplicarAparencia);
+aoMudarSistema(aplicarAparencia);
 
 /** Chamada pelo app quando algo muda. */
 window.atualizar = (novo) => {
@@ -84,6 +62,13 @@ const escolha = (chave, opcoes) => el('div', { className: 'linha' },
   el('select', { id: chave, onchange: (e) => chamar('definir', { chave, valor: e.target.value }) },
     ...opcoes.map(([v, nome]) => el('option', { value: v, selected: estado[chave] === v }, nome))));
 
+const exportar = async (conta) => { if (await chamar('exportar', { conta })) recado(t('exportado')); };
+const importar = async (conta) => {
+  const n = await chamar('importar', { conta });
+  if (typeof n === 'number') recado(t(n ? 'importado' : 'importadoNada', { n }));
+};
+const contaOuTodas = (id, todas) => el('select', { id, ariaLabel: t('contas') }, el('option', { value: '' }, todas), ...estado.contas.map((c) => el('option', { value: c.id }, nomeDe(c))));
+
 const TELAS = {
   aparencia: () => [
     escolha('tema', [['sistema', t('sistema')], ['claro', t('claro')], ['escuro', t('escuro')]]),
@@ -96,14 +81,23 @@ const TELAS = {
       const f = foto(c);
       f.style.setProperty('--da-conta', CORES[c.id - 1]);
       if (confirmar === c.id) {
-        return el('div', { className: 'linha', role: 'alertdialog' }, el('p', {}, t('confirmaRemover', { nome: nomeDe(c) })),
+        const outras = estado.contas.filter((o) => o.id !== c.id);
+        return el('div', { className: 'linha confirma', role: 'alertdialog' }, el('p', {}, t('confirmaRemover', { nome: nomeDe(c) })),
+          el('select', { ariaLabel: t('levar'), onchange: (e) => { levarPara = e.target.value; } }, el('option', { value: '' }, t('levarNada')), ...outras.map((o) => el('option', { value: o.id, selected: String(o.id) === levarPara }, t('levarPara', { nome: nomeDe(o) })))),
+          el('button', { className: 'pilula', onclick: () => exportar(c.id) }, t('exportarAntes')),
           el('button', { className: 'pilula', onclick: () => { confirmar = null; desenharPainel(); } }, t('cancelar')),
-          el('button', { className: 'pilula perigo', onclick: async (e) => { e.target.disabled = true; confirmar = null; await chamar('remover', { id: c.id }); desenharPainel(); } }, t('remover')));
+          el('button', { className: 'pilula perigo', onclick: async (e) => { e.target.disabled = true; confirmar = null; await chamar('remover', { id: c.id, copiarPara: Number(levarPara) || null }); desenharPainel(); } }, t('remover')));
       }
       return el('div', { className: 'linha' }, f,
         el('input', { value: c.apelido || '', placeholder: c.nome || t('conta', { n: c.id }), maxLength: 40, ariaLabel: t('apelido'), onchange: (e) => chamar('renomear', { id: c.id, apelido: e.target.value }) }),
-        el('button', { className: 'pilula', onclick: () => { confirmar = c.id; desenharPainel(); } }, t('remover')));
+        el('button', { className: 'pilula', onclick: () => { confirmar = c.id; levarPara = ''; desenharPainel(); } }, t('remover')));
     }),
+  ],
+  dados: () => [
+    el('p', { className: 'cinza' }, t('dadosDica')),
+    ...[['exportar', 'todasContas', exportar], ['importar', 'mesmoLugar', importar]].map(([nome, todas, acao]) => el('div', { className: 'linha' },
+      el('div', {}, el('b', {}, t(nome)), el('p', {}, t(nome + 'Dica'))), contaOuTodas('conta-' + nome, t(todas)),
+      el('button', { className: 'pilula', onclick: () => acao(Number($('#conta-' + nome).value) || null) }, t(nome)))),
   ],
   privacidade: () => t('politica').split('\n').map((p) => el('p', {}, p)),
   sobre: () => {

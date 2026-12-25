@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-prompt-salvar"
+description = "Enables the prompt_salvar command without any pre-configured scope."
+commands.allow = ["prompt_salvar"]
+
+[[permission]]
+identifier = "deny-prompt-salvar"
+description = "Denies the prompt_salvar command without any pre-configured scope."
+commands.deny = ["prompt_salvar"]

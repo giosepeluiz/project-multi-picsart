@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-geracao-modo"
+description = "Enables the geracao_modo command without any pre-configured scope."
+commands.allow = ["geracao_modo"]
+
+[[permission]]
+identifier = "deny-geracao-modo"
+description = "Denies the geracao_modo command without any pre-configured scope."
+commands.deny = ["geracao_modo"]

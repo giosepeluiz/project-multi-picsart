@@ -1,4 +1,4 @@
-// Roda dentro do site, na tela de cada conta. Acha a imagem original e põe os botões do app.
+// Roda dentro do site, na tela de cada conta: imagem original, perfis de geração e última configuração.
 // Regras: só lê respostas que a página já pediu; só age com clique real; nunca aperta Generate.
 (() => {
   'use strict';
@@ -108,6 +108,8 @@
     copiar: ['M9.5 7h5A2.5 2.5 0 0 1 17 9.500v5a2.500 2.500 0 0 1-2.500 2.500h-5A2.500 2.500 0 0 1 7 14.500v-5A2.500 2.500 0 0 1 9.500 7Z', 'M13 4.500A1.500 1.500 0 0 0 11.500 3h-6A2.500 2.500 0 0 0 3 5.500v6A1.500 1.500 0 0 0 4.500 13', 'm9.700 12.200 1.700 1.700 3-3.300'],
     baixar: ['M10 3v9', 'm6.500 8.700 3.500 3.500 3.500-3.500', 'M3.500 13.500v1A2.500 2.500 0 0 0 6 17h8a2.500 2.500 0 0 0 2.500-2.500v-1'],
     ok: ['M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'm7.200 10.200 2 2 3.700-4'],
+    salvar: ['M6 3.500h8A1.500 1.500 0 0 1 15.500 5v11.500L10 13l-5.500 3.500V5A1.500 1.500 0 0 1 6 3.500z', 'M10 6v4M8 8h4'],
+    prompts: ['M4 5.500A2 2 0 0 1 6 3.500h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', 'M7 7.500h6M7 10.500h6M7 13.500h3.500'],
     erro: ['M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'M10 6.500v4', 'M10 13.300h.01'],
   };
   const icone = (nome) => {
@@ -141,6 +143,13 @@
     .menu button:hover{background:var(--hover)}
     .foto{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;color:#000;font-size:18px;font-weight:700}
     .grande{font-size:18px}
+    .fileira{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
+    .lista{display:flex;flex:1 1 260px;gap:8px;min-width:0;padding:3px;margin:-3px;overflow-x:auto;scrollbar-width:none;position:relative}
+    .ficha{flex:none;width:auto;height:32px;max-width:220px;padding:0 12px;border:1px solid var(--borda);border-radius:10px;font-size:13px;white-space:nowrap}
+    .ficha.so{padding:0 7px}
+    .ficha[aria-pressed=true]{border-color:#FF47FF;box-shadow:0 0 0 1px #FF47FF}
+    .ficha svg{width:18px;height:18px}
+    .alterado{flex:none;font-size:12px;color:var(--t2)}
     @media (prefers-reduced-motion:reduce){*{transition:none!important}}`);
   const siteClaro = () => {
     const c = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g)?.map(Number);
@@ -258,6 +267,267 @@
     invocar('identidade', { nome, foto }).catch(() => {});
   };
 
+  // ---------- Campo de geração: ler ----------
+  const q = (id) => document.querySelector(`[data-testid="${CSS.escape(id)}"]`);
+  const pausa = (ms) => new Promise((ok) => { setTimeout(ok, ms); });
+  /** Peça do React que está valendo agora para um elemento. A guardada no elemento pode ser a versão anterior. */
+  const fibraAtual = (no) => {
+    let f = no[Object.keys(no).find((k) => k.startsWith('__reactFiber$'))];
+    while (f?.return) f = f.return;
+    const pilha = [f?.stateNode?.current];
+    while (pilha.length) {
+      const x = pilha.pop();
+      if (!x) continue;
+      if (x.stateNode === no) return x;
+      pilha.push(x.sibling);
+      if (!(x.stateNode instanceof Element) || x.stateNode.contains(no)) pilha.push(x.child);
+    }
+    return null;
+  };
+  /** Estado da geração como o site o vê: `{ prompt, count, resolution, ... }`. Só leitura. */
+  const contexto = () => {
+    const barra = q('prompt-bar-v2');
+    const achar = (o, nivel) => {
+      if (!o || typeof o !== 'object' || nivel > 6) return null;
+      if (Array.isArray(o)) { for (const x of o) { const r = achar(x, nivel + 1); if (r) return r; } return null; }
+      const c = o.props?.context;
+      return typeof c?.prompt === 'string' ? c : achar(o.props?.children, nivel + 1);
+    };
+    return barra ? achar({ props: fibraAtual(barra)?.memoizedProps }, 0) : null;
+  };
+  const modoAtual = () => ['image', 'video', 'audio'].find((m) => q('mode-tab-' + m)?.ariaSelected === 'true');
+  const modeloAtual = () => new URL(location.href).searchParams.get('model');
+  const lerConfig = () => {
+    const c = contexto();
+    const modelo = modeloAtual();
+    if (modoAtual() !== 'image' || !modelo || !c) return null;
+    const simples = ([k, v]) => k !== 'prompt' && k !== 'count' && (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && v && v.length <= 100 && !v.includes('://')));
+    return { modo: 'image', modelo, modelo_nome: q('model-selector')?.innerText.trim().split('\n')[0] || '', opcoes: Object.fromEntries(Object.entries(c).filter(simples)), quantidade: c.count || 1 };
+  };
+  /** O que falta para a página ficar como a configuração pede. */
+  const diferencas = (cfg) => { const c = contexto() || {}; return Object.entries(cfg.opcoes).filter(([k, v]) => c[k] !== v); };
+  const igual = (cfg) => modoAtual() === 'image' && modeloAtual() === cfg.modelo && contexto()?.count === cfg.quantidade && !diferencas(cfg).length;
+
+  // ---------- Campo de geração: aplicar ----------
+  // Usa os botões do próprio site e confere cada um. Clique ou tecla da pessoa no meio: para e avisa.
+  let aplicando = false, interrompido = false;
+  let proximo = null; // pedido feito durante outro: o novo assume
+  for (const tipo of ['pointerdown', 'keydown']) window.addEventListener(tipo, (e) => { if (aplicando && e.isTrusted) interrompido = true; }, true);
+  const ate = async (f, ms = 2500) => {
+    const fim = performance.now() + ms;
+    for (;;) {
+      if (interrompido) throw 'interrompido';
+      const v = f();
+      if (v) return v;
+      if (performance.now() > fim) return null;
+      await pausa(30);
+    }
+  };
+  const semJanelas = new CSSStyleSheet();
+  semJanelas.replaceSync('[data-testid="settings-popover"],[data-testid="model-dropdown"]{opacity:0!important}');
+
+  const escolherModelo = async (cfg) => {
+    if (modeloAtual() === cfg.modelo) return;
+    const linha = () => document.querySelector(`[id="model-dropdown-row-${CSS.escape(cfg.modelo)}"] [data-testid="model-card"]`);
+    if (!q('model-dropdown')) q('model-selector')?.click();
+    if (!(await ate(() => q('model-dropdown')))) throw 'campo';
+    let b = await ate(linha, 400);
+    const busca = q('model-dropdown-search');
+    if (!b && busca && cfg.modelo_nome) {
+      // A lista curta não tem todos: procura pelo nome, como a pessoa faria.
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(busca, cfg.modelo_nome);
+      busca.dispatchEvent(new Event('input', { bubbles: true }));
+      b = await ate(linha, 2000);
+    }
+    if (!b) { q('model-selector')?.click(); throw 'modelo'; }
+    b.click();
+    if (!(await ate(() => modeloAtual() === cfg.modelo && contexto(), 5000))) throw 'modelo';
+    await pausa(120);
+  };
+  const escolherOpcoes = async (cfg) => {
+    const botao = (k, v) => q(`settings-option-${k}-${v}`) || q(`advanced-option-${k}-${v}`);
+    if (!diferencas(cfg).length) return;
+    if (!q('settings-popover')) q('spec-params')?.click();
+    if (await ate(() => q('settings-popover'))) {
+      const mais = q('settings-advanced-toggle');
+      if (mais && mais.ariaExpanded !== 'true') { mais.click(); await ate(() => mais.ariaExpanded === 'true', 500); }
+      // Duas voltas: uma opção pode mexer em outra.
+      for (let volta = 0; volta < 2; volta++) {
+        for (const [k, v] of diferencas(cfg)) {
+          const b = botao(k, v);
+          if (!b || b.disabled) continue;
+          b.click();
+          await ate(() => contexto()?.[k] === v, 800);
+        }
+      }
+      if (q('settings-popover')) { q('spec-params')?.click(); await ate(() => !q('settings-popover'), 800); }
+    }
+  };
+  const escolherQuantidade = async (n) => {
+    for (let i = 0; i < 50; i++) {
+      const atual = contexto()?.count;
+      if (!atual || atual === n) return;
+      const b = q(atual < n ? 'count-increment' : 'count-decrement');
+      if (!b || b.disabled) return;
+      b.click();
+      if (!(await ate(() => contexto()?.count !== atual, 500))) return;
+    }
+  };
+  const semEspaco = (s) => s.replace(/\s+/g, ' ').trim();
+  const escrever = async (texto, como) => {
+    if (!q('prompt-editor')) q('collapse-prompt-btn')?.click();
+    const campo = await ate(() => q('prompt-editor'));
+    if (!campo) throw 'campo';
+    const havia = contexto()?.prompt || '';
+    campo.focus();
+    const s = getSelection();
+    s.selectAllChildren(campo);
+    const junta = como === 'juntar' && semEspaco(havia);
+    if (junta) s.collapseToEnd();
+    await pausa(60);
+    const dados = new DataTransfer();
+    dados.setData('text/plain', junta ? '\n' + texto : texto);
+    campo.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dados, bubbles: true, cancelable: true }));
+    const quero = semEspaco(junta ? havia + ' ' + texto : texto);
+    if (!(await ate(() => semEspaco(contexto()?.prompt || '') === quero, 1500))) throw 'texto';
+  };
+
+  const nomeOpcao = (k) => t('op_' + k) || k;
+  const aplicar = async ({ perfil, texto, como = 'substituir' }, silencio = false) => {
+    if (aplicando) { proximo = { perfil, texto, como }; interrompido = true; return; }
+    aplicando = true; interrompido = false;
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, semJanelas];
+    try {
+      const faltam = [];
+      if (perfil) {
+        if (!(await ate(() => q('mode-tab-image')))) throw 'campo';
+        if (modoAtual() !== 'image') { q('mode-tab-image').click(); if (!(await ate(() => modoAtual() === 'image' && contexto(), 5000))) throw 'campo'; await pausa(150); }
+        await escolherModelo(perfil);
+        await escolherOpcoes(perfil);
+        await escolherQuantidade(perfil.quantidade);
+        faltam.push(...diferencas(perfil).map(([k, v]) => `${nomeOpcao(k)}: ${v}`));
+        if (contexto()?.count !== perfil.quantidade) faltam.push(`${t('op_count')}: ${perfil.quantidade}`);
+        ativo = perfil.id ?? null;
+      }
+      if (texto) await escrever(texto, como);
+      if (faltam.length) aviso('aplicadoEmParte', 'erro', { lista: faltam.join(', ') });
+      else if (!silencio) aviso(perfil?.nome ? 'perfilAplicado' : 'tudoAplicado', 'ok', { nome: perfil?.nome });
+    } catch (e) {
+      if (proximo) return;
+      const c = 'aplicar_' + (typeof e === 'string' ? e : 'campo');
+      if (!silencio || e === 'modelo') aviso(t(c) ? c : 'aplicar_campo', 'erro', { nome: perfil?.modelo_nome || perfil?.modelo || '' });
+    } finally {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== semJanelas);
+      aplicando = false;
+      const p = proximo;
+      proximo = null;
+      if (p) aplicar(p); else agendar();
+    }
+  };
+
+  // ---------- Última configuração: repor ao abrir e gravar ----------
+  let dados = { perfis: [], ultima: null, inicio: null };
+  let ativo = null;       // perfil aplicado por último
+  let fase = 'parado';    // só grava depois de repor: antes disso o site ainda mostra os valores dele
+  let gravada = '', esperaGravar = 0, modoGravado = '';
+  const comecar = async () => {
+    fase = 'repondo';
+    let mexeu = false;
+    const mexer = (e) => { if (e.isTrusted && q('prompt-panel-shell')?.contains(e.target)) mexeu = true; };
+    addEventListener('pointerdown', mexer, true); addEventListener('keydown', mexer, true);
+    try {
+      dados = await invocar('geracao_ler');
+      ativo = dados.ultima?.perfil_id ?? null;
+      // Espera a página parar de mudar sozinha.
+      const retrato = () => JSON.stringify([modoAtual(), modeloAtual(), contexto()]);
+      for (let i = 0, antes = '', iguais = 0; i < 40 && iguais < 4; i++) { const r = retrato(); iguais = r === antes ? iguais + 1 : 0; antes = r; await pausa(200); }
+      const doPerfil = dados.perfis.find((p) => p.id === dados.inicio);
+      const u = dados.ultima?.modo === 'image' ? dados.ultima : null;
+      if (!mexeu && (doPerfil || u)) {
+        const texto = u?.texto && !semEspaco(contexto()?.prompt || '') ? u.texto : '';
+        const perfil = doPerfil || { ...u, id: u.perfil_id };
+        if (!igual(perfil) || texto) await aplicar({ perfil, texto }, true);
+        ativo = perfil.id;
+      }
+    } catch { /* sem dados: segue com o que o site mostra */ } finally {
+      removeEventListener('pointerdown', mexer, true); removeEventListener('keydown', mexer, true);
+      fase = 'pronto';
+      agendar();
+    }
+  };
+  const acompanhar = () => {
+    if (!q('prompt-bar-v2') || !tabela) return;
+    if (fase === 'parado') { comecar(); return; }
+    if (fase !== 'pronto' || aplicando) return;
+    const cfg = lerConfig();
+    if (!cfg) {
+      const m = modoAtual();
+      if (m && m !== 'image' && m !== modoGravado) { modoGravado = m; gravada = ''; clearTimeout(esperaGravar); invocar('geracao_modo', { modo: m }).catch(() => {}); }
+      return;
+    }
+    modoGravado = 'image';
+    const pedido = { config: cfg, texto: contexto().prompt, perfilId: ativo };
+    const chave = JSON.stringify(pedido);
+    if (chave === gravada) return;
+    gravada = chave;
+    clearTimeout(esperaGravar);
+    esperaGravar = setTimeout(() => { invocar('geracao_ultima', pedido).catch(() => {}); }, 300);
+  };
+
+  // ---------- Fileira de perfis ----------
+  let fileira = null, fileiraDesenhada = '';
+  const usarPerfil = (p) => aplicar({ perfil: p });
+  const abrirLateral = (aba) => invocar('lateral', { aba }).catch(erro);
+  const montarFileira = () => {
+    const barra = q('prompt-bar-v2');
+    if (!barra || !tabela || fase === 'parado' || modoAtual() !== 'image') { fileira?.h.remove(); fileira = null; return; }
+    if (!fileira?.h.isConnected) {
+      const [h, r] = caixa();
+      const f = el('div', 'fileira');
+      r.append(f);
+      h.style.cssText = `display:block;width:100%;font-family:${getComputedStyle(document.body).fontFamily}`;
+      for (const tipo of ['pointerdown', 'mousedown', 'click']) h.addEventListener(tipo, (e) => e.stopPropagation());
+      barra.prepend(h);
+      fileira = { h, f }; fileiraDesenhada = '';
+    }
+    fileira.h.toggleAttribute('claro', siteClaro());
+    const p = dados.perfis.find((x) => x.id === ativo);
+    const alterado = !!p && !aplicando && !igual(p);
+    const chave = JSON.stringify([dados.perfis, ativo, alterado, idioma]);
+    if (chave === fileiraDesenhada) return;
+    fileiraDesenhada = chave;
+    const botao = (classe, dica, acao, ...dentro) => {
+      const b = el('button', classe, ...dentro);
+      b.type = 'button'; b.title = dica; b.setAttribute('aria-label', dica);
+      b.addEventListener('click', (e) => { if (e.isTrusted) acao(); });
+      return b;
+    };
+    const rolagem = fileira.f.firstChild?.scrollLeft || 0;
+    const lista = el('div', 'lista', ...dados.perfis.map((x, i) => {
+      const resumo = [x.modelo_nome || x.modelo, ...Object.entries(x.opcoes).filter(([k, v]) => k !== 'task' || v !== 'auto').map(([, v]) => v)].join(' · ');
+      const b = botao('ficha', `${x.nome}: ${resumo}${i < 9 ? ` (Alt+${i + 1})` : ''}`, () => usarPerfil(x), x.nome);
+      b.setAttribute('aria-pressed', String(x.id === ativo));
+      return b;
+    }));
+    const extras = alterado ? [el('span', 'alterado', t('alterado')),
+      botao('ficha', t('atualizarDica', { nome: p.nome }), () => { const c = lerConfig(); if (c) invocar('perfil_atualizar', { id: p.id, config: c }).then(() => aviso('perfilAtualizado', 'ok', { nome: p.nome }), erro); }, t('atualizar')),
+      botao('ficha', t('voltarPerfilDica', { nome: p.nome }), () => usarPerfil(p), t('voltarPerfil'))] : [];
+    fileira.f.replaceChildren(lista, ...extras,
+      botao('ficha so', t('salvarAtual'), () => abrirLateral('novo-perfil'), icone('salvar')),
+      botao('ficha', t('promptsDica'), () => abrirLateral('prompts'), icone('prompts'), t('prompts')));
+    lista.scrollLeft = rolagem;
+    const marcada = lista.querySelector('[aria-pressed=true]');
+    if (marcada && (marcada.offsetLeft < lista.scrollLeft || marcada.offsetLeft + marcada.offsetWidth > lista.scrollLeft + lista.clientWidth)) lista.scrollLeft = marcada.offsetLeft - 8;
+  };
+
+  // Histórico: o app só observa quando a própria pessoa manda gerar.
+  const anotar = () => {
+    const cfg = lerConfig();
+    const texto = contexto()?.prompt;
+    if (cfg && texto && semEspaco(texto) && ultimaIdentidade && !aplicando) invocar('geracao_feita', { config: cfg, texto }).catch(() => {});
+  };
+  document.addEventListener('click', (e) => { const b = e.isTrusted && e.target.closest?.('[data-testid="generate-button"]'); if (b && !b.disabled) anotar(); }, true);
+
   // ---------- Botão direito, arrastar e atalhos ----------
   const imagemEm = (e) => document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.tagName === 'IMG' && originalDe(x));
   let menu = null;
@@ -301,8 +571,12 @@
 
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && menu) { fecharMenu(); return; }
+    const perfil = e.isTrusted && e.altKey && !e.ctrlKey && !e.shiftKey && !e.repeat && dados.perfis[Number(/^Digit([1-9])$/.exec(e.code)?.[1]) - 1];
+    if (perfil) { e.preventDefault(); e.stopPropagation(); usarPerfil(perfil); return; }
     if (!e.isTrusted || !e.ctrlKey || e.altKey || e.repeat) return;
     if (e.shiftKey && e.code === 'KeyC') { e.preventDefault(); e.stopPropagation(); copiarAtual(); }
+    if (!e.shiftKey && e.code === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); abrirLateral('prompts'); }
+    if (e.key === 'Enter' && q('prompt-editor')?.contains(e.target)) anotar();
     const n = !e.shiftKey && /^Digit([1-5])$/.exec(e.code)?.[1];
     if (n) { e.preventDefault(); e.stopPropagation(); invocar('atalho_conta', { id: Number(n) }).catch(() => {}); }
   }, true);
@@ -315,14 +589,16 @@
 
   // ---------- Observação da página, com pausa de 150 ms ----------
   let espera = 0;
-  const agendar = () => { if (!espera) espera = setTimeout(() => { espera = 0; if (!document.body) return; try { montar(); identificar(); } catch { /* o site mudou: os botões da barra continuam */ } }, 150); };
-  const observar = () => { new MutationObserver(agendar).observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['src'] }); agendar(); };
+  const agendar = () => { if (!espera) espera = setTimeout(() => { espera = 0; if (!document.body) return; for (const f of [montar, identificar, acompanhar, montarFileira]) try { f(); } catch { /* o site mudou nesta parte: as outras continuam */ } }, 150); };
+  const observar = () => { new MutationObserver(agendar).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['src', 'aria-pressed', 'aria-selected'] }); agendar(); };
   if (document.documentElement) observar(); else document.addEventListener('DOMContentLoaded', observar);
 
   // ---------- O que o app chama ----------
   const CORES = ['#FF47FF', '#42C6FF', '#24C7C2', '#FFB340', '#A78BFA'];
   Object.defineProperty(window, '__multiPicsart', { value: Object.freeze({
-    aviso: (c, tipo) => aviso(c, tipo),
+    aviso: (c, tipo, v) => aviso(c, tipo, v),
+    perfis: (novos) => { dados = novos; if (!dados.perfis.some((p) => p.id === ativo)) ativo = null; agendar(); },
+    usar: (pedido) => { aplicar(pedido); },
     voceEsta: (nome, id) => {
       const rotulo = nome || t('conta', { n: id });
       const f = el('span', 'foto', rotulo.replace('@', '').charAt(0).toUpperCase());

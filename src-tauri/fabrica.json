@@ -1,0 +1,17 @@
+{
+  "perfis": [
+    { "id": 1, "nome": "Padrão", "modelo": "gemini-nano-banana-3", "modelo_nome": "Nano Banana 3", "quantidade": 1,
+      "opcoes": { "resolution": "4K", "aspectRatio": "auto", "thinkingLevel": "high", "task": "auto", "background": "opaque" } },
+    { "id": 2, "nome": "Máxima 8K", "modelo": "gemini-nano-banana-3", "modelo_nome": "Nano Banana 3", "quantidade": 1,
+      "opcoes": { "resolution": "8K", "aspectRatio": "auto", "thinkingLevel": "high", "task": "auto", "background": "opaque" } },
+    { "id": 3, "nome": "Rápido", "modelo": "gemini-3.1-flash-image", "modelo_nome": "Nano Banana 2", "quantidade": 1,
+      "opcoes": { "resolution": "1K", "aspectRatio": "1:1", "thinkingLevel": "minimal" } },
+    { "id": 4, "nome": "Sem fundo", "modelo": "gemini-nano-banana-3", "modelo_nome": "Nano Banana 3", "quantidade": 1,
+      "opcoes": { "resolution": "4K", "aspectRatio": "3:4", "thinkingLevel": "high", "task": "auto", "background": "transparent" } }
+  ],
+  "prompts": [
+    { "titulo": "Bancada realista", "perfil_id": 1, "texto": "Bancada em [material], luz [hora do dia], foto realista com texturas nítidas" },
+    { "titulo": "Personagem corpo inteiro", "perfil_id": 4, "texto": "[personagem] de pé, corpo inteiro, vista [ângulo]" },
+    { "titulo": "Folha de adesivos", "perfil_id": 1, "texto": "Folha de adesivos de [tema], contorno branco" }
+  ]
+}

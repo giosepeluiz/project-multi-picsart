@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-perfil-usar"
+description = "Enables the perfil_usar command without any pre-configured scope."
+commands.allow = ["perfil_usar"]
+
+[[permission]]
+identifier = "deny-perfil-usar"
+description = "Denies the perfil_usar command without any pre-configured scope."
+commands.deny = ["perfil_usar"]

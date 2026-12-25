@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-item-copiar"
+description = "Enables the item_copiar command without any pre-configured scope."
+commands.allow = ["item_copiar"]
+
+[[permission]]
+identifier = "deny-item-copiar"
+description = "Denies the item_copiar command without any pre-configured scope."
+commands.deny = ["item_copiar"]

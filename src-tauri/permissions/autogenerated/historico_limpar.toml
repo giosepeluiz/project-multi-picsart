@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-historico-limpar"
+description = "Enables the historico_limpar command without any pre-configured scope."
+commands.allow = ["historico_limpar"]
+
+[[permission]]
+identifier = "deny-historico-limpar"
+description = "Denies the historico_limpar command without any pre-configured scope."
+commands.deny = ["historico_limpar"]

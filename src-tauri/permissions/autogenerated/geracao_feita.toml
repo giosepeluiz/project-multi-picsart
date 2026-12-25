@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-geracao-feita"
+description = "Enables the geracao_feita command without any pre-configured scope."
+commands.allow = ["geracao_feita"]
+
+[[permission]]
+identifier = "deny-geracao-feita"
+description = "Denies the geracao_feita command without any pre-configured scope."
+commands.deny = ["geracao_feita"]

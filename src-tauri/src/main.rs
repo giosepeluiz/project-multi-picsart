@@ -2,8 +2,10 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod area;
 mod banco;
+mod biblioteca;
 mod comandos;
 mod entregas;
+mod geracao;
 mod imagem;
 mod navegador;
 mod pastas;
@@ -16,6 +18,7 @@ use tauri::{Manager, WindowEvent};
 pub struct Tela {
     pub ativa: i64,
     pub modal: bool,
+    pub lateral: bool,
 }
 
 pub struct App {
@@ -49,9 +52,9 @@ pub fn perfil_bytes(p: &str) -> Option<[u8; 16]> {
 
 fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let (dados, portatil) = pastas::dados()?;
-    let banco = banco::abrir(&dados.join("multi-picsart.db"))?;
+    let mut banco = banco::abrir(&dados.join("multi-picsart.db"))?;
     if banco::contas(&banco)?.is_empty() {
-        banco::adicionar(&banco, &novo_perfil()?)?;
+        banco::adicionar(&mut banco, &novo_perfil()?)?;
     }
     let contas = banco::contas(&banco)?;
     let ultima = banco::preferencia(&banco, "ativa")?.and_then(|v| v.parse().ok());
@@ -60,7 +63,7 @@ fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         dados,
         portatil,
         banco: Mutex::new(banco),
-        tela: Mutex::new(Tela { ativa: conta.id, modal: false }),
+        tela: Mutex::new(Tela { ativa: conta.id, ..Default::default() }),
         entregas: Default::default(),
     };
     pastas::limpar_temporarios(&estado.temp());
@@ -74,6 +77,7 @@ fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
 fn main() {
     use comandos::*;
+    use geracao::*;
     let r = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
             if let Some(j) = navegador::janela(app) {
@@ -84,7 +88,9 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             estado, trocar, adicionar, renomear, remover, navegar, modal, definir, abrir_link, janela,
             tecnicas, identidade, atalho_conta, entrega_inicio, entrega_parte, entrega_fim, entrega_cancelar, copiar,
-            baixar, arrastar
+            baixar, arrastar, geracao_ler, geracao_ultima, geracao_modo, geracao_feita, perfil_atualizar, lateral, painel,
+            perfil_salvar, prompt_salvar, item_excluir, item_ordenar, item_copiar, inicio_definir, repor_fabrica, perfil_usar,
+            prompt_usar, historico, historico_usar, historico_limpar, exportar, importar, painel_conta
         ])
         .setup(iniciar_ou_avisar)
         .on_window_event(|j, e| match e {

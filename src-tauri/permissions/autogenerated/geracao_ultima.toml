@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-geracao-ultima"
+description = "Enables the geracao_ultima command without any pre-configured scope."
+commands.allow = ["geracao_ultima"]
+
+[[permission]]
+identifier = "deny-geracao-ultima"
+description = "Denies the geracao_ultima command without any pre-configured scope."
+commands.deny = ["geracao_ultima"]

@@ -1,0 +1,35 @@
+// Peças usadas pela barra e pelo painel lateral. Todo texto de fora entra por textContent, nunca como HTML.
+export const invocar = window.__TAURI_INTERNALS__.invoke;
+export const CORES = ['#FF47FF', '#42C6FF', '#24C7C2', '#FFB340', '#A78BFA'];
+export const textos = await (await fetch('textos.json')).json();
+export const $ = (s) => document.querySelector(s);
+
+export const idiomaEmUso = (escolhido) => {
+  if (escolhido !== 'sistema') return escolhido;
+  const s = navigator.language;
+  return textos[s] ? s : s.startsWith('pt') ? 'pt-PT' : s.startsWith('es') ? 'es' : 'en';
+};
+/** Texto de uma parte da tabela (`app` ou `painel`), com `{nomes}` trocados. */
+export const traduzir = (idioma, parte, chave, v = {}) => (textos[idioma][parte][chave] ?? textos['pt-BR'][parte][chave] ?? '').replace(/\{(\w+)\}/g, (_, k) => v[k] ?? '');
+
+/** Cria um elemento: atributos, eventos (`on...`) e filhos. */
+export const el = (tag, props = {}, ...filhos) => {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(props)) {
+    if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
+    else if (k in e && k !== 'role' && k !== 'list') e[k] = v;
+    else e.setAttribute(k, v);
+  }
+  e.append(...filhos);
+  return e;
+};
+export const icone = (nome) => { const i = el('i'); i.style.setProperty('--i', `url(icones/${nome}.svg)`); return i; };
+
+const escuroDoSistema = matchMedia('(prefers-color-scheme: dark)');
+export const aparencia = ({ tema, fonte, idioma }) => {
+  const r = document.documentElement;
+  r.dataset.modo = tema === 'sistema' ? (escuroDoSistema.matches ? 'escuro' : 'claro') : tema;
+  r.dataset.fonte = fonte;
+  r.lang = idiomaEmUso(idioma);
+};
+export const aoMudarSistema = (f) => escuroDoSistema.addEventListener('change', f);

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-exportar"
+description = "Enables the exportar command without any pre-configured scope."
+commands.allow = ["exportar"]
+
+[[permission]]
+identifier = "deny-exportar"
+description = "Denies the exportar command without any pre-configured scope."
+commands.deny = ["exportar"]

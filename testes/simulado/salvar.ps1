@@ -1,11 +1,11 @@
-# Preenche e confirma a tela de salvar do app, sem mexer no mouse nem no teclado da pessoa.
+# Preenche e confirma a tela de salvar (1001) ou de abrir (1148) do app, sem mexer no mouse nem no teclado da pessoa.
 param([int]$Processo, [string]$Destino)
 Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $A = [Windows.Automation.AutomationElement]; $T = [Windows.Automation.TreeScope]
 function Cond($p, $v) { New-Object Windows.Automation.PropertyCondition $p, $v }
 for ($i = 0; $i -lt 60; $i++) {
   $d = $A::RootElement.FindAll($T::Children, (Cond $A::ProcessIdProperty $Processo)) | ForEach-Object { if ($_.Current.ClassName -eq '#32770') { $_ } else { $_.FindFirst($T::Descendants, (Cond $A::ClassNameProperty '#32770')) } } | Select-Object -First 1
-  $campo = if ($d) { $d.FindFirst($T::Descendants, (New-Object Windows.Automation.AndCondition (Cond $A::AutomationIdProperty '1001'), (Cond $A::ClassNameProperty 'Edit'))) }
+  $campo = if ($d) { $d.FindFirst($T::Descendants, (New-Object Windows.Automation.AndCondition (New-Object Windows.Automation.OrCondition (Cond $A::AutomationIdProperty '1001'), (Cond $A::AutomationIdProperty '1148')), (Cond $A::ClassNameProperty 'Edit'))) }
   if ($campo) { break }; Start-Sleep -Milliseconds 200
 }
 Add-Type @'

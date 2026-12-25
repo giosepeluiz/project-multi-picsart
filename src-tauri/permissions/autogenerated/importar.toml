@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-importar"
+description = "Enables the importar command without any pre-configured scope."
+commands.allow = ["importar"]
+
+[[permission]]
+identifier = "deny-importar"
+description = "Denies the importar command without any pre-configured scope."
+commands.deny = ["importar"]

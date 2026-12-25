@@ -1,35 +1,10 @@
 // Usa o app de ponta a ponta contra o site simulado.
 // Uso: node fluxo.mjs <app.exe> <pasta-com-cert-e-imagens> <pasta-de-saida>
-import { spawn, execFileSync } from 'node:child_process';
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ate, dormir, ligar, telas } from './cdp.mjs';
-
-const [exe, sim, saida] = process.argv.slice(2).map((p) => path.resolve(p));
-const PORTA = 9333;
-const aqui = import.meta.dirname;
-let falhas = 0;
-const confere = (nome, ok, extra = '') => { if (!ok) falhas++; console.log(ok ? 'ok   ' : 'FALHA', nome, extra); };
-const salvar = async (t, nome) => fs.writeFileSync(path.join(saida, nome + '.png'), await t.foto());
-
-const servidor = spawn(process.execPath, [path.join(aqui, 'servidor.mjs'), sim, '8443']);
-let registro = '';
-servidor.stdout.on('data', (d) => { registro += d; });
-await ate(() => registro.includes('pronto'), 'servidor');
-
-const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORTA} --remote-allow-origins=* --ignore-certificate-errors --host-resolver-rules="MAP picsart.com:443 127.0.0.1:8443,MAP *.picsart.com:443 127.0.0.1:8443"` };
-let app, barra;
-const abrir = async () => {
-  app = spawn(exe, [], { env });
-  app.stderr.on('data', (d) => process.stdout.write('app: ' + d));
-  barra = await ligar(await ate(async () => (await telas(PORTA)).find((t) => t.url.includes('tauri.localhost')), 'barra', 30000));
-  await ate(() => barra.js('!!document.querySelector(".conta")'), 'contas na barra');
-};
-const fechar = async () => { const fim = new Promise((r) => app.on('exit', r)); await barra.clicar('[data-janela=fechar]').catch(() => {}); await Promise.race([fim, dormir(8000).then(() => { throw new Error('não fechou'); })]); };
-const vistas = new Set();
-const telaNova = async () => { const a = await ate(async () => (await telas(PORTA)).find((t) => t.url.includes('picsart.com') && !vistas.has(t.id)), 'tela da conta'); vistas.add(a.id); const t = await ligar(a); await ate(() => t.js('!!document.querySelector("#g-grande") && !!window.__multiPicsart'), 'site'); return t; };
-const entrar = async (t, nome) => { await t.clicar('#u'); await t.digitar(nome); await t.clicar('#entrar'); };
-const aviso = (t, inicio, ms) => ate(async () => (await t.sombra()).find((x) => x.tag === 'DIV' && x.texto.startsWith(inicio)), 'aviso ' + inicio, ms);
+import { ate, dormir, telas } from './cdp.mjs';
+import { abrir, app, aqui, aviso, barra, confere, doServidor, entrar, exe, falhou, fechar, PORTA, saida, salvar, sim, telaNova, terminar } from './preparar.mjs';
 
 try {
   await abrir();
@@ -118,7 +93,7 @@ try {
   const dados = path.join(path.dirname(exe), 'dados');
   const soltos = fs.readdirSync(path.join(dados, 'temp'), { recursive: true }).filter((f) => f.endsWith('.jpg'));
   confere('arquivo de arrastar é o original, com nome limpo', soltos.length === 1 && path.basename(soltos[0]) === 'bancada ação.jpg' && fs.readFileSync(path.join(dados, 'temp', soltos[0])).equals(fs.readFileSync(path.join(sim, 'grande.jpg'))), soltos.join());
-  confere('busca do original vai sem cookies', !registro.includes('COOKIE'));
+  confere('busca do original vai sem cookies', !doServidor().includes('COOKIE'));
   await t1.clicar('#fora');
   await aviso(t1, 'Use e-mail e senha');
   confere('login externo avisa e a página fica', (await t1.js('location.host')) === 'picsart.com');
@@ -127,9 +102,9 @@ try {
   await barra.clicar('#abrir-config');
   await ate(() => barra.js('innerHeight > 300'), 'painel aberto');
   const corpo = () => barra.js('document.querySelector("#corpo").innerText');
-  for (const [n, nome] of [[1, 'aparencia'], [2, 'contas'], [3, 'privacidade'], [4, 'sobre']]) { await barra.clicar(`#categorias button:nth-child(${n})`); await dormir(400); await salvar(barra, 'config-' + nome); }
+  for (const [n, nome] of [[1, 'aparencia'], [2, 'contas'], [3, 'dados'], [4, 'privacidade'], [5, 'sobre']]) { await barra.clicar(`#categorias button:nth-child(${n})`); await dormir(400); await salvar(barra, 'config-' + nome); }
   confere('painel cabe na janela', await barra.js('document.querySelector("#painel").getBoundingClientRect().bottom <= innerHeight'));
-  confere('Sobre mostra a versão', (await corpo()).includes('0.1.0 (beta)'));
+  confere('Sobre mostra a versão', (await corpo()).includes('0.2.0 (beta)'));
   for (const [chave, valor] of [['tema', 'claro'], ['fonte', 'muito-grande'], ['idioma', 'es']]) await barra.js(`__TAURI_INTERNALS__.invoke("definir",{chave:"${chave}",valor:"${valor}"})`);
   await dormir(400);
   await salvar(barra, 'config-claro-es-grande');
@@ -158,6 +133,4 @@ try {
   confere('tema, texto e idioma continuam', (await barra.js('document.documentElement.dataset.modo+document.documentElement.dataset.fonte+document.documentElement.lang')) === 'claromuito-grandees');
   confere('só a conta usada é aberta', (await telas(PORTA)).filter((x) => x.url.includes('picsart.com')).length === 1);
   await fechar();
-} catch (e) { falhas++; console.log('FALHA', e.message); if (barra) await salvar(barra, 'falha').catch(() => {}); } finally { app?.kill(); servidor.kill(); }
-console.log(falhas ? `${falhas} falha(s)` : 'tudo certo');
-process.exit(falhas ? 1 : 0);
+} catch (e) { falhou(e.message); if (barra) await salvar(barra, 'falha').catch(() => {}); } finally { terminar(); }
