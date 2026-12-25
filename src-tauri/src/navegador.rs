@@ -118,6 +118,11 @@ pub fn script_formatos(s: &App) -> String {
     format!("window.__multiPicsart?.formatos({padrao},{});", j("ultimoFormato"))
 }
 
+/// Modo foco ligado ou não.
+pub fn script_foco(s: &App) -> String {
+    format!("window.__multiPicsart?.foco({});", s.preferencia("foco") == "sim")
+}
+
 /// Texto que ajusta a página ao idioma escolhido.
 pub fn script_textos(idioma: &str) -> String {
     format!(
@@ -130,7 +135,8 @@ pub fn script_textos(idioma: &str) -> String {
 /// Código que roda dentro do site: o desenho do carregamento e os textos já vão junto, para nada aparecer sem frase.
 fn script_pagina(idioma: &str) -> String {
     let estrelas = include_str!("../../ui/estrelas.js").replace("export function", "function");
-    let pagina = include_str!("../pagina.js").replace("/* ESTRELAS */", &estrelas);
+    let blocos = include_str!("../../ui/blocos.js").replace("export function", "function");
+    let pagina = include_str!("../pagina.js").replace("/* ESTRELAS */", &estrelas).replace("/* BLOCOS */", &blocos);
     format!("{pagina}\nif (window.top === window) {{ {} }}", script_textos(idioma))
 }
 
@@ -198,9 +204,11 @@ pub fn abrir_conta(app: &AppHandle, conta: &Conta) -> tauri::Result<()> {
                 // Fora desta chamada: mexer nas telas de dentro dela pode travar no Windows.
                 let (app, nome) = (app.clone(), w.label().to_string());
                 std::thread::spawn(move || revelar(&app, &nome));
+                let _ = w.eval(script_foco(&s)); // antes de o site desenhar os menus
             } else {
                 let _ = w.eval(script_textos(&s.preferencia("idioma")));
                 let _ = w.eval(script_formatos(&s));
+                let _ = w.eval(script_foco(&s));
             }
         });
     j.add_child(b, LogicalPosition::new(0.0, ALTURA_BARRA), LogicalSize::new(800.0, 600.0))?;
@@ -226,7 +234,7 @@ mod testes {
     #[test]
     fn a_pagina_leva_as_estrelas_e_os_textos() {
         let s = super::script_pagina("pt-BR");
-        assert!(s.contains("function estrelas(mini = false)") && !s.contains("ESTRELAS */") && !s.contains("export function"));
+        assert!(s.contains("function estrelas(mini = false)") && s.contains("function trocarBloco(") && !s.contains("ESTRELAS */") && !s.contains("BLOCOS */") && !s.contains("export function"));
         assert!(s.contains("window.__multiPicsart?.textos("));
     }
 }

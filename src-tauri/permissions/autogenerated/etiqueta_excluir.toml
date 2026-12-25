@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-etiqueta-excluir"
+description = "Enables the etiqueta_excluir command without any pre-configured scope."
+commands.allow = ["etiqueta_excluir"]
+
+[[permission]]
+identifier = "deny-etiqueta-excluir"
+description = "Denies the etiqueta_excluir command without any pre-configured scope."
+commands.deny = ["etiqueta_excluir"]

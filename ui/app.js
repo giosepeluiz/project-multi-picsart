@@ -30,6 +30,13 @@ const foto = (c) => {
   if (c.foto) { const img = el('img', { src: c.foto, alt: '', referrerPolicy: 'no-referrer' }); img.onload = () => f.replaceChildren(img); }
   return f;
 };
+/** "Créditos: 1.240 · Renova em 12/01/2027" */
+const saldoDe = (c) => {
+  if (typeof c.creditos !== 'number') return '';
+  const quando = c.renova ? new Date(c.renova) : NaN;
+  return [t('creditos', { n: numero(c.creditos) }), ...(quando > Date.now() ? [t('renova', { data: quando.toLocaleDateString(idiomaEmUso()) })] : [])].join(' · ');
+};
+const numero = (n) => n.toLocaleString(idiomaEmUso());
 const desenharBarra = () => {
   $('#contas').replaceChildren(...estado.contas.map((c) => {
     const ativa = c.id === estado.ativa;
@@ -37,11 +44,13 @@ const desenharBarra = () => {
     const g = !ativa && estado.geracoes[c.id];
     const sinal = g?.pronta ? 'pronta' : g?.andando ? 'andando' : '';
     const nome = sinal ? `${nomeDe(c)}: ${t('geracao_' + sinal)}` : nomeDe(c);
-    const b = el('button', { className: 'conta ' + sinal, role: 'tab', ariaSelected: String(ativa), title: `${nome} (Ctrl+${c.id})`, ariaLabel: nome, onclick: () => irPara(c.id) }, foto(c));
-    if (ativa) b.append(el('b', {}, nomeDe(c)));
+    const b = el('button', { className: 'conta ' + sinal, role: 'tab', ariaSelected: String(ativa), title: [`${nome} (Ctrl+${c.id})`, saldoDe(c)].filter(Boolean).join('\n'), ariaLabel: [nome, saldoDe(c)].filter(Boolean).join('. '), onclick: () => irPara(c.id) }, foto(c));
+    if (ativa) b.append(el('b', {}, nomeDe(c)), ...(typeof c.creditos === 'number' ? [el('small', { className: 'saldo' }, icone('creditos'), numero(c.creditos))] : []));
     b.style.setProperty('--da-conta', CORES[c.id - 1]);
     return b;
   }));
+  $('#foco').ariaPressed = String(estado.foco);
+  $('#foco').title = $('#foco').ariaLabel = t(estado.foco ? 'focoSair' : 'foco');
   $('#adicionar').hidden = estado.contas.length >= estado.max;
   $('#barra').style.setProperty('--cor', CORES[estado.ativa - 1]);
 };
@@ -116,7 +125,7 @@ const TELAS = {
       const aberta = estado.abertas.includes(c.id);
       return el('div', { className: 'linha' }, f,
         el('input', { value: c.apelido || '', placeholder: c.nome || t('conta', { n: c.id }), maxLength: 40, ariaLabel: t('apelido'), onchange: (e) => chamar('renomear', { id: c.id, apelido: e.target.value }) }),
-        el('small', { className: 'cinza' }, t(c.id === estado.ativa ? 'emUso' : aberta ? 'aberta' : 'fechada')),
+        el('small', { className: 'cinza', title: c.creditos_em && saldoDe(c) ? t('saldoVisto', { data: new Date(c.creditos_em).toLocaleString(idiomaEmUso(), { dateStyle: 'short', timeStyle: 'short' }) }) : '' }, [saldoDe(c), t(c.id === estado.ativa ? 'emUso' : aberta ? 'aberta' : 'fechada')].filter(Boolean).join(' · ')),
         aberta && c.id !== estado.ativa ? el('button', { className: 'pilula', title: t('liberarDica'), onclick: () => liberar(c.id, false) }, t('liberar')) : '',
         el('button', { className: 'pilula', onclick: () => { confirmar = c.id; levarPara = ''; desenharPainel(); } }, t('remover')));
     }),
@@ -210,6 +219,8 @@ $('#do-affinity').onclick = async (e) => {
   b.ariaBusy = 'false';
 };
 
+const alternarFoco = () => chamar('foco', { ligado: !estado.foco });
+$('#foco').onclick = alternarFoco;
 $('#abrir-config').onclick = () => ($('#fundo').hidden ? abrirPainel() : fecharPainel());
 $('#fechar-x').onclick = $('#fechar-config').onclick = fecharPainel;
 $('#adicionar').onclick = async (e) => {
@@ -225,6 +236,7 @@ document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input, 
 document.addEventListener('keydown', (e) => {
   const aberto = !$('#fundo').hidden;
   if (e.key === 'Escape' && aberto) fecharPainel();
+  if (e.ctrlKey && e.shiftKey && !e.altKey && e.code === 'KeyF') { e.preventDefault(); alternarFoco(); }
   if (e.ctrlKey && !e.shiftKey && !e.altKey && /^Digit[1-5]$/.test(e.code)) {
     const id = Number(e.code.at(-1));
     e.preventDefault();

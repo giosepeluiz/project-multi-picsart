@@ -6,7 +6,7 @@
 
 ### Suas contas do PicsArt AI Playground lado a lado, e a imagem original direto no seu programa.
 
-![Versão](https://img.shields.io/badge/versão-0.5.0_beta-FF47FF?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-0.6.0_beta-FF47FF?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-11-0078d4?style=for-the-badge)
 [![Licença MIT](https://img.shields.io/badge/licença-MIT-24C7C2?style=for-the-badge)](LICENSE)
 
@@ -35,8 +35,13 @@ Copiar a imagem da tela do PicsArt traz só a prévia. Para ter a imagem complet
 | ✅ **Sinal de geração pronta** | A aba da conta avisa quando a geração termina, mesmo fora da tela |
 | 🎛️ **Perfis de geração** | Um clique aplica modelo, resolução, proporção, pensamento e o resto |
 | 📝 **Prompts salvos** | Com campos para completar, categoria e perfil ligado. Dá para salvar direto da foto, com o modelo usado |
+| 🧩 **Blocos de prompt** | Estilo, luz e câmera entram e saem do texto com um clique |
 | 🔁 **Última configuração** | Cada conta volta como você deixou, com o texto do campo |
 | 🕘 **Histórico** | O que você gerou, com busca, só no seu PC |
+| 🏷️ **Etiquetas nas fotos** | Aprovada, Refazer ou as suas, com cor na grade e filtro no painel, só no seu PC |
+| 📚 **Últimas 10 cópias** | Copie de novo com um clique, direto da memória |
+| 🪙 **Créditos por conta** | O saldo do site ao lado do nome da conta |
+| 🔳 **Modo foco** | Esconde os menus laterais do site |
 | 🎨 **Do seu jeito** | Tema claro ou escuro, quatro tamanhos de texto e quatro idiomas |
 
 O app **nunca aperta Generate** nem baixa nada sozinho.
@@ -45,7 +50,7 @@ O app **nunca aperta Generate** nem baixa nada sozinho.
 
 | Sistema | Arquivo | Como abrir |
 |---|---|---|
-| Windows 11 | `Multi-PicsArt-0.5.0-Windows-Portable.zip` | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
+| Windows 11 | `Multi-PicsArt-0.6.0-Windows-Portable.zip` | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
 
 > [!WARNING]
 > O programa não tem assinatura digital, então o Windows pode avisar na primeira vez. Clique em **Mais informações** e **Executar assim mesmo**.
@@ -73,6 +78,12 @@ Com o Model Context Protocol ligado, selecione uma ou mais camadas no Affinity. 
 
 Clique numa foto com o botão direito e escolha **Comparar**. Depois faça o mesmo na segunda. No visor, a roda do mouse aproxima, `0` mostra a foto inteira e `1` mostra em 100%.
 
+### Etiquetas e modo foco
+
+Clique numa foto com o botão direito e escolha uma ou mais etiquetas. As fotos marcadas ficam na aba **Fotos** do painel.
+
+No modo foco, abrir o menu do site traz tudo de volta. Se o agente do site estava aberto, o primeiro clique no botão dele fecha e o segundo abre.
+
 ### Atalhos
 
 | Atalho | Ação |
@@ -81,6 +92,7 @@ Clique numa foto com o botão direito e escolha **Comparar**. Depois faça o mes
 | `Alt+1` a `Alt+9` | Aplicar um perfil |
 | `Ctrl+↑` | Abrir os prompts salvos |
 | `Ctrl+Shift+C` | Copiar o original da imagem aberta |
+| `Ctrl+Shift+F` | Modo foco |
 
 ## 🔒 Privacidade
 
@@ -88,6 +100,7 @@ Sem coleta de dados. As sessões ficam no seu PC e o app não vê a sua senha. D
 
 ## 🕰️ Histórico de versões
 
+- **0.6.0**: blocos de prompt, créditos, modo foco, etiquetas e últimas cópias.
 - **0.5.0**: seleção do Affinity como referência, sinal de geração pronta, comparar e ver em 100%.
 - **0.4.0**: Aplicar no Affinity, com editor, e campos nos prompts.
 - **0.3.0**: seis formatos no Download e contas paradas.

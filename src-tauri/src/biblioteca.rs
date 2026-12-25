@@ -119,7 +119,7 @@ pub struct Pacote {
 }
 
 const CFG: &str = "modo, modelo, modelo_nome, opcoes, quantidade";
-fn agora() -> i64 {
+pub fn agora() -> i64 {
     std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_millis() as i64).unwrap_or(0)
 }
 

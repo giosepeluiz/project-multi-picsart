@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-creditos"
+description = "Enables the creditos command without any pre-configured scope."
+commands.allow = ["creditos"]
+
+[[permission]]
+identifier = "deny-creditos"
+description = "Denies the creditos command without any pre-configured scope."
+commands.deny = ["creditos"]

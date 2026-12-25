@@ -8,6 +8,6 @@
     "allow-modal", "allow-definir", "allow-abrir-link", "allow-janela", "allow-tecnicas",
     "allow-exportar", "allow-importar", "allow-liberar",
     "allow-affinity-forma", "allow-affinity-previa", "allow-affinity-aplicar",
-    "allow-affinity-selecionado", "allow-affinity-enviar", "allow-visor-dados", "allow-visor-imagem"
+    "allow-affinity-selecionado", "allow-affinity-enviar", "allow-visor-dados", "allow-visor-imagem", "allow-foco"
   ]
 }

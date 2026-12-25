@@ -3,18 +3,19 @@
 use crate::{
     banco,
     biblioteca::{self as bib, Config, Pacote, Perfil, Prompt, Tipo, Ultima},
+    blocos::{self, Bloco},
     comandos::{conta_de, falha, gravar, ir_para, tela_ativa, R},
-    navegador, App,
+    fotos, navegador, App,
 };
 use rusqlite::Connection;
 use serde::{Deserialize, Serialize};
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager, State, Webview};
 
-fn ler<T>(s: &App, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> R<T> {
+pub fn ler<T>(s: &App, f: impl FnOnce(&Connection) -> rusqlite::Result<T>) -> R<T> {
     f(&s.banco.lock().unwrap()).map_err(falha)
 }
-fn mudar<T>(s: &App, f: impl FnOnce(&mut Connection) -> rusqlite::Result<T>) -> R<T> {
+pub fn mudar<T>(s: &App, f: impl FnOnce(&mut Connection) -> rusqlite::Result<T>) -> R<T> {
     f(&mut s.banco.lock().unwrap()).map_err(falha)
 }
 
@@ -34,7 +35,12 @@ pub fn avisar_painel(app: &AppHandle) {
 
 // ---------- Site ----------
 fn para_o_site(s: &App, conta: i64) -> R<Value> {
-    ler(s, |c| Ok(json!({ "perfis": bib::perfis(c, conta)?, "ultima": bib::ultima(c, conta)?, "inicio": bib::inicio(c, conta)? })))
+    ler(s, |c| {
+        Ok(json!({
+            "perfis": bib::perfis(c, conta)?, "ultima": bib::ultima(c, conta)?, "inicio": bib::inicio(c, conta)?,
+            "etiquetas": fotos::etiquetas(c)?, "marcas": fotos::marcas(c, conta)?,
+        }))
+    })
 }
 
 #[tauri::command]
@@ -96,7 +102,7 @@ pub fn perfil_atualizar(app: AppHandle, w: Webview, s: State<App>, id: i64, conf
 pub async fn lateral(app: AppHandle, aba: Option<String>) -> R<()> {
     let aba = match aba.as_deref() {
         None => None,
-        Some(a @ ("prompts" | "perfis" | "historico" | "novo-perfil")) => Some(a.to_string()),
+        Some(a @ ("prompts" | "blocos" | "perfis" | "fotos" | "historico" | "novo-perfil")) => Some(a.to_string()),
         _ => return Err("acao"),
     };
     app.state::<App>().tela.lock().unwrap().lateral = aba.is_some();
@@ -170,9 +176,10 @@ pub fn painel(s: State<App>) -> R<Value> {
     let mut v = ler(&s, |c| {
         Ok(json!({
             "conta": conta, "contas": banco::contas(c)?, "perfis": bib::perfis(c, conta)?, "prompts": bib::prompts(c, conta)?,
-            "ultima": bib::ultima(c, conta)?, "inicio": bib::inicio(c, conta)?,
+            "ultima": bib::ultima(c, conta)?, "inicio": bib::inicio(c, conta)?, "blocos": blocos::listar(c)?, "etiquetas": fotos::etiquetas(c)?,
         }))
     })?;
+    v["copias"] = s.copias.lock().unwrap().resumo().into();
     for k in ["tema", "fonte", "idioma"] {
         v[k] = s.preferencia(k).into();
     }
@@ -249,7 +256,7 @@ pub fn repor_fabrica(app: AppHandle, s: State<App>, conta: i64) -> R<()> {
 }
 
 /// Manda a página aplicar. Quem clica nos controles do site é a página, que confere cada um.
-fn aplicar(app: &AppHandle, conta: i64, v: Value) -> R<()> {
+pub fn aplicar(app: &AppHandle, conta: i64, v: Value) -> R<()> {
     let w = app.get_webview(&navegador::rotulo(conta)).ok_or("conta")?;
     let _ = w.set_focus();
     w.eval(format!("window.__multiPicsart?.usar({v})")).map_err(falha)
@@ -326,6 +333,8 @@ struct Arquivo {
     formato: String,
     versao: u32,
     contas: Vec<DaConta>,
+    #[serde(default)]
+    blocos: Vec<Bloco>,
 }
 #[derive(Serialize, Deserialize)]
 struct DaConta {
@@ -335,18 +344,17 @@ struct DaConta {
 }
 const FORMATO: &str = "multi-picsart";
 
-fn abrir_arquivo(bytes: &[u8]) -> R<Vec<DaConta>> {
+fn abrir_arquivo(bytes: &[u8]) -> R<(Vec<DaConta>, Vec<Bloco>)> {
     let a: Arquivo = serde_json::from_slice(bytes).map_err(|_| "arquivo")?;
-    if a.formato != FORMATO || a.versao != 1 || a.contas.is_empty() || a.contas.len() > 5 {
+    if a.formato != FORMATO || a.versao != 1 || a.contas.is_empty() || a.contas.len() > 5 || a.blocos.len() > 1000 {
         return Err("arquivo");
     }
-    a.contas
-        .into_iter()
-        .map(|d| bib::conferir(d.pacote).map(|pacote| DaConta { lugar: d.lugar, pacote }).ok_or("arquivo"))
-        .collect()
+    let blocos = a.blocos.into_iter().map(Bloco::limpo).collect::<R<_>>().map_err(|_| "arquivo")?;
+    let contas = a.contas.into_iter().map(|d| bib::conferir(d.pacote).map(|pacote| DaConta { lugar: d.lugar, pacote }).ok_or("arquivo"));
+    Ok((contas.collect::<R<_>>()?, blocos))
 }
 
-/// Perfis e prompts de uma conta, ou de todas. Sessões e histórico nunca vão no arquivo.
+/// Perfis e prompts de uma conta, ou de todas, e os blocos. Sessões, etiquetas e histórico nunca vão no arquivo.
 #[tauri::command]
 pub async fn exportar(app: AppHandle, s: State<'_, App>, conta: Option<i64>) -> R<bool> {
     let contas = ler(&s, |c| {
@@ -356,7 +364,8 @@ pub async fn exportar(app: AppHandle, s: State<'_, App>, conta: Option<i64>) -> 
             .map(|x| Ok(DaConta { lugar: x.id, pacote: bib::pacote(c, x.id)? }))
             .collect::<rusqlite::Result<Vec<_>>>()
     })?;
-    let bytes = serde_json::to_vec_pretty(&Arquivo { formato: FORMATO.into(), versao: 1, contas }).map_err(falha)?;
+    let blocos = ler(&s, blocos::listar)?;
+    let bytes = serde_json::to_vec_pretty(&Arquivo { formato: FORMATO.into(), versao: 1, contas, blocos }).map_err(falha)?;
     let mut d = rfd::AsyncFileDialog::new().set_file_name("Multi PicsArt - perfis e prompts.json").add_filter("JSON", &["json"]);
     if let Some(j) = navegador::janela(&app) {
         d = d.set_parent(&j);
@@ -380,7 +389,7 @@ pub async fn importar(app: AppHandle, s: State<'_, App>, conta: Option<i64>) -> 
     if std::fs::metadata(f.path()).map_or(true, |m| m.len() > 20 * 1024 * 1024) {
         return Err("arquivo");
     }
-    let partes = abrir_arquivo(&std::fs::read(f.path()).map_err(|_| "arquivo")?)?;
+    let (partes, novos) = abrir_arquivo(&std::fs::read(f.path()).map_err(|_| "arquivo")?)?;
     let existem: Vec<i64> = ler(&s, banco::contas)?.iter().map(|c| c.id).collect();
     let mut tocadas = std::collections::BTreeSet::new();
     for p in &partes {
@@ -389,6 +398,9 @@ pub async fn importar(app: AppHandle, s: State<'_, App>, conta: Option<i64>) -> 
             mudar(&s, |c| bib::juntar(c, destino, &p.pacote))?;
             tocadas.insert(destino);
         }
+    }
+    if !tocadas.is_empty() {
+        ler(&s, |c| blocos::juntar(c, &novos))?;
     }
     tocadas.iter().for_each(|&c| avisar(&app, c));
     Ok(Some(tocadas.len()))
@@ -415,7 +427,10 @@ mod testes {
     fn arquivo_ruim_e_recusado_inteiro() {
         let cfg = r#"{"nome":"a","modelo":"m","opcoes":{},"quantidade":1}"#;
         let arq = |f: &str, v: u32, p: &str| format!(r#"{{"formato":"{f}","versao":{v},"contas":[{{"lugar":1,"perfis":[{p}],"prompts":[]}}]}}"#);
-        assert_eq!(abrir_arquivo(arq(FORMATO, 1, cfg).as_bytes()).ok().unwrap().len(), 1);
+        assert_eq!(abrir_arquivo(arq(FORMATO, 1, cfg).as_bytes()).ok().unwrap().0.len(), 1);
+        let com_bloco = |g: &str| arq(FORMATO, 1, cfg).replacen('{', &format!(r#"{{"blocos":[{{"grupo":"{g}","nome":"a","texto":"b"}}],"#), 1);
+        assert_eq!(abrir_arquivo(com_bloco("luz").as_bytes()).ok().unwrap().1.len(), 1);
+        assert!(abrir_arquivo(com_bloco("x").as_bytes()).is_err());
         for ruim in [arq("x", 1, cfg), arq(FORMATO, 2, cfg), arq(FORMATO, 1, &cfg.replace("\"m\"", "\"m\\\"]\"")), arq(FORMATO, 1, &cfg.replace(":1}", ":0}")), "lixo".into()] {
             assert!(abrir_arquivo(ruim.as_bytes()).is_err(), "{ruim}");
         }

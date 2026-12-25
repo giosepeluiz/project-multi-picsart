@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-fotos"
+description = "Enables the fotos command without any pre-configured scope."
+commands.allow = ["fotos"]
+
+[[permission]]
+identifier = "deny-fotos"
+description = "Denies the fotos command without any pre-configured scope."
+commands.deny = ["fotos"]

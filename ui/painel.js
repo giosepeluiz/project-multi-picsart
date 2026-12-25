@@ -1,7 +1,9 @@
-// Painel lateral: prompts, perfis e histórico da conta aberta.
+// Painel lateral: prompts, blocos, perfis, fotos e histórico da conta aberta.
 import { $, aoMudarSistema, aparencia, el, icone, idiomaEmUso, invocar, traduzir } from './comum.js';
+import { abaBlocos } from './painel-blocos.js';
+import { abaFotos } from './painel-fotos.js';
 
-const ABAS = ['prompts', 'perfis', 'historico'];
+const ABAS = ['prompts', 'blocos', 'perfis', 'fotos', 'historico'];
 let d = await invocar('painel');
 let aba = 'prompts';
 let busca = '';
@@ -35,7 +37,7 @@ const camposDe = (texto) => [...new Set([...texto.matchAll(/\[([^[\]\n]{1,60})\]
 
 const caixaBusca = () => el('input', { id: 'busca', type: 'search', placeholder: t('buscar'), ariaLabel: t('buscar'), value: busca, oninput: (e) => { busca = e.target.value; if (aba === 'historico') carregar(); else desenharItens(); } });
 const abrirForm = (f) => { formulario = f; usando = null; recado(); desenhar(); $('#lista').scrollTop = 0; $('#lista input, #lista textarea')?.focus(); };
-const fecharForm = () => { formulario = null; desenhar(); };
+const fecharForm = () => { formulario = null; desenhar(); if (aba === 'fotos') fotos.entrar(); };
 
 // ---------- Excluir com desfazer ----------
 const confirmarPendente = async () => {
@@ -227,11 +229,21 @@ const carregar = async (mais = false) => {
 };
 const cartaoFeito = (f) => el('article', { className: 'cartao' },
   el('button', { className: 'uso', onclick: () => chamar('historico_usar', { id: f.id }) },
-    el('span', { className: 'trecho tres' }, f.texto), el('small', {}, `${new Date(f.criado_em).toLocaleString(idiomaEmUso(d.idioma), { dateStyle: 'short', timeStyle: 'short' })} · ${resumo(f)}`)),
+    el('span', { className: 'trecho tres' }, f.texto), el('small', {}, `${data(f.criado_em)} · ${resumo(f)}`)),
   el('div', { className: 'lado' }, soIcone('salvar-atual', t('salvarPrompt'), () => editarPrompt({ texto: f.texto, titulo: umaLinha(f.texto), favorito: false, valores: {} }))));
+
+// ---------- Blocos e fotos ----------
+const data = (ms) => new Date(ms).toLocaleString(idiomaEmUso(d.idioma), { dateStyle: 'short', timeStyle: 'short' });
+/** Como `chamar`, sem apagar o recado que está na tela. */
+const ler = (comando, args) => invocar(comando, { conta: d.conta, ...args }).catch(() => { recado(t('erro_interno')); return null; });
+const pecas = { dados: () => d, t, chamar, ler, recado, pilula, campo, vazio, data, abrirForm, fecharForm };
+const blocos = abaBlocos({ ...pecas, redesenhar: () => { if (aba === 'blocos' && !formulario) desenhar(); } });
+const fotos = abaFotos({ ...pecas, redesenhar: () => { if (aba === 'fotos' && !formulario) desenhar(); } });
+const partes = { blocos, fotos };
 
 // ---------- Desenho ----------
 const itens = {
+  blocos: blocos.itens, fotos: fotos.itens,
   prompts: () => {
     const l = visiveis('prompts').filter((p) => (!categoria || p.categoria === categoria) && contem([p.titulo, p.texto, p.categoria].join('\n')));
     return l.length ? l.map(cartaoPrompt) : [vazio(d.prompts.length ? 'vazioBusca' : 'vazioPrompts')];
@@ -240,6 +252,7 @@ const itens = {
   historico: () => [...(feitos.length ? feitos.map(cartaoFeito) : [vazio(busca ? 'vazioBusca' : 'vazioHistorico')]), ...(temMais ? [pilula(t('carregarMais'), () => carregar(true))] : [])],
 };
 const topo = {
+  blocos: blocos.topo, fotos: fotos.topo,
   prompts: () => {
     if (!categorias().includes(categoria)) categoria = '';
     const ficha = (c, nome) => el('button', { className: 'ficha', ariaPressed: String(c === categoria), onclick: () => { categoria = c; desenhar(); } }, nome);
@@ -252,6 +265,7 @@ const topo = {
   historico: () => [caixaBusca()],
 };
 const pe = {
+  blocos: blocos.pe, fotos: fotos.pe,
   prompts: () => (d.contas.length > 1 && d.prompts.length ? [copiarTodos('prompts')] : []),
   perfis: () => [...(d.contas.length > 1 && d.perfis.length ? [copiarTodos('perfis')] : []), pilula(t('reporFabrica'), () => chamar('repor_fabrica'))],
   historico: () => (!feitos.length ? [] : confirmaLimpar
@@ -267,19 +281,27 @@ const desenharItens = () => {
 const desenhar = () => {
   aparencia(d);
   $('#fechar').title = $('#fechar').ariaLabel = t('fechar');
-  $('#abas').replaceChildren(...ABAS.map((a) => el('button', { role: 'tab', ariaSelected: String(a === aba), onclick: () => irPara(a) }, t(a))));
+  $('#abas').replaceChildren(...ABAS.map((a) => el('button', { role: 'tab', ariaSelected: String(a === aba), onclick: () => irPara(a) }, icone(a), el('span', {}, t(a)))));
   if (formulario) { $('#lista').replaceChildren(...formulario()); return; }
   $('#lista').replaceChildren(el('div', { className: 'topo' }, ...topo[aba]()), el('div', { id: 'itens' }), el('div', { id: 'pe', className: 'acoes' }));
   desenharItens();
 };
 const irPara = (a) => {
+  if (a !== aba) partes[aba]?.sair();
   aba = a; formulario = null; usando = null; confirmaLimpar = false; busca = '';
   if (!pendente) recado();
   desenhar();
   if (a === 'historico') carregar();
+  partes[a]?.entrar?.();
 };
 
 // ---------- O que o app chama ----------
+/** Etiqueta criada a partir de uma foto: já entra nela ao salvar. */
+const novaEtiqueta = async () => {
+  const f = await invocar('foto_pendente').catch(() => null);
+  irPara('fotos');
+  if (f?.foto && f.conta === d.conta) fotos.nova(f.foto);
+};
 const daFoto = async () => {
   const f = await invocar('foto_pendente').catch(() => null);
   if (!f || f.conta !== d.conta) return;
@@ -288,14 +310,15 @@ const daFoto = async () => {
   aba = 'prompts';
   editarPrompt({ texto: f.texto, titulo: umaLinha(f.texto), perfil_id: igual?.id ?? null, favorito: false, valores: {} }, igual ? null : c);
 };
-window.abrirAba = (a) => { if (a === 'novo-perfil') novoPerfil(); else if (a === 'foto') daFoto(); else { irPara(a); $('#busca')?.focus(); } };
+window.abrirAba = (a) => { if (a === 'novo-perfil') novoPerfil(); else if (a === 'foto') daFoto(); else if (a === 'nova-etiqueta') novaEtiqueta(); else { irPara(a); $('#busca')?.focus(); } };
 window.historicoMudou = () => { if (aba === 'historico' && !formulario) carregar(); };
+window.fotosMudaram = () => { if (aba === 'fotos' && !formulario) fotos.mudaram(); };
 window.atualizar = (novo) => {
   const antes = d;
   d = novo;
-  if (antes.conta !== d.conta) { irPara(aba); return; }
+  if (antes.conta !== d.conta) { partes[aba]?.sair(); irPara(aba); return; }
   // O texto do site muda a cada tecla: só redesenha se mudou algo que aparece aqui.
-  const aparece = (x) => JSON.stringify([x.perfis, x.prompts, x.contas, x.inicio, x.ultima?.perfil_id, x.tema, x.fonte, x.idioma]);
+  const aparece = (x) => JSON.stringify([x.perfis, x.prompts, x.contas, x.inicio, x.ultima?.perfil_id, x.tema, x.fonte, x.idioma, x.blocos, x.etiquetas, x.copias, aba === 'blocos' && x.ultima?.texto]);
   if (formulario || aparece(antes) === aparece(d)) return;
   const foco = document.activeElement?.id;
   desenhar();

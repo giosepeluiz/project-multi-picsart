@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-bloco-excluir"
+description = "Enables the bloco_excluir command without any pre-configured scope."
+commands.allow = ["bloco_excluir"]
+
+[[permission]]
+identifier = "deny-bloco-excluir"
+description = "Denies the bloco_excluir command without any pre-configured scope."
+commands.deny = ["bloco_excluir"]

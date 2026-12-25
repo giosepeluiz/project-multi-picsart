@@ -4,7 +4,7 @@ use serde::Serialize;
 use std::path::Path;
 
 pub const MAX_CONTAS: i64 = 5;
-const MIGRACOES: [&str; 2] = [include_str!("../migracoes/001.sql"), include_str!("../migracoes/002.sql")];
+const MIGRACOES: [&str; 3] = [include_str!("../migracoes/001.sql"), include_str!("../migracoes/002.sql"), include_str!("../migracoes/003.sql")];
 
 #[derive(Serialize, Clone, Debug)]
 pub struct Conta {
@@ -14,6 +14,10 @@ pub struct Conta {
     pub apelido: Option<String>,
     pub nome: Option<String>,
     pub foto: Option<String>,
+    /// Saldo visto no site, quando foi visto e quando o plano renova.
+    pub creditos: Option<i64>,
+    pub creditos_em: Option<i64>,
+    pub renova: Option<String>,
 }
 
 /// Abre o banco, com cópia de segurança antes de qualquer mudança de estrutura.
@@ -37,13 +41,25 @@ pub fn abrir(arquivo: &Path) -> rusqlite::Result<Connection> {
             crate::biblioteca::fabrica(&mut c, conta.id)?;
         }
     }
+    if v < 3 {
+        crate::blocos::fabrica(&c)?;
+    }
     Ok(c)
 }
 
 pub fn contas(c: &Connection) -> rusqlite::Result<Vec<Conta>> {
-    c.prepare("SELECT id, perfil, apelido, nome, foto FROM contas ORDER BY id")?
+    c.prepare("SELECT id, perfil, apelido, nome, foto, creditos, creditos_em, renova FROM contas ORDER BY id")?
         .query_map([], |r| {
-            Ok(Conta { id: r.get(0)?, perfil: r.get(1)?, apelido: r.get(2)?, nome: r.get(3)?, foto: r.get(4)? })
+            Ok(Conta {
+                id: r.get(0)?,
+                perfil: r.get(1)?,
+                apelido: r.get(2)?,
+                nome: r.get(3)?,
+                foto: r.get(4)?,
+                creditos: r.get(5)?,
+                creditos_em: r.get(6)?,
+                renova: r.get(7)?,
+            })
         })?
         .collect()
 }
@@ -65,13 +81,22 @@ pub fn renomear(c: &Connection, id: i64, apelido: Option<&str>) -> rusqlite::Res
     c.execute("UPDATE contas SET apelido = ?2 WHERE id = ?1", params![id, apelido]).map(|_| ())
 }
 
-/// Guarda o nome e a foto vistos no site. Devolve se algo mudou.
+/// Guarda o nome e a foto vistos no site. Outra pessoa na conta: o saldo anterior não vale mais. Devolve se algo mudou.
 pub fn identidade(c: &Connection, id: i64, nome: &str, foto: Option<&str>) -> rusqlite::Result<bool> {
     let n = c.execute(
-        "UPDATE contas SET nome = ?2, foto = ?3 WHERE id = ?1 AND (nome IS NOT ?2 OR foto IS NOT ?3)",
+        "UPDATE contas SET nome = ?2, foto = ?3, creditos = iif(nome IS ?2, creditos, NULL), renova = iif(nome IS ?2, renova, NULL)
+         WHERE id = ?1 AND (nome IS NOT ?2 OR foto IS NOT ?3)",
         params![id, nome, foto],
     )?;
     Ok(n > 0)
+}
+
+/// Saldo que o site mostrou. Devolve se o que aparece mudou.
+pub fn creditos(c: &Connection, id: i64, saldo: i64, renova: Option<&str>) -> rusqlite::Result<bool> {
+    let igual = "id = ?1 AND creditos IS ?2 AND renova IS ?3";
+    let mudou = !c.prepare(&format!("SELECT 1 FROM contas WHERE {igual}"))?.exists(params![id, saldo, renova])?;
+    c.execute("UPDATE contas SET creditos = ?2, renova = ?3, creditos_em = ?4 WHERE id = ?1", params![id, saldo, renova, crate::biblioteca::agora()])?;
+    Ok(mudou)
 }
 
 pub fn preferencia(c: &Connection, chave: &str) -> rusqlite::Result<Option<String>> {
@@ -112,6 +137,19 @@ mod testes {
         assert_eq!(contas(&c).unwrap()[0].apelido.as_deref(), Some(mau));
         assert!(identidade(&c, 1, "@a", None).unwrap());
         assert!(!identidade(&c, 1, "@a", None).unwrap());
+    }
+
+    #[test]
+    fn saldo_e_da_pessoa_que_entrou() {
+        let mut c = abrir(Path::new(":memory:")).unwrap();
+        adicionar(&mut c, "p").unwrap();
+        identidade(&c, 1, "@a", None).unwrap();
+        assert!(creditos(&c, 1, 1240, Some("2027-01-12")).unwrap());
+        assert!(!creditos(&c, 1, 1240, Some("2027-01-12")).unwrap());
+        identidade(&c, 1, "@a", Some("f")).unwrap();
+        assert_eq!(contas(&c).unwrap()[0].creditos, Some(1240));
+        identidade(&c, 1, "@b", None).unwrap();
+        assert_eq!(contas(&c).unwrap()[0].creditos, None);
     }
 
     #[test]

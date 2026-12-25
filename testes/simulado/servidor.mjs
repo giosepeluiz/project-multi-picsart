@@ -73,20 +73,28 @@ window.abrirFoto=(u)=>{q('#fundo')?.remove();const F=document.createElement('div
 `;
 
 const PAGINA = `<!doctype html><meta charset=utf-8><title>simulado</title>
-<style>body{background:#121212;color:#fff;font:14px sans-serif;margin:0;display:flex;gap:16px}img{display:block}.painel{width:260px}#barra{border:1px solid #444;padding:12px;width:600px}#editor{min-height:40px;white-space:pre-wrap}#pop,#modelos{border:1px solid #555;padding:8px}#fundo{position:fixed;inset:0;background:#000a}:where(#fundo *){box-sizing:border-box}:where(#fundo) [data-testid=file-preview-root]{position:absolute;inset:36px;overflow:hidden;border-radius:20px;background:#181818}:where(#fundo[data-v=rail]) [data-testid=image-holder]{bottom:16px}:where(.pop[data-testid=generation-use-menu-popover]){bottom:calc(100% + 8px)}:where(#fundo) aside{position:absolute;top:12px;right:12px;bottom:12px;width:372px;display:flex;flex-direction:column;gap:20px;overflow-y:auto;background:#1c1c1c;border-radius:18px;padding:12px 20px 20px 24px}:where(#fundo) .col{display:flex;flex-direction:column;gap:8px}#fundo .lin{display:flex;align-items:center;gap:8px}#fundo [data-testid=image-holder] img{max-width:100%;max-height:100%}:where(#fundo) button{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;font-weight:600;height:40px;border-radius:20px;border:0;background:#333;color:#fff}.pop{position:absolute;z-index:30;width:220px;background:#1c1c1c;border:1px solid #555;border-radius:16px;padding:4px;overflow-y:auto}:where(#fundo[data-v=current]) [data-testid=file-preview-root]{overflow:visible;display:flex;gap:12px;padding:0 16px}#fundo[data-v=current] [data-testid=image-holder]{position:relative;flex:1;padding:12px 0;min-width:0}:where(#fundo[data-v=current]) [data-testid=content-wrapper]{width:344px;display:grid;grid-template-rows:auto 1fr;gap:16px;padding-left:12px;min-height:0}.l{display:flex}</style>
-<nav><button data-testid="boards-sidebar-profile-button"><span data-testid="avatar-image"></span><span id=quem></span></button>
+<style>body{background:#121212;color:#fff;font:14px sans-serif;margin:0;}#area{display:flex;gap:16px;width:100%}#principal{display:flex;gap:16px;position:relative}#ferramentas-area{position:absolute;top:220px;left:270px}#menu{position:fixed;left:0;top:0;bottom:0;width:150px;background:#1c1c1c}[data-testid=agent-panel]{width:260px;margin-left:auto;background:#222}img{display:block}.painel{width:260px}#barra{border:1px solid #444;padding:12px;width:600px}#editor{min-height:40px;white-space:pre-wrap}#pop,#modelos{border:1px solid #555;padding:8px}#fundo{position:fixed;inset:0;background:#000a}:where(#fundo *){box-sizing:border-box}:where(#fundo) [data-testid=file-preview-root]{position:absolute;inset:36px;overflow:hidden;border-radius:20px;background:#181818}:where(#fundo[data-v=rail]) [data-testid=image-holder]{bottom:16px}:where(.pop[data-testid=generation-use-menu-popover]){bottom:calc(100% + 8px)}:where(#fundo) aside{position:absolute;top:12px;right:12px;bottom:12px;width:372px;display:flex;flex-direction:column;gap:20px;overflow-y:auto;background:#1c1c1c;border-radius:18px;padding:12px 20px 20px 24px}:where(#fundo) .col{display:flex;flex-direction:column;gap:8px}#fundo .lin{display:flex;align-items:center;gap:8px}#fundo [data-testid=image-holder] img{max-width:100%;max-height:100%}:where(#fundo) button{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;font-weight:600;height:40px;border-radius:20px;border:0;background:#333;color:#fff}.pop{position:absolute;z-index:30;width:220px;background:#1c1c1c;border:1px solid #555;border-radius:16px;padding:4px;overflow-y:auto}:where(#fundo[data-v=current]) [data-testid=file-preview-root]{overflow:visible;display:flex;gap:12px;padding:0 16px}#fundo[data-v=current] [data-testid=image-holder]{position:relative;flex:1;padding:12px 0;min-width:0}:where(#fundo[data-v=current]) [data-testid=content-wrapper]{width:344px;display:grid;grid-template-rows:auto 1fr;gap:16px;padding-left:12px;min-height:0}.l{display:flex}</style>
+<div data-testid=workspace-content id=area><div id=menu><button data-testid="boards-sidebar-profile-button"><span data-testid="avatar-image"></span><span id=quem></span></button><button data-testid=boards-sidebar-hide-button>Hide</button></div><div aria-hidden=true style="width:150px;flex:none"></div>
+<div id=principal><div id=ferramentas-area><button id=abre-agente>Agent</button></div><nav>
 <p><input id=u placeholder=nome><button id=entrar>Entrar</button>
 <p id=grade></p><a id=fora href="https://accounts.google.com/o/oauth2/auth">Google</a></nav>
 <div><div data-testid=prompt-panel-shell><div data-testid=prompt-bar-v2 id=barra>
 <div data-testid=prompt-editor id=editor contenteditable=plaintext-only role=textbox></div>
 <div><button data-testid=mode-tab-video role=tab aria-selected=true>Video</button><button data-testid=mode-tab-image role=tab aria-selected=false>Image</button>
 <button data-testid=model-selector></button><button data-testid=spec-params></button><button data-testid=count-decrement>-</button><span data-testid=count-value></span><button data-testid=count-increment>+</button>
-<button data-testid=generate-button>Generate</button></div></div></div><div id=janela></div><div id=visor></div></div><div id=pnWrapper><div id=pnCard style="position:fixed;z-index:999999;left:0;top:0;width:300px;height:150px;background:#000">Turn On Notifications</div></div><div data-testid=special-offer-popup style="position:fixed;inset:0;z-index:1001;background:#000c">Oferta</div><div data-testid=banner-content id=anuncio><button data-testid=promo-top-banner-button>Claim offer</button></div>
+<button data-testid=generate-button>Generate</button></div></div></div><div id=janela></div><div id=visor></div></div></div></div><div id=pnWrapper><div id=pnCard style="position:fixed;z-index:999999;left:0;top:0;width:300px;height:150px;background:#000">Turn On Notifications</div></div><div data-testid=special-offer-popup style="position:fixed;inset:0;z-index:1001;background:#000c">Oferta</div><div data-testid=banner-content id=anuncio><button data-testid=promo-top-banner-button>Claim offer</button></div>
 <script nonce=x>
 const q=s=>document.querySelector(s);
 const c=()=>document.cookie.match(/u=([^;]+)/)?.[1];
 const pinta=()=>{q('#quem').textContent=c()?'@'+c():''};pinta();
 q('#entrar').onclick=()=>{document.cookie='u='+q('#u').value+';max-age=9999999;path=/;secure';pinta()};
+const menu=q('#menu'),vao=menu.nextElementSibling;
+const alternaMenu=()=>{const aberto=menu.isConnected;if(aberto){menu.remove();vao.remove();const b=document.createElement('button');b.dataset.testid='boards-sidebar-show-button';b.textContent='Show';b.onclick=alternaMenu;q('#ferramentas-area').prepend(b)}else{T('boards-sidebar-show-button').remove();q('#area').prepend(menu,vao)}};
+q('[data-testid=boards-sidebar-hide-button]').onclick=alternaMenu;
+document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key=='b')alternaMenu()});
+const agente=()=>{const a=q('[data-testid=agent-panel]');if(a)a.remove();else{const n=document.createElement('aside');n.dataset.testid='agent-panel';n.textContent='Agent';q('#area').append(n)}};q('#abre-agente').onclick=agente;agente();
+// O site pergunta o saldo ao abrir e depois de cada geração.
+window.pedirSaldo=()=>fetch('https://api.picsart.com/gw-v2/guard/credits?u='+(c()||''));pedirSaldo();q('#entrar').addEventListener('click',()=>setTimeout(pedirSaldo,50));
 ${GERACAO}
 ${MODAL}
 fetch('https://api.picsart.com/gw-v2/cloud-storage/v1/me/files').then(r=>r.json()).then(j=>{
@@ -101,6 +109,12 @@ https.createServer({ key: ler('chave.pem'), cert: ler('cert.pem') }, (req, res) 
   const cors = { 'access-control-allow-origin': '*' };
   const p = req.url.split('?')[0].split('/').filter(Boolean);
   if (req.headers.cookie && p[0] === 'orig') console.log('COOKIE ENVIADO AO BUSCAR ORIGINAL');
+  if (host === 'api.picsart.com' && req.url.includes('/guard/credits')) {
+    const u = new URL(req.url, 'https://x').searchParams.get('u');
+    const response = u === 'conta_um' ? { credits: 1234.6, addonCredits: 5, tierCredits: 2000, renewDate: '2099-01-12T00:00:00.000Z', period: 'month' } : u ? { credits: 40, addonCredits: 0, tierCredits: 40, renewDate: null, period: null } : null;
+    res.writeHead(200, { ...cors, 'content-type': 'application/json' });
+    return res.end(JSON.stringify({ status: 'success', response }));
+  }
   if (host === 'api.picsart.com') { res.writeHead(200, { ...cors, 'content-type': 'application/json' }); return res.end(JSON.stringify({ response: arquivos() })); }
   if (host === 'gcdn.picsart.com' && p[0] === 'orig') { const [f, t] = IMAGENS[p[1]]; console.log('orig', p[1]); return setTimeout(() => { res.writeHead(200, { ...cors, 'content-type': t }); res.end(ler(f)); }, ATRASO); }
   if (host === 'gcdn.picsart.com') { res.writeHead(200, { ...cors, 'content-type': 'image/png' }); return res.end(ler('previa.png')); }

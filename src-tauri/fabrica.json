@@ -13,5 +13,31 @@
     { "titulo": "Bancada realista", "perfil_id": 1, "texto": "Bancada em [material], luz [hora do dia], foto realista com texturas nítidas" },
     { "titulo": "Personagem corpo inteiro", "perfil_id": 4, "texto": "[personagem] de pé, corpo inteiro, vista [ângulo]" },
     { "titulo": "Folha de adesivos", "perfil_id": 1, "texto": "Folha de adesivos de [tema], contorno branco" }
+  ],
+  "blocos": [
+    { "grupo": "estilo", "nome": "Fotorrealista", "texto": "foto realista com texturas nítidas" },
+    { "grupo": "estilo", "nome": "Produto", "texto": "foto de produto em fundo limpo" },
+    { "grupo": "estilo", "nome": "Editorial", "texto": "estilo de revista, composição editorial" },
+    { "grupo": "estilo", "nome": "Cinema", "texto": "aparência de cinema, cores de filme" },
+    { "grupo": "estilo", "nome": "Minimalista", "texto": "composição minimalista, poucos elementos" },
+    { "grupo": "estilo", "nome": "Aquarela", "texto": "aquarela em papel texturizado" },
+    { "grupo": "estilo", "nome": "Ilustração", "texto": "ilustração vetorial de formas simples" },
+    { "grupo": "estilo", "nome": "3D", "texto": "render 3D com materiais realistas" },
+    { "grupo": "luz", "nome": "Manhã", "texto": "luz suave da manhã" },
+    { "grupo": "luz", "nome": "Fim de tarde", "texto": "luz dourada de fim de tarde" },
+    { "grupo": "luz", "nome": "Janela", "texto": "luz natural de janela lateral" },
+    { "grupo": "luz", "nome": "Estúdio", "texto": "luz de estúdio com softbox" },
+    { "grupo": "luz", "nome": "Dramática", "texto": "luz dramática com sombras marcadas" },
+    { "grupo": "luz", "nome": "Contraluz", "texto": "contraluz com contorno brilhante" },
+    { "grupo": "luz", "nome": "Nublado", "texto": "luz difusa de dia nublado" },
+    { "grupo": "luz", "nome": "Neon", "texto": "luz neon colorida" },
+    { "grupo": "camera", "nome": "Close", "texto": "close nos detalhes" },
+    { "grupo": "camera", "nome": "Macro", "texto": "macro com lente de 100 mm" },
+    { "grupo": "camera", "nome": "Retrato", "texto": "lente de 85 mm com fundo desfocado" },
+    { "grupo": "camera", "nome": "Grande angular", "texto": "grande angular de 24 mm" },
+    { "grupo": "camera", "nome": "De cima", "texto": "vista de cima em 90 graus" },
+    { "grupo": "camera", "nome": "Altura dos olhos", "texto": "câmera na altura dos olhos" },
+    { "grupo": "camera", "nome": "Três quartos", "texto": "vista em três quartos" },
+    { "grupo": "camera", "nome": "Tudo em foco", "texto": "tudo em foco, da frente ao fundo" }
   ]
 }

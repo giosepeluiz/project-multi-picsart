@@ -4,9 +4,11 @@ mod affinity;
 mod area;
 mod banco;
 mod biblioteca;
+mod blocos;
 mod comandos;
 mod entregas;
 mod formatos;
+mod fotos;
 mod geracao;
 mod imagem;
 mod jxl;
@@ -46,6 +48,8 @@ pub struct App {
     pub geracoes: Mutex<HashMap<i64, geracao::Andamento>>,
     /// Prompt e configuração de uma foto, a caminho do painel lateral.
     pub foto: Mutex<Option<serde_json::Value>>,
+    /// Últimas imagens copiadas, para copiar de novo. Somem ao fechar o app.
+    pub copias: Mutex<fotos::Copias>,
 }
 
 impl App {
@@ -98,6 +102,7 @@ fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         visor: Default::default(),
         geracoes: Default::default(),
         foto: Default::default(),
+        copias: Default::default(),
     };
     pastas::limpar_temporarios(&estado.temp());
     if let Ok(mesa) = app.path().desktop_dir() {
@@ -114,7 +119,9 @@ fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 
 fn main() {
     use affinity::*;
+    use blocos::*;
     use comandos::*;
+    use fotos::*;
     use geracao::*;
     use visor::*;
     let r = tauri::Builder::default()
@@ -131,7 +138,9 @@ fn main() {
             perfil_salvar, prompt_salvar, item_excluir, item_ordenar, item_copiar, inicio_definir, repor_fabrica, perfil_usar,
             prompt_usar, historico, historico_usar, historico_limpar, exportar, importar, painel_conta, liberar,
             foto_salvar, foto_pendente, affinity_ver, affinity_abrir, affinity_forma, affinity_previa, affinity_aplicar,
-            affinity_selecionado, affinity_enviar, geracao_andamento, visor_abrir, visor_dados, visor_imagem
+            affinity_selecionado, affinity_enviar, geracao_andamento, visor_abrir, visor_dados, visor_imagem,
+            creditos, foco, bloco_usar, bloco_salvar, bloco_excluir, blocos_repor, foto_marcar, fotos::fotos, etiqueta_salvar,
+            etiqueta_excluir, foto_etiqueta, foto_acao, copia_repetir, copias_limpar
         ])
         .setup(iniciar_ou_avisar)
         .on_window_event(|j, e| match e {

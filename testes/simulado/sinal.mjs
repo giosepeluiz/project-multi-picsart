@@ -20,14 +20,14 @@ try {
   await barra.clicar('#adicionar');
   const t2 = await telaNova();
   await espera(1, 'conta andando');
-  confere('conta fora da tela mostra que está gerando', (await aba(1)).nome === '@conta_um: gerando');
+  confere('conta fora da tela mostra que está gerando', /^@conta_um: gerando\. Créditos: /.test((await aba(1)).nome), (await aba(1)).nome);
   await salvar(barra, 's-gerando');
   confere('conta gerando não é fechada para poupar memória', (await barra.js('__TAURI_INTERNALS__.invoke("liberar",{id:1,forcar:false})')) === false);
 
   // Uma de duas terminou: já avisa. O sinal fica até a pessoa voltar.
   await pendentes(t1, ['b']);
   await espera(1, 'conta pronta');
-  confere('uma terminou: avisa', (await aba(1)).nome === '@conta_um: geração terminada');
+  confere('uma terminou: avisa', /^@conta_um: geração terminada\. Créditos: /.test((await aba(1)).nome), (await aba(1)).nome);
   await salvar(barra, 's-pronta');
   await t1.js('localStorage.removeItem("ai-playground-pending")');
   await dormir(2600);

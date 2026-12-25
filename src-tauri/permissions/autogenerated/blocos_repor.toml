@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-blocos-repor"
+description = "Enables the blocos_repor command without any pre-configured scope."
+commands.allow = ["blocos_repor"]
+
+[[permission]]
+identifier = "deny-blocos-repor"
+description = "Denies the blocos_repor command without any pre-configured scope."
+commands.deny = ["blocos_repor"]

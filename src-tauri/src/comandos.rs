@@ -38,6 +38,7 @@ pub fn estado(app: AppHandle, s: State<App>) -> R<Value> {
         "contas": contas, "ativa": ativa, "max": banco::MAX_CONTAS,
         "geracoes": *s.geracoes.lock().unwrap(), "abertas": memoria::abertas(&app), "formato": s.preferencia("formato"), "memoria": s.preferencia("memoria"),
         "tema": s.preferencia("tema"), "fonte": s.preferencia("fonte"), "idioma": s.preferencia("idioma"),
+        "foco": s.preferencia("foco") == "sim",
     }))
 }
 
@@ -116,6 +117,7 @@ pub async fn remover(app: AppHandle, id: i64, copiar_para: Option<i64>) -> R<()>
         memoria::fechar(&app, id).map_err(falha)?;
         s.saidas.lock().unwrap().remove(&id);
         s.geracoes.lock().unwrap().remove(&id);
+        s.copias.lock().unwrap().esquecer(id);
     }
     let ativa = s.tela.lock().unwrap().ativa;
     let destino = if ativa != id { ativa } else { resto[0].id };
@@ -204,6 +206,15 @@ pub fn definir(app: AppHandle, s: State<App>, chave: String, valor: String) -> R
     Ok(())
 }
 
+/// Modo foco: esconde os menus laterais do site em todas as contas. Vale para o botão da barra e o atalho na página.
+#[tauri::command]
+pub fn foco(app: AppHandle, s: State<App>, ligado: bool) -> R<()> {
+    banco::definir(&s.banco.lock().unwrap(), "foco", if ligado { "sim" } else { "nao" }).map_err(falha)?;
+    nas_contas(&app, &navegador::script_foco(&s));
+    avisar_barra(&app);
+    Ok(())
+}
+
 /// Só abre endereços desta lista: a tela manda o nome, nunca o endereço.
 #[tauri::command]
 pub fn abrir_link(qual: String) -> R<()> {
@@ -272,6 +283,20 @@ pub fn identidade(app: AppHandle, w: Webview, s: State<App>, nome: String, foto:
     Ok(())
 }
 
+/// Saldo de créditos que o próprio site acabou de mostrar.
+#[tauri::command]
+pub fn creditos(app: AppHandle, w: Webview, s: State<App>, saldo: i64, renova: Option<String>) -> R<()> {
+    let id = conta_de(&w)?;
+    if !(0..=1_000_000_000).contains(&saldo) {
+        return Err("acao");
+    }
+    let renova = renova.filter(|r| r.len() <= 40 && r.chars().all(|c| c.is_ascii_alphanumeric() || "+-:. ".contains(c)));
+    if banco::creditos(&s.banco.lock().unwrap(), id, saldo, renova.as_deref()).map_err(falha)? {
+        avisar_barra(&app);
+    }
+    Ok(())
+}
+
 #[tauri::command]
 pub async fn atalho_conta(app: AppHandle, w: Webview, id: i64) -> R<()> {
     conta_de(&w)?;
@@ -322,10 +347,13 @@ pub fn original(w: &Webview, s: &State<App>, url: &str) -> R<Arc<Original>> {
 }
 
 #[tauri::command(async)]
-pub fn copiar(app: AppHandle, w: Webview, s: State<App>, url: String) -> R<Medidas> {
+pub fn copiar(app: AppHandle, w: Webview, s: State<App>, url: String, previa: Option<String>) -> R<Medidas> {
+    let conta = conta_de(&w)?;
     let o = original(&w, &s, &url)?;
     let dono = navegador::janela(&app).and_then(|j| j.hwnd().ok()).ok_or(FALHA)?;
     area::copiar(&o, dono.0 as isize)?;
+    s.copias.lock().unwrap().guardar(conta, o.clone(), previa.filter(|p| crate::imagem::validar_url(p).is_ok()));
+    crate::geracao::avisar_painel(&app);
     Ok(Medidas::from(&*o))
 }
 

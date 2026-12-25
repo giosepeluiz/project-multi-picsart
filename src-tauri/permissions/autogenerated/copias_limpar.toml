@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-copias-limpar"
+description = "Enables the copias_limpar command without any pre-configured scope."
+commands.allow = ["copias_limpar"]
+
+[[permission]]
+identifier = "deny-copias-limpar"
+description = "Denies the copias_limpar command without any pre-configured scope."
+commands.deny = ["copias_limpar"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-etiqueta-salvar"
+description = "Enables the etiqueta_salvar command without any pre-configured scope."
+commands.allow = ["etiqueta_salvar"]
+
+[[permission]]
+identifier = "deny-etiqueta-salvar"
+description = "Denies the etiqueta_salvar command without any pre-configured scope."
+commands.deny = ["etiqueta_salvar"]

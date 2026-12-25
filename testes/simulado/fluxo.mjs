@@ -3,7 +3,7 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ate, dormir, telas } from './cdp.mjs';
+import { ate, dormir, ligar, telas } from './cdp.mjs';
 import { abrir, app, aqui, aviso, barra, confere, doServidor, entrar, exe, falhou, fechar, PORTA, saida, salvar, sim, telaNova, terminar } from './preparar.mjs';
 
 // A versão vem de um lugar só.
@@ -90,6 +90,28 @@ try {
   await t1.tecla('C', 'KeyC', 67, 10);
   await aviso(t1, 'Original copiado 9984', 60000);
   confere('Ctrl+Shift+C', true);
+
+  // Últimas cópias: copiar de novo pelo painel, sem o site e sem baixar outra vez.
+  const buscas = doServidor().length;
+  await t1.js('__TAURI_INTERNALS__.invoke("lateral",{aba:"fotos"})');
+  const lateral = await ligar(await ate(async () => (await telas(PORTA)).find((x) => x.url.includes('painel.html')), 'painel'));
+  const copias = () => lateral.js('[...document.querySelectorAll(".tira .miniatura")].map(b=>b.title)');
+  await ate(async () => (await copias()).length === 2, 'duas cópias na lista');
+  const antes = await copias();
+  confere('últimas cópias, a mais nova na frente e sem repetir', antes[0].includes('9984 × 6656') && antes[1].includes('4096 × 2731'), antes.join(' | '));
+  await dormir(600);
+  await salvar(lateral, 'copias');
+  await lateral.clicar('.tira .miniatura:nth-child(2)');
+  await ate(() => lateral.js('document.querySelector("#recado").innerText.includes("4096 × 2731")'), 'copiada de novo', 20000);
+  confere('copiar de novo põe os mesmos bytes', conferirArea('alfa.png').includes('png=igual'));
+  await ate(async () => (await copias())[0].includes('4096'), 'ordem nova');
+  await lateral.clicar('.tira .miniatura:nth-child(2)');
+  await ate(() => lateral.js('document.querySelector("#recado").innerText.includes("9984 × 6656")'), 'copiada de novo', 20000);
+  confere('sem baixar outra vez', doServidor().length === buscas);
+  await lateral.js('[...document.querySelectorAll(".pilula")].find(b=>b.innerText==="Esvaziar").click()');
+  confere('esvaziar limpa a lista', await ate(async () => (await copias()).length === 0, 'lista vazia', 5000).catch(() => false));
+  await lateral.clicar('#fechar');
+  await dormir(500);
 
   // Erros de propósito.
   for (const [id, texto] of [['falso', 'O arquivo recebido não é'], ['cortado', 'O arquivo chegou incompleto'], ['desconhecida', 'Não achei o original']]) {

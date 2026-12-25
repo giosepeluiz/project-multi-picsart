@@ -13,6 +13,8 @@ fn main() {
         "exportar", "importar", "painel_conta", "liberar",
         "foto_salvar", "foto_pendente", "affinity_ver", "affinity_abrir", "affinity_forma", "affinity_previa", "affinity_aplicar",
         "affinity_selecionado", "affinity_enviar", "geracao_andamento", "visor_abrir", "visor_dados", "visor_imagem",
+        "creditos", "foco", "bloco_usar", "bloco_salvar", "bloco_excluir", "blocos_repor", "foto_marcar", "fotos", "etiqueta_salvar",
+        "etiqueta_excluir", "foto_etiqueta", "foto_acao", "copia_repetir", "copias_limpar",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(comandos)).expect("falha no tauri-build");
 }

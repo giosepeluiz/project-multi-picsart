@@ -36,6 +36,9 @@ i { display: block; flex: none; width: 20px; height: 20px; background: currentCo
 .conta.andando .foto { box-shadow: 0 0 0 2px var(--fundo), 0 0 0 4px var(--da-conta); animation: pulsar 1.6s ease-in-out infinite; }
 .conta.pronta::after { content: '✓'; position: absolute; top: 1px; left: 25px; display: grid; place-items: center; width: 18px; height: 18px; border: 2px solid var(--fundo); border-radius: 50%; background: var(--texto); color: var(--fundo); font: 900 10px/1 "Segoe UI", sans-serif; }
 @keyframes pulsar { 50% { box-shadow: 0 0 0 2px var(--fundo), 0 0 0 4px color-mix(in srgb, var(--da-conta) 25%, transparent); } }
+.saldo { display: inline-flex; align-items: center; gap: 4px; color: var(--texto-2); font-size: calc(13px * var(--escala)); font-variant-numeric: tabular-nums; }
+.saldo i { width: 16px; height: 16px; }
+#foco[aria-pressed=true] { background: var(--destaque); color: var(--sobre-destaque); }
 #do-affinity { min-width: 0; min-height: 36px; margin-left: 8px; padding: 0 12px; border-radius: 12px; }
 #do-affinity span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #do-affinity[aria-busy=true] { opacity: .6; cursor: progress; }
@@ -172,15 +175,17 @@ dt { color: var(--texto-2); } dd { margin: 0; font-weight: 700; text-align: righ
 
 /* Janela baixa: sai o que é só explicação, para a prévia e os botões caberem. */
 @media (max-height: 600px) { #dica-previa, .modo small { display: none; } .palco { padding: 12px; } #ajuste { gap: 10px; padding: 16px 16px 20px; } .modo { padding: 8px 14px; } .modo input { grid-row: auto; } }
-@media (max-width: 1000px) { .conta b { max-width: 110px; } #do-affinity { padding: 0 8px; } #do-affinity span { display: none; } }
+@media (max-width: 1000px) { .conta b { max-width: 110px; } .saldo { display: none; } #do-affinity { padding: 0 8px; } #do-affinity span { display: none; } }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } .conta.andando .foto, #do-affinity i { animation: none !important; } }
 @media (forced-colors: active) { i { background: ButtonText; } .conta[aria-selected=true] { border-color: Highlight; } .conta.pronta::after { background: Highlight; color: HighlightText; forced-color-adjust: none; } }
 
 /* Painel lateral */
 .lateral { display: flex; flex-direction: column; border-left: 1px solid var(--borda); }
 .lateral header { display: flex; align-items: center; gap: 4px; flex: none; padding: 10px 8px 10px 12px; border-bottom: 1px solid var(--borda); }
-#abas { display: flex; flex: 1; gap: 4px; min-width: 0; }
-#abas button { min-height: 36px; padding: 0 10px; overflow: hidden; border-radius: 8px; background: transparent; text-overflow: ellipsis; }
+#abas { display: flex; flex: 1; gap: 2px; min-width: 0; }
+#abas button { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 50px; padding: 4px 0; border-radius: 8px; background: transparent; }
+/* Cinco nomes em 360 px: o texto maior para em 12 px para nenhum ser cortado. */
+#abas span { overflow: hidden; max-width: 100%; font-size: min(calc(11px * var(--escala)), 12px); text-overflow: ellipsis; white-space: nowrap; }
 #abas button:hover, #abas [aria-selected=true] { background: var(--aba); }
 #abas [aria-selected=true] { font-weight: 700; }
 #lista { flex: 1; min-height: 0; padding: 14px; overflow: auto; }
@@ -218,7 +223,34 @@ textarea { padding: 10px 12px; border: 1px solid var(--borda); border-radius: 8p
 .fichas { display: flex; flex-wrap: wrap; gap: 6px; }
 .ficha { min-height: 32px; max-width: 100%; padding: 0 12px; overflow: hidden; border: 1px solid var(--borda); border-radius: 10px; background: transparent; text-overflow: ellipsis; }
 .ficha:hover { background: var(--botao); }
-.ficha[aria-pressed=true] { border-color: var(--destaque); }
+.ficha[aria-pressed=true] { border-color: var(--destaque); background: color-mix(in srgb, var(--destaque) 16%, transparent); }
+.ficha.etiqueta { display: inline-flex; align-items: center; gap: 6px; }
+.ficha.etiqueta span:not(.ponto) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ficha small { color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.ponto { flex: none; width: 10px; height: 10px; border-radius: 50%; background: var(--cor); }
+
+/* Blocos e fotos */
+.grupo h2, .topo h2 { margin: 6px 0 8px; }
+.topo h2 { margin: 4px 0 0; }
+.copias { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--borda); }
+.titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.titulo h2 { margin: 0; }
+.pilula.pequena { min-height: 28px; padding: 0 12px; font-size: calc(12px * var(--escala)); }
+.voltar { align-self: flex-start; padding: 0 16px 0 10px; }
+.tira { display: flex; gap: 6px; padding: 3px; margin: -3px; overflow-x: auto; }
+.tira .miniatura { flex: none; width: 72px; }
+.grade { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.miniatura { position: relative; display: grid; place-items: center; aspect-ratio: 1; padding: 0; overflow: hidden; border-radius: 10px; background: var(--aba); color: var(--texto-2); }
+.miniatura img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .2s; }
+.miniatura.pronta > i { display: none; }
+.miniatura:hover img { transform: scale(1.04); }
+.miniatura.grande { max-height: 300px; width: 100%; }
+.miniatura.grande img { object-fit: contain; }
+.miniatura .pontos { position: absolute; left: 6px; bottom: 6px; display: flex; gap: 3px; padding: 3px; border-radius: 8px; background: rgba(0, 0, 0, .65); }
+.miniatura .pontos:empty { display: none; }
+.cores { display: grid; grid-template-columns: repeat(8, 32px); justify-content: space-between; }
+.cores input { appearance: none; width: 32px; height: 32px; padding: 0; border: 3px solid var(--fundo); border-radius: 50%; background: var(--cor); cursor: pointer; }
+.cores input:checked { box-shadow: 0 0 0 2px var(--texto); }
 .vazio { padding: 20px 8px; text-align: center; }
 hr { width: 100%; margin: 16px 0; border: 0; border-top: 1px solid var(--borda); }
 .confirma { flex-wrap: wrap; justify-content: flex-start; }

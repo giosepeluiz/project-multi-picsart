@@ -32,7 +32,7 @@
     if (typeof url !== 'string' || !doPicsart(url)) return null;
     const previa = typeof o.preview?.url === 'string' ? semParametros(o.preview.url) : '';
     const bytes = Number.isSafeInteger(o.sizeInBytes) && o.sizeInBytes > 0 ? o.sizeInBytes : null;
-    return { url, previa, bytes, nome: typeof o.name === 'string' ? o.name : '', ficha: lerFicha(o.attributes) };
+    return { url, previa, mini: previa && doPicsart(o.preview.url) ? o.preview.url : null, bytes, nome: typeof o.name === 'string' ? o.name : '', ficha: lerFicha(o.attributes) };
   };
   const guardar = (dado, nivel = 0) => {
     if (!dado || typeof dado !== 'object' || nivel > 8) return;
@@ -41,19 +41,36 @@
     if (a?.previa) { originais.set(a.previa, a); return; }
     Object.values(dado).forEach((x) => guardar(x, nivel + 1));
   };
-  const interessa = (u) => { try { const x = new URL(u, location.href); return doPicsart(x.href) && x.pathname.includes('/cloud-storage/') && x.pathname.includes('/files'); } catch { return false; } };
+  // Saldo de créditos: só vai para o app depois de saber de quem é.
+  let saldo = null;
+  const enviarSaldo = () => { if (saldo && ultimoNome) invocar('creditos', saldo).catch(() => {}); };
+  const lerCreditos = (j) => {
+    const r = j?.status === 'success' && j.response;
+    const n = r ? r.credits + (r.addonCredits || 0) : NaN;
+    if (!Number.isFinite(n) || n < 0) return;
+    saldo = { saldo: Math.floor(n), renova: typeof r.renewDate === 'string' ? r.renewDate : null };
+    enviarSaldo();
+  };
+  /** O que fazer com uma resposta do site. Nada, na maioria das vezes. */
+  const destino = (u) => {
+    try {
+      const x = new URL(u, location.href), p = x.pathname;
+      if (!doPicsart(x.href)) return null;
+      return p.endsWith('/guard/credits') ? lerCreditos : p.includes('/cloud-storage/') && p.includes('/files') ? (j) => { guardar(j); agendar(); } : null;
+    } catch { return null; }
+  };
 
   const fetchDoSite = window.fetch;
   window.fetch = function (...args) {
     const p = Reflect.apply(fetchDoSite, this, args);
-    p.then((r) => { if (r.ok && interessa(r.url)) r.clone().json().then((j) => { guardar(j); agendar(); }, () => {}); }, () => {});
+    p.then((r) => { const f = r.ok && destino(r.url); if (f) r.clone().json().then(f).catch(() => {}); }, () => {});
     return p;
   };
   const enviarDoSite = XMLHttpRequest.prototype.send;
   XMLHttpRequest.prototype.send = function (...args) {
     this.addEventListener('load', () => {
-      if (!interessa(this.responseURL)) return;
-      try { guardar(this.responseType === 'json' ? this.response : JSON.parse(this.responseText)); agendar(); } catch { /* resposta que não é JSON */ }
+      const f = destino(this.responseURL);
+      try { f?.(this.responseType === 'json' ? this.response : JSON.parse(this.responseText)); } catch { /* resposta que não é JSON */ }
     });
     return Reflect.apply(enviarDoSite, this, args);
   };
@@ -120,6 +137,7 @@
     ver: ['M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Z', 'M13.500 13.500 17 17', 'M9 6.500v5M6.500 9h5'],
     comparar: ['M10 2.500v15', 'M7 4.500H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2', 'M13 4.500h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2'],
     fechar: ['m5.500 5.500 9 9M14.500 5.500l-9 9'],
+    mais: ['M10 4.500v11M4.500 10h11'],
     salvar: ['M6 3.500h8A1.500 1.500 0 0 1 15.500 5v11.500L10 13l-5.500 3.500V5A1.500 1.500 0 0 1 6 3.500z', 'M10 6v4M8 8h4'],
     prompts: ['M4 5.500A2 2 0 0 1 6 3.500h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', 'M7 7.500h6M7 10.500h6M7 13.500h3.500'],
     erro: ['M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'M10 6.500v4', 'M10 13.300h.01'],
@@ -194,6 +212,13 @@
     .menu button{justify-content:flex-start;border-radius:8px;background:transparent;font-weight:500}
     .menu button:hover{background:var(--hover)}
     .aviso.topo b{font-size:18px}
+    .menu .etiquetas{display:flex;flex-wrap:wrap;gap:6px;max-width:264px;max-height:180px;padding:8px 6px 4px;margin-top:6px;border-top:1px solid var(--borda);overflow-y:auto}
+    .menu .etiquetas button{width:auto;height:30px;max-width:100%;padding:0 10px;border:1px solid var(--borda);border-radius:10px;font-size:13px}
+    .menu .etiquetas span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .menu .etiquetas i{flex:none;width:10px;height:10px;border:2px solid var(--cor);border-radius:50%}
+    .menu .etiquetas [aria-checked=true]{border-color:var(--cor);background:var(--hover)}
+    .menu .etiquetas [aria-checked=true] i{background:var(--cor)}
+    .menu .etiquetas svg{width:16px;height:16px}
     .fileira{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
     .lista{display:flex;flex:1 1 260px;gap:8px;min-width:0;padding:3px;margin:-3px;overflow-x:auto;scrollbar-width:none;position:relative}
     .ficha{flex:none;width:auto;height:32px;max-width:220px;padding:0 12px;border:1px solid var(--borda);border-radius:10px;font-size:13px;white-space:nowrap}
@@ -218,6 +243,7 @@
   // ---------- Carregamento: aparece sempre que algo ainda está chegando ----------
   // O desenho é o mesmo das telas do app: o Rust troca a linha abaixo pelo conteúdo de ui/estrelas.js.
   /* ESTRELAS */
+  /* BLOCOS */
   /** Camada com as estrelas e as frases. `sair` apaga com suavidade. */
   const carga = (classe = '') => {
     const [h, r] = caixa();
@@ -305,7 +331,7 @@
       aviso(acao === 'copiar' ? 'copiando' : 'buscando', 'espera');
       await garantir(a);
       if (acao === 'copiar') {
-        const m = await invocar('copiar', { url: a.url });
+        const m = await invocar('copiar', { url: a.url, previa: a.mini || null });
         aviso('copiado', 'ok', m);
       } else if (acao === 'ver') {
         avisoAtual?.remove();
@@ -421,8 +447,23 @@
   semAnuncios.replaceSync(`
     [data-testid=banner-content]:has([data-testid^=promo-top-banner]),#pnWrapper,[data-testid=special-offer-popup],#app-promo-banner,[data-testid=app-promo-banner-test],[data-testid=app-smart-banner-test],
     [data-testid=desktop-app-promo],[data-testid=extension-promo],[data-testid^=desktop-app-promo-],[data-testid^=extension-promo-]{display:none!important}`);
+  // Modo foco: some com o menu e o painel do agente só no desenho. Eles continuam na página, com o estado que o site deu.
+  // O agente aberto depois, a pedido da pessoa, aparece.
+  let foco = false;
+  const semMenus = new CSSStyleSheet();
+  semMenus.replaceSync(`@media(min-width:640px){
+    [data-testid=workspace-content]>div:has([data-testid=boards-sidebar-hide-button]),[data-testid=agent-panel][data-mp-fora]{display:none!important}
+    [data-testid=workspace-content]>[aria-hidden=true][style*=width]{width:0!important}}`);
+  const tirarAgente = () => q('agent-panel')?.setAttribute('data-mp-fora', '');
+  const definirFoco = (ligado) => {
+    if (ligado && !foco) tirarAgente();
+    foco = ligado;
+    if (!foco) document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== semMenus);
+    vestir();
+  };
   const vestir = () => {
-    const faltam = [arranjo, semAnuncios].filter((x) => !document.adoptedStyleSheets.includes(x));
+    if (foco && fase !== 'pronto') tirarAgente(); // o que o próprio site abriu ao carregar
+    const faltam = [arranjo, semAnuncios, ...(foco ? [semMenus] : [])].filter((x) => !document.adoptedStyleSheets.includes(x));
     if (faltam.length) document.adoptedStyleSheets = [...document.adoptedStyleSheets, ...faltam];
   };
 
@@ -590,7 +631,7 @@
   };
 
   // ---------- Quem está logado ----------
-  let ultimaIdentidade = '';
+  let ultimaIdentidade = '', ultimoNome = '';
   const identificar = () => {
     const b = document.querySelector('[data-testid="boards-sidebar-profile-button"]');
     const nome = b?.textContent.match(/@[\p{L}\p{N}._-]+/u)?.[0];
@@ -598,7 +639,9 @@
     const foto = (b.querySelector('[data-testid="avatar-image"] img, img[data-testid="avatar-image"]') || document.querySelector('img[data-testid="avatar-image"]'))?.src || null;
     if (ultimaIdentidade === nome + foto) return;
     ultimaIdentidade = nome + foto;
-    invocar('identidade', { nome, foto }).catch(() => {});
+    if (ultimoNome && ultimoNome !== nome) saldo = null; // era de outra pessoa
+    ultimoNome = nome;
+    invocar('identidade', { nome, foto }).then(enviarSaldo).catch(() => {});
   };
 
   // ---------- Campo de geração: ler ----------
@@ -707,7 +750,7 @@
     }
   };
   const semEspaco = (s) => s.replace(/\s+/g, ' ').trim();
-  const escrever = async (texto, como) => {
+  const escrever = async (texto, como, liga = '\n') => {
     if (!q('prompt-editor')) q('collapse-prompt-btn')?.click();
     const campo = await ate(() => q('prompt-editor'));
     if (!campo) throw 'campo';
@@ -719,15 +762,33 @@
     if (junta) s.collapseToEnd();
     await pausa(60);
     const dados = new DataTransfer();
-    dados.setData('text/plain', junta ? '\n' + texto : texto);
-    campo.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dados, bubbles: true, cancelable: true }));
-    const quero = semEspaco(junta ? havia + ' ' + texto : texto);
+    dados.setData('text/plain', junta ? liga + texto : texto);
+    if (texto) campo.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dados, bubbles: true, cancelable: true }));
+    else document.execCommand('delete');
+    const quero = semEspaco(junta ? havia + liga + texto : texto);
     if (!(await ate(() => semEspaco(contexto()?.prompt || '') === quero, 1500))) throw 'texto';
   };
 
+  /** Põe ou tira um bloco do texto que está no campo agora. Só o fim muda, quando dá: imagens citadas no texto ficam como estão. */
+  const escreverBloco = async (bloco) => {
+    const havia = contexto()?.prompt ?? '';
+    const novo = trocarBloco(havia, bloco);
+    if (novo.fim && semEspaco(havia)) await escrever(novo.fim, 'juntar', '');
+    else await escrever(novo.texto, 'substituir');
+  };
+  // Cliques seguidos em blocos: um de cada vez, sem perder nenhum.
+  const fila = [];
+  const usarBloco = async (bloco) => {
+    if (fila.push(bloco) > 1) return;
+    for (; fila.length; fila.shift()) {
+      while (aplicando) await pausa(40);
+      await aplicar({ bloco: fila[0] });
+    }
+  };
+
   const nomeOpcao = (k) => t('op_' + k) || k;
-  const aplicar = async ({ perfil, texto, como = 'substituir' }, silencio = false) => {
-    if (aplicando) { proximo = { perfil, texto, como }; interrompido = true; return; }
+  const aplicar = async ({ perfil, texto, bloco, como = 'substituir' }, silencio = false) => {
+    if (aplicando) { proximo = { perfil, texto, bloco, como }; interrompido = true; return; }
     aplicando = true; interrompido = false;
     try { montarFileira(); } catch { /* só o sinal de espera */ }
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, semJanelas];
@@ -744,8 +805,9 @@
         ativo = perfil.id ?? null;
       }
       if (texto) await escrever(texto, como);
+      if (bloco) await escreverBloco(bloco);
       if (faltam.length) aviso('aplicadoEmParte', 'erro', { lista: faltam.join(', ') });
-      else if (!silencio) aviso(perfil?.nome ? 'perfilAplicado' : 'tudoAplicado', 'ok', { nome: perfil?.nome });
+      else if (!silencio && !bloco) aviso(perfil?.nome ? 'perfilAplicado' : 'tudoAplicado', 'ok', { nome: perfil?.nome });
     } catch (e) {
       if (proximo) return;
       const c = 'aplicar_' + (typeof e === 'string' ? e : 'campo');
@@ -760,7 +822,7 @@
   };
 
   // ---------- Última configuração: repor ao abrir e gravar ----------
-  let dados = { perfis: [], ultima: null, inicio: null };
+  let dados = { perfis: [], ultima: null, inicio: null, etiquetas: [], marcas: {} };
   let ativo = null;       // perfil aplicado por último
   let fase = 'parado';    // só grava depois de repor: antes disso o site ainda mostra os valores dele
   let gravada = '', esperaGravar = 0, modoGravado = '';
@@ -899,6 +961,57 @@
       || !!q('prompt-bar-v2')?.querySelector('img[src^="blob:"],img[src*="cloud-storage"]');
   };
 
+  // ---------- Etiquetas ----------
+  const CORES = ['#24C7C2', '#FFB340', '#FF6B6B', '#42C6FF', '#A78BFA', '#FF47FF', '#8BD450', '#B3B3B3'];
+  const etiquetasDe = (a) => dados.marcas?.[semParametros(a.url)] || [];
+  // Na grade, uma faixa fina com as cores embaixo da foto. É só estilo: nenhuma peça entra no meio das do site.
+  const faixas = new CSSStyleSheet();
+  let pintadas = '', haMarcas = false;
+  const pintarFaixas = () => {
+    const ha = Object.keys(dados.marcas || {}).length > 0;
+    if (!ha && !haMarcas) return;
+    haMarcas = ha;
+    const cor = new Map((dados.etiquetas || []).map((e) => [e.id, CORES[e.cor]]));
+    const usadas = new Set();
+    for (const img of document.images) {
+      const a = originais.get(semParametros(img.currentSrc || img.src));
+      const ids = a && !img.closest('[data-testid=file-preview-root]') ? etiquetasDe(a).filter((i) => cor.has(i)).join('-') : '';
+      if (ids) usadas.add(ids);
+      if (ids !== (img.getAttribute('data-mp-etiquetas') || '')) { if (ids) img.setAttribute('data-mp-etiquetas', ids); else img.removeAttribute('data-mp-etiquetas'); }
+    }
+    const regras = [...usadas].sort().map((ids) => {
+      const c = ids.split('-').map((i) => cor.get(Number(i)));
+      return `img[data-mp-etiquetas="${ids}"]{box-sizing:border-box!important;padding-bottom:6px!important;background:linear-gradient(90deg,${c.map((x, i) => `${x} ${i * 100 / c.length}% ${(i + 1) * 100 / c.length}%`)}) bottom/100% 6px no-repeat!important}`;
+    }).join('');
+    if (regras !== pintadas) { pintadas = regras; faixas.replaceSync(regras); }
+    if (!document.adoptedStyleSheets.includes(faixas)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, faixas];
+  };
+  const fichasDeEtiqueta = (a) => {
+    const foto = { url: a.url, previa: a.mini || null, nome: a.nome };
+    const fichas = (dados.etiquetas || []).map((e) => {
+      const b = el('button', '', el('i'), el('span', '', e.nome));
+      const marcar = (sim) => b.setAttribute('aria-checked', String(sim));
+      b.setAttribute('role', 'menuitemcheckbox');
+      b.style.setProperty('--cor', CORES[e.cor]);
+      marcar(etiquetasDe(a).includes(e.id));
+      b.addEventListener('click', (c) => {
+        if (!c.isTrusted) return;
+        const sim = b.getAttribute('aria-checked') !== 'true';
+        marcar(sim);
+        invocar('foto_marcar', { foto, etiqueta: e.id, marcada: sim }).catch((x) => { marcar(!sim); erro(x); });
+      });
+      return b;
+    });
+    const nova = el('button', '', icone('mais'), t('etiqueta'));
+    nova.title = t('etiquetaNova');
+    nova.setAttribute('role', 'menuitem');
+    nova.addEventListener('click', (c) => { fecharMenu(); if (c.isTrusted) invocar('foto_marcar', { foto, etiqueta: null, marcada: true }).catch(erro); });
+    const g = el('div', 'etiquetas', ...fichas, nova);
+    g.setAttribute('role', 'group');
+    g.setAttribute('aria-label', t('etiquetas'));
+    return g;
+  };
+
   // ---------- Botão direito, arrastar e atalhos ----------
   const imagemEm = (e) => document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.tagName === 'IMG' && originalDe(x));
   let menu = null;
@@ -915,7 +1028,7 @@
       b.addEventListener('click', (c) => { fecharMenu(); if (c.isTrusted) acaoDaFoto(nome, a, img); });
       return b;
     };
-    const m = el('div', 'menu', ...['copiar', 'baixar', 'ver', 'comparar'].map(item));
+    const m = el('div', 'menu', ...['copiar', 'baixar', 'ver', 'comparar'].map(item), fichasDeEtiqueta(a));
     m.setAttribute('role', 'menu');
     r.append(m);
     h.style.fontFamily = getComputedStyle(document.body).fontFamily;
@@ -946,12 +1059,22 @@
     const perfil = e.isTrusted && e.altKey && !e.ctrlKey && !e.shiftKey && !e.repeat && dados.perfis[Number(/^Digit([1-9])$/.exec(e.code)?.[1]) - 1];
     if (perfil) { e.preventDefault(); e.stopPropagation(); usarPerfil(perfil); return; }
     if (!e.isTrusted || !e.ctrlKey || e.altKey || e.repeat) return;
+    if (e.shiftKey && e.code === 'KeyF') { e.preventDefault(); e.stopPropagation(); invocar('foco', { ligado: !foco }).catch(() => {}); }
+    // Pedir o menu do site durante o foco é sair dele.
+    if (foco && !e.shiftKey && e.code === 'KeyB' && !e.target.closest?.('input,textarea,[contenteditable]')) sairDoFoco(e);
     if (e.shiftKey && e.code === 'KeyC') { e.preventDefault(); e.stopPropagation(); copiarAtual(); }
     if (!e.shiftKey && e.code === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); abrirLateral('prompts'); }
     if (e.key === 'Enter' && q('prompt-editor')?.contains(e.target)) { gerouEm = Date.now(); anotar(); }
     const n = !e.shiftKey && /^Digit([1-5])$/.exec(e.code)?.[1];
     if (n) { e.preventDefault(); e.stopPropagation(); invocar('atalho_conta', { id: Number(n) }).catch(() => {}); }
   }, true);
+
+  const sairDoFoco = (e) => {
+    invocar('foco', { ligado: false }).catch(() => {});
+    // Menu aberto no site e só escondido pelo app: o pedido já está atendido, e o site não pode fechá-lo agora.
+    if (!q('boards-sidebar-show-button')) { e.preventDefault(); e.stopPropagation(); }
+  };
+  document.addEventListener('click', (e) => { if (foco && e.isTrusted && e.target.closest?.('[data-testid="boards-sidebar-show-button"]')) sairDoFoco(e); }, true);
 
   const copiarAtual = () => {
     const img = imagemDoPainel();
@@ -963,7 +1086,7 @@
   let espera = 0, estavaNoPlayground = noPlayground();
   /** Entrou no Playground sem abrir a página de novo (depois do login, por exemplo). */
   const verEntrada = () => { const aqui = noPlayground(); if (aqui && !estavaNoPlayground && fase === 'parado') mostrarCarregando(); estavaNoPlayground = aqui; };
-  const agendar = () => { if (!espera) espera = setTimeout(() => { espera = 0; if (!document.body) return; for (const f of [verEntrada, montar, verCargaFoto, identificar, acompanhar, montarFileira, verGeracoes]) try { f(); } catch { /* o site mudou nesta parte: as outras continuam */ } }, 150); };
+  const agendar = () => { if (!espera) espera = setTimeout(() => { espera = 0; if (!document.body) return; for (const f of [verEntrada, montar, verCargaFoto, identificar, acompanhar, montarFileira, verGeracoes, pintarFaixas]) try { f(); } catch { /* o site mudou nesta parte: as outras continuam */ } }, 150); };
   const observar = () => { new MutationObserver(() => {
     // Antes de pintar, para nada pular na tela.
     try { if (!grupo?.isConnected && q('generation-download')) montar(); verCargaFoto(); completarMenus(); } catch { /* o site mudou nesta parte */ }
@@ -979,7 +1102,13 @@
     falhou: (codigo) => erro(codigo),
     receber,
     perfis: (novos) => { dados = novos; if (!dados.perfis.some((p) => p.id === ativo)) ativo = null; agendar(); },
-    usar: (pedido) => { aplicar(pedido); },
+    usar: (pedido) => { if (pedido.bloco) usarBloco(pedido.bloco); else aplicar(pedido); },
+    foco: definirFoco,
+    // Foto da lista de etiquetas. Se ela está na página, vale o endereço que o site acabou de dar.
+    foto: ({ url, previa, nome }, acao) => {
+      const base = semParametros(url);
+      agir([...originais.values()].find((a) => semParametros(a.url) === base) || { url, previa: '', mini: previa, bytes: null, nome, ficha: null }, acao);
+    },
     ocupada,
     noAffinity: (trocada) => { aviso(trocada ? 'trocadaNoAffinity' : 'aplicadaNoAffinity'); verAffinity(); },
     formatos: (padrao, usado) => { preferido = padrao; ultimo = usado; agendar(); },

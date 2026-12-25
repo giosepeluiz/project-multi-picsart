@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 0.6.0 (2026-12-25)
+
+### Novo
+- **Blocos de prompt:** estilo, luz e câmera em botões que entram e saem do fim do texto com um clique. Dá para criar, mudar e excluir, e eles vão junto na exportação.
+- **Créditos por conta:** o saldo que o site mostra aparece ao lado do nome da conta, com a data de renovação na dica. Nas outras contas vale o último saldo visto.
+- **Modo foco:** um botão na barra ou `Ctrl+Shift+F` esconde o menu lateral e o agente do site, e sobra mais espaço para as fotos.
+- **Etiquetas nas fotos:** pelo botão direito, marque Aprovada, Refazer ou crie as suas. A foto ganha uma faixa de cor na grade e entra na aba Fotos do painel, com filtro. O PicsArt não vê as etiquetas.
+- **Últimas 10 cópias:** na aba Fotos, um clique copia de novo sem buscar no site. Ficam só na memória e somem ao fechar o app.
+
+### Mudou
+- O painel lateral tem cinco abas, com ícone e nome: Prompts, Blocos, Perfis, Fotos e Histórico.
+- Remover uma conta avisa que o histórico e as etiquetas dela também saem do PC.
+
 ## 0.5.0 (2026-12-25)
 
 ### Novo

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-bloco-salvar"
+description = "Enables the bloco_salvar command without any pre-configured scope."
+commands.allow = ["bloco_salvar"]
+
+[[permission]]
+identifier = "deny-bloco-salvar"
+description = "Denies the bloco_salvar command without any pre-configured scope."
+commands.deny = ["bloco_salvar"]

@@ -25,7 +25,7 @@ try {
       confere(n + 'Copiar logo acima dos botões do site', copy.junto && copy.x && copy.l > 200, JSON.stringify(copy));
       if (a < 860) confere(n + 'textos embaixo da foto', titulo.y >= foto.b - 1 && titulo.b <= a, JSON.stringify([foto, titulo]));
       else confere(n + 'textos ficam na coluna', titulo.x > foto.d - 1);
-      if (versao === 'rail' && a < 860) { const p = await caixa('aside'); confere(n + 'botões não cobrem a faixa', p.b <= titulo.y, JSON.stringify([p.b, titulo.y])); }
+      if (versao === 'rail' && a < 860) { const p = await caixa('[data-testid=file-preview-root] aside'); confere(n + 'botões não cobrem a faixa', p.b <= titulo.y, JSON.stringify([p.b, titulo.y])); }
       await t.clicar(T(versao === 'rail' ? 'generation-download-options' : 'generation-download'));
       await ate(async () => (await t.sombra()).some((x) => x.texto.startsWith('Original')), n + 'original no menu');
       if (versao === 'rail') {
