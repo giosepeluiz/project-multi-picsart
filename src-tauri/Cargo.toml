@@ -1,0 +1,44 @@
+[package]
+name = "multi-picsart"
+# Fonte única da versão: tudo (Sobre, metadados do .exe, nome dos arquivos) lê daqui.
+version = "0.1.0"
+description = "Navegador para o PicsArt AI Playground com várias contas e imagem original"
+authors = ["Giosepe Luiz dos Santos"]
+license = "MIT"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = "2.8"
+
+[features]
+default = ["custom-protocol"]
+custom-protocol = ["tauri/custom-protocol"]
+
+[dependencies]
+tauri = { version = "2.13", features = ["unstable"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+base64 = "0.22"
+getrandom = { version = "0.3", features = ["std"] }
+rfd = "0.18"
+drag = "2.2"
+webbrowser = "1"
+tauri-plugin-single-instance = "2.5"
+
+[target.'cfg(windows)'.dependencies]
+webview2-com = "0.39"
+windows-core = "0.62"
+windows = { version = "0.62", features = [
+  "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_DataExchange", "Win32_System_Memory",
+  "Win32_UI_Input_KeyboardAndMouse",
+] }
+
+[profile.release]
+lto = "thin"
+strip = true
+
+# No dia a dia, otimiza só as dependências: conversão de imagem sem isso fica lenta demais.
+[profile.dev.package."*"]
+opt-level = 2

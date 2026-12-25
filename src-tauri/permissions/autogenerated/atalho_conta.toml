@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-atalho-conta"
+description = "Enables the atalho_conta command without any pre-configured scope."
+commands.allow = ["atalho_conta"]
+
+[[permission]]
+identifier = "deny-atalho-conta"
+description = "Denies the atalho_conta command without any pre-configured scope."
+commands.deny = ["atalho_conta"]

@@ -1,0 +1,8 @@
+CREATE TABLE contas (
+  id INTEGER PRIMARY KEY CHECK (id BETWEEN 1 AND 5),
+  perfil TEXT NOT NULL UNIQUE,
+  apelido TEXT,
+  nome TEXT,
+  foto TEXT
+) STRICT;
+CREATE TABLE preferencias (chave TEXT PRIMARY KEY, valor TEXT NOT NULL) STRICT;

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-baixar"
+description = "Enables the baixar command without any pre-configured scope."
+commands.allow = ["baixar"]
+
+[[permission]]
+identifier = "deny-baixar"
+description = "Denies the baixar command without any pre-configured scope."
+commands.deny = ["baixar"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-tecnicas"
+description = "Enables the tecnicas command without any pre-configured scope."
+commands.allow = ["tecnicas"]
+
+[[permission]]
+identifier = "deny-tecnicas"
+description = "Denies the tecnicas command without any pre-configured scope."
+commands.deny = ["tecnicas"]

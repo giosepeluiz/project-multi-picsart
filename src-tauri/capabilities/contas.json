@@ -1,0 +1,11 @@
+{
+  "identifier": "contas",
+  "description": "Site do PicsArt: só pode pedir ações sobre uma imagem e trocar de conta.",
+  "local": false,
+  "remote": { "urls": ["https://picsart.com/*", "https://*.picsart.com/*"] },
+  "webviews": ["conta-*"],
+  "permissions": [
+    "allow-identidade", "allow-atalho-conta", "allow-entrega-inicio", "allow-entrega-parte", "allow-entrega-fim",
+    "allow-entrega-cancelar", "allow-copiar", "allow-baixar", "allow-arrastar"
+  ]
+}

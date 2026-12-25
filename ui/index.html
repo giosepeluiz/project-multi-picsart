@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Multi PicsArt</title>
+<link rel="stylesheet" href="estilo.css">
+<script src="app.js" type="module"></script>
+</head>
+<body>
+<header id="barra" data-tauri-drag-region>
+  <img src="icones/app.svg" width="28" height="28" alt="" data-tauri-drag-region>
+  <div id="contas" role="tablist" data-i18n-aria="contas"></div>
+  <button class="icone" id="adicionar" data-i18n-title="adicionar"><i data-icone="adicionar-conta"></i></button>
+  <span class="divisor"></span>
+  <button class="icone" data-navegar="voltar" data-i18n-title="voltar"><i data-icone="voltar"></i></button>
+  <button class="icone" data-navegar="avancar" data-i18n-title="avancar"><i data-icone="avancar"></i></button>
+  <button class="icone" data-navegar="recarregar" data-i18n-title="recarregar"><i data-icone="recarregar"></i></button>
+  <span class="folga" data-tauri-drag-region></span>
+  <button class="pilula" id="copiar"><i data-icone="copiar-original"></i><span data-i18n="copiar"></span></button>
+  <button class="icone" id="abrir-config" data-i18n-title="configuracoes"><i data-icone="configuracoes"></i></button>
+  <button class="icone" data-janela="minimizar" data-i18n-title="minimizar"><i data-icone="minimizar"></i></button>
+  <button class="icone" data-janela="maximizar" data-i18n-title="maximizar"><i data-icone="maximizar"></i></button>
+  <button class="icone fechar" data-janela="fechar" data-i18n-title="fechar"><i data-icone="fechar"></i></button>
+</header>
+<main id="fundo" hidden>
+  <section id="painel" role="dialog" aria-modal="true" aria-labelledby="titulo">
+    <div class="cabeca"><h1 id="titulo" data-i18n="configuracoes"></h1><button class="icone" id="fechar-x" data-i18n-title="fechar"><i data-icone="fechar"></i></button></div>
+    <div class="meio">
+      <nav id="categorias" role="tablist" aria-orientation="vertical"></nav>
+      <div id="corpo" tabindex="0"></div>
+    </div>
+    <div class="pe"><span id="recado" role="status"></span><button class="pilula destaque" id="fechar-config" data-i18n="fechar"></button></div>
+  </section>
+</main>
+</body>
+</html>

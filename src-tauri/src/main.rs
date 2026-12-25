@@ -1,0 +1,128 @@
+//! Multi PicsArt: navegador para o AI Playground, com várias contas e a imagem original.
+#![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod area;
+mod banco;
+mod comandos;
+mod entregas;
+mod imagem;
+mod navegador;
+mod pastas;
+
+use std::{path::PathBuf, sync::Mutex};
+use tauri::{Manager, WindowEvent};
+
+/// Qual conta aparece e se há um painel aberto por cima do site.
+#[derive(Clone, Default)]
+pub struct Tela {
+    pub ativa: i64,
+    pub modal: bool,
+}
+
+pub struct App {
+    pub dados: PathBuf,
+    pub portatil: bool,
+    pub banco: Mutex<rusqlite::Connection>,
+    pub tela: Mutex<Tela>,
+    pub entregas: Mutex<entregas::Entregas>,
+}
+
+impl App {
+    pub fn temp(&self) -> PathBuf {
+        self.dados.join("temp")
+    }
+    pub fn preferencia(&self, chave: &str) -> String {
+        let v = banco::preferencia(&self.banco.lock().unwrap(), chave).ok().flatten();
+        v.unwrap_or_else(|| if chave == "fonte" { "medio".into() } else { "sistema".into() })
+    }
+}
+
+/// Cada conta ganha um perfil sorteado: remover e criar de novo nunca reaproveita uma sessão antiga.
+pub fn novo_perfil() -> Result<String, getrandom::Error> {
+    let mut b = [0u8; 16];
+    getrandom::fill(&mut b)?;
+    Ok(format!("{:032x}", u128::from_be_bytes(b)))
+}
+
+pub fn perfil_bytes(p: &str) -> Option<[u8; 16]> {
+    (p.len() == 32).then(|| u128::from_str_radix(p, 16).ok()).flatten().map(u128::to_be_bytes)
+}
+
+fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    let (dados, portatil) = pastas::dados()?;
+    let banco = banco::abrir(&dados.join("multi-picsart.db"))?;
+    if banco::contas(&banco)?.is_empty() {
+        banco::adicionar(&banco, &novo_perfil()?)?;
+    }
+    let contas = banco::contas(&banco)?;
+    let ultima = banco::preferencia(&banco, "ativa")?.and_then(|v| v.parse().ok());
+    let conta = contas.iter().find(|c| Some(c.id) == ultima).unwrap_or(&contas[0]).clone();
+    let estado = App {
+        dados,
+        portatil,
+        banco: Mutex::new(banco),
+        tela: Mutex::new(Tela { ativa: conta.id, modal: false }),
+        entregas: Default::default(),
+    };
+    pastas::limpar_temporarios(&estado.temp());
+    app.manage(estado);
+    let h = app.handle();
+    navegador::criar_janela(h)?;
+    navegador::abrir_conta(h, &conta)?;
+    navegador::arrumar(h);
+    Ok(())
+}
+
+fn main() {
+    use comandos::*;
+    let r = tauri::Builder::default()
+        .plugin(tauri_plugin_single_instance::init(|app, _, _| {
+            if let Some(j) = navegador::janela(app) {
+                let _ = j.unminimize();
+                let _ = j.set_focus();
+            }
+        }))
+        .invoke_handler(tauri::generate_handler![
+            estado, trocar, adicionar, renomear, remover, navegar, copiar_atual, modal, definir, abrir_link, janela,
+            tecnicas, identidade, atalho_conta, entrega_inicio, entrega_parte, entrega_fim, entrega_cancelar, copiar,
+            baixar, arrastar
+        ])
+        .setup(iniciar_ou_avisar)
+        .on_window_event(|j, e| match e {
+            WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => navegador::arrumar(j.app_handle()),
+            WindowEvent::Destroyed => pastas::limpar_temporarios(&j.state::<App>().temp()),
+            _ => {}
+        })
+        .run(tauri::generate_context!());
+    if r.is_err() {
+        falha_ao_abrir();
+    }
+}
+
+fn iniciar_ou_avisar(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
+    if let Err(e) = iniciar(app) {
+        eprintln!("falha ao iniciar: {e}");
+        falha_ao_abrir();
+        std::process::exit(1);
+    }
+    Ok(())
+}
+
+/// Sem janela ainda não há tela para avisar: usa a mensagem do sistema.
+fn falha_ao_abrir() {
+    rfd::MessageDialog::new()
+        .set_level(rfd::MessageLevel::Error)
+        .set_title("Multi PicsArt")
+        .set_description("Não foi possível abrir o app. Confira se há espaço em disco, se a pasta permite gravação e se o WebView2 está instalado.")
+        .show();
+}
+
+#[cfg(test)]
+mod testes {
+    #[test]
+    fn perfil_sorteado_ida_e_volta() {
+        let (a, b) = (super::novo_perfil().unwrap(), super::novo_perfil().unwrap());
+        assert_ne!(a, b);
+        assert!(super::perfil_bytes(&a).is_some());
+        assert!(super::perfil_bytes("../../x").is_none());
+    }
+}

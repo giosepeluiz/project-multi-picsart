@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-entrega-inicio"
+description = "Enables the entrega_inicio command without any pre-configured scope."
+commands.allow = ["entrega_inicio"]
+
+[[permission]]
+identifier = "deny-entrega-inicio"
+description = "Denies the entrega_inicio command without any pre-configured scope."
+commands.deny = ["entrega_inicio"]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-definir"
+description = "Enables the definir command without any pre-configured scope."
+commands.allow = ["definir"]
+
+[[permission]]
+identifier = "deny-definir"
+description = "Denies the definir command without any pre-configured scope."
+commands.deny = ["definir"]

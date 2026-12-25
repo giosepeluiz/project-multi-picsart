@@ -1,0 +1,39 @@
+# Compilação e builds
+target/
+src-tauri/gen/
+releases/*
+!releases/README.md
+!releases/.gitkeep
+*.exe
+*.zip
+
+# Dados do usuário e segredos
+dados/
+*.db
+*.db-*
+*.pem
+.env
+.env.*
+!.env.example
+
+# Padrões e recursos de agentes de IA (não commitar)
+AGENTS.md
+PADROES.md
+CLAUDE.md
+GEMINI.md
+.claude/
+.codex/
+.cursor/
+.gemini/
+referencias/
+padroes/
+prompts/
+docs/andamento.md
+docs/decisoes.md
+docs/identidade.md
+docs/seguranca.md
+docs/plano/
+
+# Material original do projeto (fica só na máquina)
+Multi-PicsArt.zip
+desktop.ini

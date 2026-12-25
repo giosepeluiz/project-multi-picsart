@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-arrastar"
+description = "Enables the arrastar command without any pre-configured scope."
+commands.allow = ["arrastar"]
+
+[[permission]]
+identifier = "deny-arrastar"
+description = "Denies the arrastar command without any pre-configured scope."
+commands.deny = ["arrastar"]
