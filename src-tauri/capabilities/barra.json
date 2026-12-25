@@ -6,6 +6,7 @@
     "core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize",
     "allow-estado", "allow-trocar", "allow-adicionar", "allow-renomear", "allow-remover", "allow-navegar",
     "allow-modal", "allow-definir", "allow-abrir-link", "allow-janela", "allow-tecnicas",
-    "allow-exportar", "allow-importar", "allow-liberar"
+    "allow-exportar", "allow-importar", "allow-liberar",
+    "allow-affinity-forma", "allow-affinity-previa", "allow-affinity-aplicar"
   ]
 }

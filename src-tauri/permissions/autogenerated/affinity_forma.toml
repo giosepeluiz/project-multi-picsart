@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-affinity-forma"
+description = "Enables the affinity_forma command without any pre-configured scope."
+commands.allow = ["affinity_forma"]
+
+[[permission]]
+identifier = "deny-affinity-forma"
+description = "Denies the affinity_forma command without any pre-configured scope."
+commands.deny = ["affinity_forma"]

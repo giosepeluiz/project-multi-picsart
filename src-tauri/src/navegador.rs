@@ -43,7 +43,9 @@ pub fn arrumar(app: &AppHandle) {
         return; // minimizada
     }
     let t = t.to_logical::<f64>(escala);
-    let crate::Tela { ativa, modal, lateral } = app.state::<App>().tela.lock().unwrap().clone();
+    let crate::Tela { ativa, modal, lateral, abrindo } = app.state::<App>().tela.lock().unwrap().clone();
+    // Com um painel aberto, ou a conta ainda abrindo, a barra ocupa a janela inteira.
+    let modal = modal || abrindo.contains(&rotulo(ativa));
     let altura = (t.height - ALTURA_BARRA).max(1.0);
     let largura = if lateral { t.width - LARGURA_PAINEL } else { t.width };
     for w in j.webviews() {
@@ -118,6 +120,31 @@ pub fn script_textos(idioma: &str) -> String {
     )
 }
 
+/// Código que roda dentro do site: o desenho do carregamento e os textos já vão junto, para nada aparecer sem frase.
+fn script_pagina(idioma: &str) -> String {
+    let estrelas = include_str!("../../ui/estrelas.js").replace("export function", "function");
+    let pagina = include_str!("../pagina.js").replace("/* ESTRELAS */", &estrelas);
+    format!("{pagina}\nif (window.top === window) {{ {} }}", script_textos(idioma))
+}
+
+/// A página começou a chegar (ou demorou demais): sai o carregamento da barra e entra a tela da conta.
+fn revelar(app: &AppHandle, nome: &str) {
+    let ativa = {
+        let s = app.state::<App>();
+        let mut t = s.tela.lock().unwrap();
+        let antes = t.abrindo.len();
+        t.abrindo.retain(|n| n != nome);
+        if t.abrindo.len() == antes {
+            return;
+        }
+        rotulo(t.ativa) == nome && !t.modal
+    };
+    arrumar(app);
+    if let Some(w) = app.get_webview(nome).filter(|_| ativa) {
+        let _ = w.set_focus();
+    }
+}
+
 /// Abre a tela da conta, se ainda não existir. Conta nunca clicada não gasta memória.
 pub fn abrir_conta(app: &AppHandle, conta: &Conta) -> tauri::Result<()> {
     let nome = rotulo(conta.id);
@@ -126,13 +153,19 @@ pub fn abrir_conta(app: &AppHandle, conta: &Conta) -> tauri::Result<()> {
         return Ok(());
     }
     let perfil: [u8; 16] = crate::perfil_bytes(&conta.perfil).ok_or(tauri::Error::WebviewNotFound)?;
+    app.state::<App>().tela.lock().unwrap().abrindo.push(nome.clone());
+    let (app2, nome3) = (app.clone(), nome.clone());
+    std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_secs(20));
+        revelar(&app2, &nome3);
+    });
     let (a1, a2) = (app.clone(), app.clone());
     let nome2 = nome.clone();
     let b = WebviewBuilder::new(&nome, WebviewUrl::External(INICIO.parse().expect("endereço fixo")))
         .data_directory(app.state::<App>().dados.join("navegador"))
         .profile_identifier(perfil)
         .disable_drag_drop_handler()
-        .initialization_script(include_str!("../pagina.js"))
+        .initialization_script(script_pagina(&app.state::<App>().preferencia("idioma")))
         .on_navigation(move |u| {
             if url_picsart(u) || u.as_str() == "about:blank" {
                 return true;
@@ -155,6 +188,9 @@ pub fn abrir_conta(app: &AppHandle, conta: &Conta) -> tauri::Result<()> {
             let s = app.state::<App>();
             if p.event() == PageLoadEvent::Started {
                 s.entregas.lock().unwrap().abandonar(w.label());
+                // Fora desta chamada: mexer nas telas de dentro dela pode travar no Windows.
+                let (app, nome) = (app.clone(), w.label().to_string());
+                std::thread::spawn(move || revelar(&app, &nome));
             } else {
                 let _ = w.eval(script_textos(&s.preferencia("idioma")));
                 let _ = w.eval(script_formatos(&s));
@@ -175,5 +211,15 @@ fn abrir_fora(app: &AppHandle, conta: &str, u: &Url) {
         }
     } else if u.scheme() == "https" {
         let _ = webbrowser::open(u.as_str());
+    }
+}
+
+#[cfg(test)]
+mod testes {
+    #[test]
+    fn a_pagina_leva_as_estrelas_e_os_textos() {
+        let s = super::script_pagina("pt-BR");
+        assert!(s.contains("function estrelas(mini = false)") && !s.contains("ESTRELAS */") && !s.contains("export function"));
+        assert!(s.contains("window.__multiPicsart?.textos("));
     }
 }

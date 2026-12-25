@@ -1,5 +1,20 @@
 # Histórico de versões
 
+## 0.4.0 (2026-12-25)
+
+### Novo
+- **Aplicar no Affinity:** com uma forma selecionada no Affinity, a foto entra dentro dela em tamanho original, recortada e no ângulo da forma. Um `Ctrl+Z` no Affinity desfaz tudo. Se a forma já tem uma imagem posta pelo app, o botão vira **Alterar na forma** e troca a imagem.
+- **Editor antes de aplicar:** preencher, caber ou esticar; mover, redimensionar pelos cantos, girar, espelhar, recortar com proporção livre ou fixa, zoom, desfazer e refazer. A prévia mostra o que será cortado e a resolução final.
+- **Salvar prompt e modelo pela foto:** um botão ao lado do Copy prompt guarda o texto, o modelo de IA e as opções daquela imagem.
+- **Campos para completar:** no prompt salvo, selecione um trecho e clique em Transformar em campo. Ao usar, o app pede só o que muda, já com o texto inicial.
+
+### Mudou
+- O carregamento com as estrelas aparece sempre que algo está chegando: conta abrindo, página recarregando, botões da foto e imagem original.
+- O menu Use photo tem um fundo só.
+
+### Observação
+- O Affinity só lê imagens da Área de Trabalho. Um arquivo temporário aparece ali por instantes e é apagado em seguida.
+
 ## 0.3.0 (2026-12-25)
 
 ### Novo

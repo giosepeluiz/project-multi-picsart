@@ -36,6 +36,8 @@ try {
         await t.clicar(T('generation-use-menu'));
         await ate(async () => (await t.sombra()).some((x) => x.tag === 'BUTTON' && x.texto === 'Animate'), n + 'Animate no menu');
         confere(n + 'Animate só no menu', (await caixa(T('generation-action-video'))).l === 0);
+        confere(n + 'itens do Use photo sem fundo próprio', await t.js(`[...document.querySelectorAll('${T('generation-use-menu-popover')} button')].every((b)=>getComputedStyle(b).backgroundColor==='rgba(0, 0, 0, 0)')`));
+        confere(n + 'Tools com ícone e nome', await t.js(`(()=>{const b=document.querySelector('${T('edit-media-button')}');return !!b.querySelector('svg')&&b.innerText.trim()==='Tools'&&b.offsetWidth>90})()`));
         confere(n + 'menu Use photo inteiro', await inteiro('generation-use-menu-popover'), JSON.stringify(await caixa(T('generation-use-menu-popover'))));
         await salvar(t, `m-usar-${l}x${a}`);
         const antes = await t.js('animou');

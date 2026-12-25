@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-affinity-aplicar"
+description = "Enables the affinity_aplicar command without any pre-configured scope."
+commands.allow = ["affinity_aplicar"]
+
+[[permission]]
+identifier = "deny-affinity-aplicar"
+description = "Denies the affinity_aplicar command without any pre-configured scope."
+commands.deny = ["affinity_aplicar"]

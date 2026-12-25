@@ -1,5 +1,6 @@
 //! Multi PicsArt: navegador para o AI Playground, com várias contas e a imagem original.
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
+mod affinity;
 mod area;
 mod banco;
 mod biblioteca;
@@ -9,6 +10,7 @@ mod formatos;
 mod geracao;
 mod imagem;
 mod jxl;
+mod mcp;
 mod memoria;
 mod navegador;
 mod pastas;
@@ -22,6 +24,8 @@ pub struct Tela {
     pub ativa: i64,
     pub modal: bool,
     pub lateral: bool,
+    /// Contas criadas cuja página ainda não começou a chegar: a barra mostra o carregamento no lugar.
+    pub abrindo: Vec<String>,
 }
 
 pub struct App {
@@ -34,6 +38,9 @@ pub struct App {
     pub saidas: Mutex<HashMap<i64, Instant>>,
     /// Uma troca ou um fechamento de conta por vez.
     pub troca: Mutex<()>,
+    pub affinity: affinity::Affinity,
+    /// Prompt e configuração de uma foto, a caminho do painel lateral.
+    pub foto: Mutex<Option<serde_json::Value>>,
 }
 
 impl App {
@@ -47,6 +54,7 @@ impl App {
             "formato" => "original",
             "ultimoFormato" => "",
             "memoria" => "30",
+            "ajuste" => "preencher",
             _ => "sistema",
         };
         v.unwrap_or_else(|| padrao.into())
@@ -81,8 +89,13 @@ fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         entregas: Default::default(),
         saidas: Default::default(),
         troca: Default::default(),
+        affinity: Default::default(),
+        foto: Default::default(),
     };
     pastas::limpar_temporarios(&estado.temp());
+    if let Ok(mesa) = app.path().desktop_dir() {
+        affinity::limpar_sobras(&mesa);
+    }
     app.manage(estado);
     let h = app.handle();
     navegador::criar_janela(h)?;
@@ -93,6 +106,7 @@ fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
 }
 
 fn main() {
+    use affinity::*;
     use comandos::*;
     use geracao::*;
     let r = tauri::Builder::default()
@@ -107,7 +121,8 @@ fn main() {
             tecnicas, identidade, atalho_conta, entrega_inicio, entrega_parte, entrega_fim, entrega_cancelar, copiar,
             baixar, arrastar, geracao_ler, geracao_ultima, geracao_modo, geracao_feita, perfil_atualizar, lateral, painel,
             perfil_salvar, prompt_salvar, item_excluir, item_ordenar, item_copiar, inicio_definir, repor_fabrica, perfil_usar,
-            prompt_usar, historico, historico_usar, historico_limpar, exportar, importar, painel_conta, liberar
+            prompt_usar, historico, historico_usar, historico_limpar, exportar, importar, painel_conta, liberar,
+            foto_salvar, foto_pendente, affinity_ver, affinity_abrir, affinity_forma, affinity_previa, affinity_aplicar
         ])
         .setup(iniciar_ou_avisar)
         .on_window_event(|j, e| match e {

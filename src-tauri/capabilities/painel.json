@@ -3,7 +3,7 @@
   "description": "Painel lateral de prompts, perfis e histórico: conteúdo local do app.",
   "webviews": ["painel"],
   "permissions": [
-    "allow-painel", "allow-lateral", "allow-perfil-salvar", "allow-prompt-salvar", "allow-item-excluir", "allow-item-ordenar",
+    "allow-painel", "allow-lateral", "allow-foto-pendente", "allow-perfil-salvar", "allow-prompt-salvar", "allow-item-excluir", "allow-item-ordenar",
     "allow-item-copiar", "allow-inicio-definir", "allow-repor-fabrica", "allow-perfil-usar", "allow-prompt-usar",
     "allow-historico", "allow-historico-usar", "allow-historico-limpar", "allow-painel-conta"
   ]

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-affinity-ver"
+description = "Enables the affinity_ver command without any pre-configured scope."
+commands.allow = ["affinity_ver"]
+
+[[permission]]
+identifier = "deny-affinity-ver"
+description = "Denies the affinity_ver command without any pre-configured scope."
+commands.deny = ["affinity_ver"]

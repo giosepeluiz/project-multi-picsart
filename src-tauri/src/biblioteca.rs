@@ -208,6 +208,9 @@ pub fn salvar_prompt(c: &Connection, conta: i64, p: &Prompt) -> Sql<Option<i64>>
             "UPDATE prompts SET titulo=?3, texto=?4, perfil_id=?5, categoria=?6, favorito=?7 WHERE id=?1 AND conta_id=?2",
             params![id, conta, p.titulo, p.texto, p.perfil_id, p.categoria, p.favorito],
         )?;
+        if n > 0 {
+            gravar_valores(c, id, &p.valores)?;
+        }
         return Ok((n > 0).then_some(id));
     }
     c.execute(
@@ -215,7 +218,25 @@ pub fn salvar_prompt(c: &Connection, conta: i64, p: &Prompt) -> Sql<Option<i64>>
          VALUES (?1,?2,?3,?4,?5,?6,(SELECT coalesce(max(ordem),0)+1 FROM prompts WHERE conta_id=?1))",
         params![conta, p.titulo, p.texto, p.perfil_id, p.categoria, p.favorito],
     )?;
-    Ok(Some(c.last_insert_rowid()))
+    let id = c.last_insert_rowid();
+    gravar_valores(c, id, &p.valores)?;
+    Ok(Some(id))
+}
+
+/// Troca os valores de um prompt pelos dados, na mesma ordem. O primeiro de cada campo é o que aparece ao usar.
+fn gravar_valores(c: &Connection, prompt: i64, valores: &Map<String, Value>) -> Sql<()> {
+    c.execute("DELETE FROM valores WHERE prompt_id=?1", [prompt])?;
+    for (campo, v) in valores {
+        let v = v.as_array().map(Vec::as_slice).unwrap_or_default();
+        for (i, valor) in v.iter().filter_map(Value::as_str).take(VALORES as usize).enumerate() {
+            guardar_valor(c, prompt, campo, valor, VALORES - i as i64)?;
+        }
+    }
+    Ok(())
+}
+/// Só ficam campos e valores com a forma esperada.
+pub fn limpar_valores(valores: &mut Map<String, Value>) {
+    valores.retain(|k, v| linha_segura(k, 60) && v.as_array().is_some_and(|a| a.iter().all(|s| s.as_str().is_some_and(|s| linha_segura(s, 500)))));
 }
 
 /// Guarda os valores usados e a hora. O gatilho do banco mantém só os 10 últimos de cada campo.
@@ -343,13 +364,7 @@ pub fn juntar(c: &mut Connection, conta: i64, p: &Pacote) -> Sql<()> {
         if tem_prompts.iter().any(|y| y.titulo == x.titulo && y.texto == x.texto) {
             continue;
         }
-        let Some(id) = salvar_prompt(&t, conta, &Prompt { id: None, perfil_id, ..x.clone() })? else { continue };
-        for (campo, v) in &x.valores {
-            let v = v.as_array().map(Vec::as_slice).unwrap_or_default();
-            for (i, valor) in v.iter().filter_map(Value::as_str).take(VALORES as usize).enumerate() {
-                guardar_valor(&t, id, campo, valor, VALORES - i as i64)?;
-            }
-        }
+        salvar_prompt(&t, conta, &Prompt { id: None, perfil_id, ..x.clone() })?;
     }
     t.commit()
 }
@@ -369,7 +384,7 @@ pub fn conferir(mut p: Pacote) -> Option<Pacote> {
         x.titulo = limpar_nome(&x.titulo, 80)?;
         x.texto = limpar_texto(&x.texto);
         x.categoria = x.categoria.as_deref().and_then(|s| limpar_nome(s, 40));
-        x.valores.retain(|k, v| linha_segura(k, 60) && v.as_array().is_some_and(|a| a.iter().all(|s| s.as_str().is_some_and(|s| linha_segura(s, 500)))));
+        limpar_valores(&mut x.valores);
     }
     Some(p)
 }
@@ -444,6 +459,21 @@ mod testes {
         let t = pr.iter().find(|p| p.titulo == "T").unwrap();
         assert_eq!(t.perfil_id, pf.iter().find(|p| p.nome == "Meu").unwrap().id);
         assert_eq!(t.valores["b"][0], "valor");
+    }
+
+    #[test]
+    fn texto_inicial_do_campo_e_gravado_trocado_e_apagado() {
+        let c = novo();
+        let com = |v: Value| Prompt { titulo: "T".into(), texto: "a [b]".into(), valores: v.as_object().unwrap().clone(), ..Default::default() };
+        let mut p = com(serde_json::json!({ "b": ["um", "dois"] }));
+        p.id = salvar_prompt(&c, 1, &p).unwrap();
+        let ver = || prompts(&c, 1).unwrap().into_iter().find(|x| x.id == p.id).unwrap().valores;
+        assert_eq!(Value::Object(ver()), serde_json::json!({ "b": ["um", "dois"] }));
+        salvar_prompt(&c, 1, &Prompt { id: p.id, ..com(serde_json::json!({ "c": ["três"] })) }).unwrap();
+        assert_eq!(Value::Object(ver()), serde_json::json!({ "c": ["três"] }));
+        // De outra conta, nada muda.
+        assert_eq!(salvar_prompt(&c, 2, &Prompt { id: p.id, ..com(serde_json::json!({})) }).unwrap(), None);
+        assert_eq!(ver().len(), 1);
     }
 
     #[test]

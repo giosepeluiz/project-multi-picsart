@@ -11,6 +11,7 @@ fn main() {
         "painel", "perfil_salvar", "prompt_salvar", "item_excluir", "item_ordenar", "item_copiar", "inicio_definir",
         "repor_fabrica", "perfil_usar", "prompt_usar", "historico", "historico_usar", "historico_limpar",
         "exportar", "importar", "painel_conta", "liberar",
+        "foto_salvar", "foto_pendente", "affinity_ver", "affinity_abrir", "affinity_forma", "affinity_previa", "affinity_aplicar",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(comandos)).expect("falha no tauri-build");
 }

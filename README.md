@@ -6,7 +6,7 @@
 
 ### Suas contas do PicsArt AI Playground lado a lado, e a imagem original direto no seu programa.
 
-![Versão](https://img.shields.io/badge/versão-0.3.0_beta-FF47FF?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-0.4.0_beta-FF47FF?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-11-0078d4?style=for-the-badge)
 [![Licença MIT](https://img.shields.io/badge/licença-MIT-24C7C2?style=for-the-badge)](LICENSE)
 
@@ -29,8 +29,9 @@ Copiar a imagem da tela do PicsArt traz só a prévia. Para ter a imagem complet
 | 💾 **Baixar em seis formatos** | O arquivo original sem recomprimir, ou PNG, JPEG, WebP, PDF e JPEG XL feitos a partir dele |
 | 🧹 **Contas paradas** | A página de uma conta sem uso é fechada e devolve memória, sem sair do login |
 | 🖱️ **Arrastar** | Da página direto para outro programa |
+| 🅰️ **Aplicar no Affinity** | A foto entra na forma selecionada, com um editor para mover, girar, recortar e espelhar antes |
 | 🎛️ **Perfis de geração** | Um clique aplica modelo, resolução, proporção, pensamento e o resto |
-| 📝 **Prompts salvos** | Com campos `[assim]` para preencher, categoria e perfil ligado |
+| 📝 **Prompts salvos** | Com campos para completar, categoria e perfil ligado. Dá para salvar direto da foto, com o modelo usado |
 | 🔁 **Última configuração** | Cada conta volta como você deixou, com o texto do campo |
 | 🕘 **Histórico** | O que você gerou, com busca, só no seu PC |
 | 🎨 **Do seu jeito** | Tema claro ou escuro, quatro tamanhos de texto e quatro idiomas |
@@ -41,7 +42,7 @@ O app **nunca aperta Generate** nem baixa nada sozinho.
 
 | Sistema | Arquivo | Como abrir |
 |---|---|---|
-| Windows 11 | `Multi-PicsArt-0.3.0-Windows-Portable.zip` | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
+| Windows 11 | `Multi-PicsArt-0.4.0-Windows-Portable.zip` | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
 
 > [!WARNING]
 > O programa não tem assinatura digital, então o Windows pode avisar na primeira vez. Clique em **Mais informações** e **Executar assim mesmo**.
@@ -51,6 +52,17 @@ O app **nunca aperta Generate** nem baixa nada sozinho.
 1. Entre com **e-mail e senha**. A entrada com Google não funciona dentro de um app.
 2. Clique no **+** para acrescentar outra conta.
 3. Abra uma imagem gerada. Os botões do app ficam acima do Download do site e também no botão direito.
+
+### Aplicar no Affinity
+
+1. No Affinity, ligue Configurações > Model Context Protocol e deixe o programa aberto. Testado na versão 3.3.4.
+2. Selecione uma forma fechada no documento.
+3. No Multi PicsArt, abra a foto e clique em **Aplicar no Affinity**.
+4. Ajuste a imagem e clique em **Aplicar**.
+
+No editor: `Ctrl+Z` e `Ctrl+Y` desfazem e refazem, `C` recorta, `R` gira 90°, `H` e `V` espelham, a roda do mouse aproxima, espaço arrasta a vista e `Ctrl+0` enquadra.
+
+### Atalhos
 
 | Atalho | Ação |
 |---|---|
@@ -65,6 +77,8 @@ Sem coleta de dados. As sessões ficam no seu PC e o app não vê a sua senha. D
 
 ## 🕰️ Histórico de versões
 
+- **0.4.0**: Aplicar no Affinity, com editor, e campos nos prompts.
+- **0.3.0**: seis formatos no Download e contas paradas.
 - **0.2.0**: perfis, prompts, última configuração e histórico.
 - **0.1.0**: a primeira. Contas, copiar, baixar e arrastar. Veja o [CHANGELOG](CHANGELOG.md).
 
@@ -76,4 +90,4 @@ Rust, Tauri 2 e WebView2, com a tela em HTML, CSS e JavaScript puros. Como compi
 
 Desenvolvido por Giosepe Luiz dos Santos, com colaboração do Claude Opus 5.6 (Claude Code). [Instagram](https://www.instagram.com/giosepeluiz) · [GitHub](https://github.com/giosepeluiz) · [Facebook](https://www.facebook.com/giosepeluiz) · contato@arqueirover.de
 
-"PicsArt" é marca de sua dona. **Projeto independente, sem vínculo com o PicsArt.** Código aberto, [licença MIT](LICENSE).
+"PicsArt", "Affinity" e "Canva" são marcas de seus donos. **Projeto independente, sem vínculo com o PicsArt, o Affinity ou o Canva.** Código aberto, [licença MIT](LICENSE).

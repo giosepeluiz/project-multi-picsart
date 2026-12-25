@@ -19,12 +19,20 @@
   const semParametros = (u) => { try { const x = new URL(u, location.href); return x.origin + x.pathname; } catch { return ''; } };
   const originais = new Map(); // endereço da prévia, sem parâmetros -> original
 
+  /** Como a imagem foi gerada: o site guarda junto dela o modelo, o prompt e as opções. */
+  const lerFicha = (atributos) => {
+    const v = Array.isArray(atributos) ? Object.fromEntries(atributos.map((x) => [x?.property, x?.value])) : atributos || {};
+    try {
+      const p = JSON.parse(v.aiSDKPayload);
+      return typeof v.model === 'string' && p && typeof p === 'object' ? { modelo: v.model, texto: typeof p.prompt === 'string' ? p.prompt : '', opcoes: p } : null;
+    } catch { return null; }
+  };
   const lerArquivo = (o) => {
     const url = o.sourceUrl || o.originalUrl;
     if (typeof url !== 'string' || !doPicsart(url)) return null;
     const previa = typeof o.preview?.url === 'string' ? semParametros(o.preview.url) : '';
     const bytes = Number.isSafeInteger(o.sizeInBytes) && o.sizeInBytes > 0 ? o.sizeInBytes : null;
-    return { url, previa, bytes, nome: typeof o.name === 'string' ? o.name : '' };
+    return { url, previa, bytes, nome: typeof o.name === 'string' ? o.name : '', ficha: lerFicha(o.attributes) };
   };
   const guardar = (dado, nivel = 0) => {
     if (!dado || typeof dado !== 'object' || nivel > 8) return;
@@ -98,7 +106,7 @@
   };
   const garantir = (a) => {
     if (!buscas.has(a.url)) {
-      buscas.set(a.url, buscar(a).then(() => { prontos.add(a.url); atualizarArrasto(); }).finally(() => buscas.delete(a.url)));
+      buscas.set(a.url, buscar(a).then(() => { prontos.add(a.url); }).finally(() => { buscas.delete(a.url); atualizarArrasto(); }));
     }
     return buscas.get(a.url);
   };
@@ -108,6 +116,7 @@
     copiar: ['M9.5 7h5A2.5 2.5 0 0 1 17 9.500v5a2.500 2.500 0 0 1-2.500 2.500h-5A2.500 2.500 0 0 1 7 14.500v-5A2.500 2.500 0 0 1 9.500 7Z', 'M13 4.500A1.500 1.500 0 0 0 11.500 3h-6A2.500 2.500 0 0 0 3 5.500v6A1.500 1.500 0 0 0 4.500 13', 'm9.700 12.200 1.700 1.700 3-3.300'],
     baixar: ['M10 3v9', 'm6.500 8.700 3.500 3.500 3.500-3.500', 'M3.500 13.500v1A2.500 2.500 0 0 0 6 17h8a2.500 2.500 0 0 0 2.500-2.500v-1'],
     ok: ['M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'm7.200 10.200 2 2 3.700-4'],
+    affinity: ['M4.4 3C6.5 2.3 8.6 1.95 10.96 1.95C14.72 1.95 17 3.18 17 5.19C17 7.29 14.9 8.16 12.8 9.13C9.47 10.7 7.64 11.84 7.64 13.5C7.64 14.38 8.16 14.81 9.04 14.81C10.88 14.81 12.1 13.59 12.97 12.71C14.11 11.49 14.81 10.26 15.6 8.43L16.74 8.43L16.74 17.88L12.28 17.88C12.28 16.82 12.71 16.21 13.41 15.16C14.38 13.59 15.25 12.19 15.69 10.35C14.72 12.01 13.5 13.85 12.36 15.25C10.88 17.09 9.21 18.05 7.11 18.05C4.58 18.05 3 16.56 3 13.94C3 10.61 6.68 9.39 10.18 8.25C13.68 7.11 15.95 6.59 15.95 5.19C15.95 4.4 14.9 4.05 13.32 4.05C10.18 4.05 6.68 5.89 4.4 7.46Z'], // o "a" do Affinity, em uma cor
     salvar: ['M6 3.500h8A1.500 1.500 0 0 1 15.500 5v11.500L10 13l-5.500 3.500V5A1.500 1.500 0 0 1 6 3.500z', 'M10 6v4M8 8h4'],
     prompts: ['M4 5.500A2 2 0 0 1 6 3.500h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', 'M7 7.500h6M7 10.500h6M7 13.500h3.500'],
     erro: ['M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'M10 6.500v4', 'M10 13.300h.01'],
@@ -116,7 +125,7 @@
     const NS = 'http://www.w3.org/2000/svg';
     const s = document.createElementNS(NS, 'svg');
     for (const [k, v] of Object.entries({ viewBox: '0 0 20 20', width: 20, height: 20, fill: 'none', stroke: 'currentColor', 'stroke-width': 1.5, 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })) s.setAttribute(k, v);
-    DESENHOS[nome].forEach((d) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); s.append(p); });
+    DESENHOS[nome].forEach((d) => { const p = document.createElementNS(NS, 'path'); p.setAttribute('d', d); if (nome === 'affinity') { p.setAttribute('fill', 'currentColor'); p.setAttribute('stroke', 'none'); } s.append(p); });
     return s;
   };
   const el = (tag, classe, ...filhos) => { const e = document.createElement(tag); if (classe) e.className = classe; e.append(...filhos); return e; };
@@ -126,6 +135,7 @@
     :host([claro]){--botao:#ECECEC;--hover:#E0E0E0;--borda:#D9D9D9;--texto:#121212;--t2:#4D4D4D;--ok:#00736F;--erro:#C62828}
     *{box-sizing:border-box}
     .grupo{display:flex;flex-direction:column;gap:8px;width:100%}
+    .redondo{width:32px;height:32px;padding:0;border-radius:50%;background:transparent}
     .nomenu{padding:0 0 4px;margin:0 0 4px;border-bottom:1px solid var(--borda)}
     .nomenu button{justify-content:flex-start;height:36px;padding:0 12px;border-radius:10px;background:transparent}
     .formatos{display:flex;flex-direction:column;gap:2px;padding:4px;min-width:212px}
@@ -146,21 +156,29 @@
     button.principal:hover{background:#FF6BFF}
     button:focus-visible{outline:2px solid #42C6FF;outline-offset:2px}
     button[disabled]{opacity:.6;cursor:default}
+    button[hidden]{display:none}
     .aviso{position:fixed;z-index:2147483647;left:50%;bottom:24px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;max-width:min(480px,90vw);padding:12px 16px;border:1px solid var(--borda);border-radius:16px;background:var(--botao);font-size:14px;line-height:1.4}
     .carregando{position:fixed;inset:0;z-index:2147483646;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;background:rgba(12,12,16,.55);backdrop-filter:blur(28px) saturate(1.3);color:#fff;font-family:system-ui,sans-serif;transition:opacity .25s}
     .carregando.sai{opacity:0;pointer-events:none}
-      .carregando svg{position:relative;width:96px;height:96px;overflow:visible;filter:drop-shadow(0 0 22px rgba(255,71,255,.45))}
+    .carregando svg{position:relative;width:96px;height:96px;overflow:visible;filter:drop-shadow(0 0 22px rgba(255,71,255,.45))}
     .palco{position:relative;display:grid;place-items:center;width:200px;height:180px}
     .aura{position:absolute;width:180px;height:180px;border-radius:50%;background:conic-gradient(#FF47FF,#A78BFA,#42C6FF,#24C7C2,#FF47FF);filter:blur(42px);opacity:.45;animation:girar 5s linear infinite}
     .carregando path{transform-box:fill-box;transform-origin:center}
     .grande{animation:brilho 1.8s ease-in-out infinite}
     .grande:nth-of-type(2){animation-delay:.35s}.grande:nth-of-type(3){animation-delay:.7s}
     .po{animation:subir 3.8s ease-out infinite}
+    /* Só aparece se demorar: uma chegada rápida não pisca. */
+    .pequena{inset:auto;gap:4px;border-radius:18px;pointer-events:none;animation:surgir .2s .12s backwards}
+    .pequena .palco{width:110px;height:100px;transform:scale(.62)}
+    .pequena p{font-size:14px;padding:0 16px;text-align:center}
+    .mini{overflow:visible}
+    .mini path{transform-box:fill-box;transform-origin:center}
+    @keyframes surgir{from{opacity:0}}
     @keyframes girar{to{transform:rotate(1turn)}}
     @keyframes subir{0%{transform:translateY(10px) scale(.2);opacity:0}30%{opacity:1}100%{transform:translateY(-110px) scale(1) rotate(90deg);opacity:0}}
     .carregando p{margin:0;min-height:24px;font-size:16px;font-weight:600}
     @keyframes brilho{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.62) rotate(45deg);opacity:.55}}
-    @media (prefers-reduced-motion:reduce){.carregando path,.aura{animation:none}.po{opacity:0}}
+    @media (prefers-reduced-motion:reduce){.carregando path,.mini path,.aura{animation:none}.po{opacity:0}}
     .aviso.topo{bottom:auto;top:24px}
     .aviso b{display:block;font-weight:700}.aviso span span{color:var(--t2)}
     .aviso .ok{color:var(--ok)}.aviso .erro{color:var(--erro)}
@@ -191,25 +209,16 @@
     return [h, r];
   };
 
-  // ---------- Carregamento: fica na frente até o site e a última configuração estarem prontos ----------
-  let carregando = null, trocaFrase = 0;
-  const mostrarCarregando = () => {
-    if (!/^\/ai-playground(\/|$)/.test(location.pathname) || !document.documentElement) return;
+  // ---------- Carregamento: aparece sempre que algo ainda está chegando ----------
+  // O desenho é o mesmo das telas do app: o Rust troca a linha abaixo pelo conteúdo de ui/estrelas.js.
+  /* ESTRELAS */
+  /** Camada com as estrelas e as frases. `sair` apaga com suavidade. */
+  const carga = (classe = '') => {
     const [h, r] = caixa();
-    h.dataset.mpCarregando = '';
-    const no = (nome, v, ...filhos) => { const e = document.createElementNS('http://www.w3.org/2000/svg', nome); for (const k in v) e.setAttribute(k, v[k]); e.append(...filhos); return e; };
-    // Desenho próprio: estrelas de quatro pontas.
-    const estrela = (x, y, z, resto) => no('path', { d: `M${x} ${y - z}Q${x + z * .14} ${y - z * .14} ${x + z} ${y}Q${x + z * .14} ${y + z * .14} ${x} ${y + z}Q${x - z * .14} ${y + z * .14} ${x - z} ${y}Q${x - z * .14} ${y - z * .14} ${x} ${y - z}Z`, ...resto });
-    const cor = (offset, c) => no('stop', { offset, 'stop-color': c });
-    const s = no('svg', { viewBox: '0 0 96 96', 'aria-hidden': 'true' },
-      no('defs', {}, no('linearGradient', { id: 'g', x1: 0, y1: 0, x2: 1, y2: 1 }, cor(0, '#FF47FF'), cor(.55, '#A78BFA'), cor(1, '#42C6FF'))),
-      ...[[40, 54, 32], [74, 24, 16], [78, 74, 10]].map(([x, y, z]) => estrela(x, y, z, { fill: 'url(#g)', class: 'grande' })),
-      // Poeira mágica: sobe, brilha e some.
-      ...[-34, -12, 14, 48, 82, 104, 128].map((x, i) => estrela(x, 96 + (i % 3) * 14, 3 + (i % 3), { fill: ['#FF47FF', '#42C6FF', '#FFFFFF'][i % 3], class: 'po', style: `animation-delay:${-i * .55}s` })));
-    const palco = el('div', 'palco', el('div', 'aura'), s);
+    h.dataset.mpCarregando = classe;
     const p = el('p', '');
     p.setAttribute('role', 'status');
-    const fundo = el('div', 'carregando', palco, p);
+    const fundo = el('div', 'carregando ' + classe, el('div', 'palco', el('div', 'aura'), estrelas()), p);
     r.append(fundo);
     let n = 0;
     const frase = () => {
@@ -219,20 +228,45 @@
       p.textContent = n++ ? l[1 + Math.floor(Math.random() * (l.length - 1))] : l[0];
       p.animate?.([{ opacity: 0 }, { opacity: 1 }], 300);
     };
-    trocaFrase = setInterval(() => { if (n) frase(); }, 2200);
-    // Um clique dispensa. E nunca prende a pessoa: some sozinho em 10 segundos.
-    fundo.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); esconderCarregando(); });
-    setTimeout(() => esconderCarregando(), 10000);
-    document.documentElement.append(h);
-    carregando = { h, fundo, frase };
+    frase();
+    const relogio = setInterval(frase, 2200);
+    return { h, fundo, sair: () => { clearInterval(relogio); fundo.classList.add('sai'); setTimeout(() => h.remove(), 260); } };
   };
-  const esconderCarregando = () => {
-    if (!carregando) return;
-    const { h, fundo } = carregando;
-    carregando = null;
-    clearInterval(trocaFrase);
-    fundo.classList.add('sai');
-    setTimeout(() => h.remove(), 260);
+
+  // Na abertura, ao recarregar e ao entrar no Playground: até o site, a última configuração e os botões estarem prontos.
+  let carregando = null;
+  const noPlayground = () => /^\/ai-playground(\/|$)/.test(location.pathname);
+  const esconderCarregando = () => { carregando?.sair(); carregando = null; };
+  const mostrarCarregando = () => {
+    if (carregando || !noPlayground() || !document.documentElement) return;
+    const c = carga();
+    // Um clique dispensa. E nunca prende a pessoa: some em 10 segundos, ou em 30 se a página ainda estiver chegando.
+    c.fundo.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); esconderCarregando(); });
+    const inicio = performance.now();
+    const rever = () => {
+      if (carregando !== c) return;
+      if (document.readyState === 'complete' || performance.now() - inicio > 30000) esconderCarregando(); else setTimeout(rever, 1000);
+    };
+    setTimeout(rever, 10000);
+    document.documentElement.append(c.h);
+    carregando = c;
+  };
+  addEventListener('beforeunload', mostrarCarregando);
+  addEventListener('pageshow', (e) => { if (e.persisted) esconderCarregando(); });
+
+  // No painel da foto: enquanto os botões do site e do app não chegam. Alguns arquivos não têm botões: some em 4 segundos.
+  let cargaFoto = null;
+  const semCarga = new WeakSet();
+  const verCargaFoto = () => {
+    const raiz = q('file-preview-root');
+    if (!raiz || semCarga.has(raiz) || ['generation-download', 'phone-bar-actions', 'button-holder'].some(q)) { cargaFoto?.sair(); cargaFoto = null; return; }
+    if (!cargaFoto) {
+      cargaFoto = carga('pequena');
+      document.body.append(cargaFoto.h);
+      setTimeout(() => { semCarga.add(raiz); verCargaFoto(); }, 4000);
+    }
+    const r = (q('content-wrapper') || raiz).getBoundingClientRect();
+    for (const [k, v] of [['left', r.x], ['top', r.y], ['width', r.width], ['height', r.height]]) cargaFoto.fundo.style[k] = v + 'px';
   };
 
   // ---------- Avisos ----------
@@ -249,7 +283,7 @@
     if (ms) setTimeout(() => h.remove(), ms);
   };
   const aviso = (chave, tipo = 'ok', v = {}) => {
-    const i = el('span', tipo, icone(tipo === 'erro' ? 'erro' : 'ok'));
+    const i = el('span', tipo, tipo === 'espera' ? estrelas(true) : icone(tipo === 'erro' ? 'erro' : 'ok'));
     const detalhe = t(chave + 'Detalhe', v);
     mostrar([i, el('span', '', el('b', '', t(chave, v)), ...(detalhe ? [el('span', '', detalhe)] : []))], '', tipo === 'espera' ? 0 : 4500);
   };
@@ -267,6 +301,9 @@
       if (acao === 'copiar') {
         const m = await invocar('copiar', { url: a.url });
         aviso('copiado', 'ok', m);
+      } else if (acao === 'affinity') {
+        avisoAtual?.remove();
+        await invocar('affinity_abrir', { url: a.url });
       } else {
         avisoAtual?.remove();
         // Sem formato, vale o das Configurações. A resposta diz se algo mudou na conversão.
@@ -308,10 +345,10 @@
   arranjo.replaceSync(`
     /* O Animate fica dentro do menu Usar (ver completarMenus). */
     [data-testid=file-preview-root]:has([data-testid=generation-use-menu]) :is(div:has(>button:only-child${ANIMAR}),button${ANIMAR}){display:none}
-    /* Destaque só no Copiar original: os botões do site ficam em cinza. */
-    [data-testid=file-preview-root] button[data-testid^=generation-action-]{background:#2f2f2f!important;color:#fff!important}
-    [data-testid=file-preview-root] button[data-testid^=generation-action-]:hover{background:#3b3b3b!important}
-    [data-testid=file-preview-root] button[data-testid^=generation-action-] *{color:inherit!important}
+    /* Destaque só no Copiar original: os botões do site ficam em cinza. Os itens dos menus ficam como o site fez. */
+    [data-testid=file-preview-root] button[data-testid^=generation-action-]:not([data-testid$=-popover] *,[data-testid$=-menu] *){background:#2f2f2f!important;color:#fff!important}
+    [data-testid=file-preview-root] button[data-testid^=generation-action-]:not([data-testid$=-popover] *,[data-testid$=-menu] *):hover{background:#3b3b3b!important}
+    [data-testid=file-preview-root] button[data-testid^=generation-action-]:not([data-testid$=-popover] *,[data-testid$=-menu] *) *{color:inherit!important}
     @media(min-width:768px) and (min-height:640px){${RAIL}>aside{overflow:visible}}
     ${BAIXA}{
       ${RAIL}${FOTO}:has(>aside [data-testid=heading-wrapper]){--mp:clamp(88px,20vh,152px);display:flex;
@@ -320,9 +357,10 @@
         &>aside>div:has([data-testid=heading-wrapper])>div{flex-direction:row;align-items:flex-start;gap:24px}
         &>aside>div:has([data-testid=heading-wrapper])>div>*{flex:1 1 0;min-width:0}
         &>aside>div:has([data-testid=heading-wrapper])>div>section:has([data-testid=prompt-copy]){flex-grow:1.6;padding:0;background:none}
-        & [data-testid=prompt-copy]{margin-top:8px}
+        & :is([data-testid=prompt-copy],[data-mp-salvar]){margin-top:8px}
         & [data-testid=image-holder]{bottom:calc(var(--mp) + 24px)}
         & [data-testid=generation-use-menu-popover]{top:100%;bottom:auto;margin:8px 0 0;max-height:calc(100vh - 304px)}
+        &:has([data-mp-affinity]) [data-testid=generation-use-menu-popover]{max-height:calc(100vh - 352px)}
       }
       [data-testid=file-preview-root]:not([data-panel-preview])${FOTO}:has(>[data-testid=content-wrapper] [data-testid=generation-download]){--mp:clamp(88px,20vh,152px);box-sizing:border-box;padding-bottom:calc(var(--mp) + 12px);
         &::before{content:'';position:absolute;left:16px;right:16px;bottom:12px;height:var(--mp);border-radius:18px;background:rgba(128,128,128,.12)}
@@ -349,7 +387,26 @@
     if (faltam.length) document.adoptedStyleSheets = [...document.adoptedStyleSheets, ...faltam];
   };
 
-  let grupo = null, preparada = '';
+  // Aplicar no Affinity: o botão só aparece com uma forma pronta para receber a imagem.
+  // Pergunta enquanto a pessoa usa esta janela, ou quando o mouse volta para ela: nunca com ela só trabalhando no Affinity.
+  let botaoAffinity = null, forma = 'nada', perguntando = false;
+  const mostrarAffinity = () => {
+    if (!botaoAffinity) return;
+    botaoAffinity.hidden = forma === 'nada' || !originalDe(imagemDoPainel());
+    grupo?.toggleAttribute('data-mp-affinity', !botaoAffinity.hidden); // o menu do Use photo conta com a altura dele
+    botaoAffinity.lastChild.textContent = t(forma === 'trocar' ? 'alterarForma' : 'aplicarAffinity');
+  };
+  const verAffinity = async () => {
+    if (perguntando || document.hidden || !grupo?.isConnected) return;
+    perguntando = true;
+    try { forma = await invocar('affinity_ver'); } catch { forma = 'nada'; } finally { perguntando = false; }
+    mostrarAffinity();
+  };
+  setInterval(() => { if (document.hasFocus()) verAffinity(); }, 3000);
+  addEventListener('focus', verAffinity);
+  document.addEventListener('mouseenter', (e) => { if (e.target === document) verAffinity(); }, true);
+
+  let grupo = null, preparada = '', botaoCopiar = null;
   const botaoDe = (nome, chave, alvo, classe = '') => {
     const b = el('button', classe, icone(nome), t(chave));
     b.type = 'button';
@@ -369,20 +426,59 @@
         linha = linha.parentElement;
       }
       const [h, r] = caixa();
-      r.append(el('div', 'grupo', botaoDe('copiar', 'copiar', () => agir(originalDe(imagemDoPainel()), 'copiar'), 'principal')));
+      botaoAffinity = botaoDe('affinity', 'aplicarAffinity', () => agir(originalDe(imagemDoPainel()), 'affinity'));
+      botaoCopiar = botaoDe('copiar', 'copiar', () => agir(originalDe(imagemDoPainel()), 'copiar'), 'principal');
+      r.append(el('div', 'grupo', botaoCopiar, botaoAffinity));
+      mostrarAffinity();
       h.style.width = '100%';
       if (q('phone-bar-actions')) linha.before(h); else linha.parentElement.prepend(h);
       grupo = h;
+      verAffinity();
     }
     grupo.toggleAttribute('claro', siteClaro());
+    mostrarAffinity();
+    montarSalvar();
     // Deixa o original pronto em segundo plano: o Windows exige isso para arrastar.
     const a = originalDe(imagemDoPainel());
     if (a && a.url !== preparada) { preparada = a.url; garantir(a).catch(() => {}); }
     atualizarArrasto();
   };
+  // Salvar prompt e modelo: um botão ao lado do "Copy prompt" do site. Abre a edição no painel lateral, já preenchida.
+  let botaoSalvar = null;
+  const salvarDaFoto = () => {
+    const ficha = originalDe(imagemDoPainel())?.ficha;
+    const texto = ficha?.texto || q('prompt-copy')?.closest('section,div:has(p)')?.querySelector('p')?.textContent || '';
+    const nome = q('panel-model-row')?.innerText.trim().split('\n')[0] || dados.perfis.find((p) => p.modelo === ficha?.modelo)?.modelo_nome || '';
+    // Só as opções que o app sabe repor: referências e códigos internos do site ficam de fora.
+    const opcoes = Object.entries(ficha?.opcoes || {}).filter(([k, v]) => k !== 'count' && t('op_' + k) && (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && v && v.length <= 100 && !v.includes('://'))));
+    const config = ficha ? { modo: 'image', modelo: ficha.modelo, modelo_nome: nome, opcoes: Object.fromEntries(opcoes), quantidade: 1 } : null;
+    invocar('foto_salvar', { texto, config }).catch(erro);
+  };
+  const montarSalvar = () => {
+    let alvo = imagemDoPainel() && q('prompt-copy');
+    if (!alvo) { botaoSalvar?.remove(); botaoSalvar = null; return; }
+    if (botaoSalvar?.isConnected) return;
+    while (alvo.parentElement.childElementCount === 1) alvo = alvo.parentElement;
+    const [h, r] = caixa();
+    const b = botaoDe('salvar', 'salvarDaFoto', salvarDaFoto, 'redondo');
+    b.title = b.ariaLabel = b.lastChild.textContent;
+    b.lastChild.remove();
+    r.append(b);
+    h.setAttribute('data-mp-salvar', '');
+    h.style.marginInlineStart = 'auto';
+    alvo.before(h);
+    botaoSalvar = h;
+  };
   const atualizarArrasto = () => {
     const img = imagemDoPainel();
     const a = originalDe(img);
+    // Enquanto o original chega, o ícone do Copiar vira as estrelas. O botão já funciona: o clique espera a imagem.
+    const vindo = !!a && !prontos.has(a.url) && buscas.has(a.url);
+    if (botaoCopiar && botaoCopiar.ariaBusy !== String(vindo)) {
+      botaoCopiar.ariaBusy = String(vindo);
+      botaoCopiar.title = vindo ? t('preparando') : '';
+      botaoCopiar.querySelector('svg').replaceWith(vindo ? estrelas(true) : icone('copiar'));
+    }
     if (!img || !a) return;
     const texto = prontos.has(a.url) ? t('arraste') : buscas.has(a.url) ? t('preparando') : '';
     if (img.title !== texto) img.title = texto;
@@ -584,6 +680,7 @@
   const aplicar = async ({ perfil, texto, como = 'substituir' }, silencio = false) => {
     if (aplicando) { proximo = { perfil, texto, como }; interrompido = true; return; }
     aplicando = true; interrompido = false;
+    try { montarFileira(); } catch { /* só o sinal de espera */ }
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, semJanelas];
     try {
       const faltam = [];
@@ -640,6 +737,8 @@
     } catch { /* sem dados: segue com o que o site mostra */ } finally {
       removeEventListener('pointerdown', mexer, true); removeEventListener('keydown', mexer, true);
       fase = 'pronto';
+      // Os botões do app entram antes de o carregamento sair: nada aparece depois.
+      try { montar(); montarFileira(); } catch { /* o site mudou nesta parte */ }
       esconderCarregando();
       agendar();
     }
@@ -682,7 +781,7 @@
     fileira.h.toggleAttribute('claro', siteClaro());
     const p = dados.perfis.find((x) => x.id === ativo);
     const alterado = !!p && !aplicando && !igual(p);
-    const chave = JSON.stringify([dados.perfis, ativo, alterado, idioma]);
+    const chave = JSON.stringify([dados.perfis, ativo, alterado, aplicando, idioma]);
     if (chave === fileiraDesenhada) return;
     fileiraDesenhada = chave;
     const botao = (classe, dica, acao, ...dentro) => {
@@ -698,7 +797,7 @@
       b.setAttribute('aria-pressed', String(x.id === ativo));
       return b;
     }));
-    const extras = alterado ? [el('span', 'alterado', t('alterado')),
+    const extras = aplicando ? [el('span', 'alterado', estrelas(true))] : alterado ? [el('span', 'alterado', t('alterado')),
       botao('ficha', t('atualizarDica', { nome: p.nome }), () => { const c = lerConfig(); if (c) invocar('perfil_atualizar', { id: p.id, config: c }).then(() => aviso('perfilAtualizado', 'ok', { nome: p.nome }), erro); }, t('atualizar')),
       botao('ficha', t('voltarPerfilDica', { nome: p.nome }), () => usarPerfil(p), t('voltarPerfil'))] : [];
     fileira.f.replaceChildren(lista, ...extras,
@@ -785,11 +884,13 @@
   };
 
   // ---------- Observação da página, com pausa de 150 ms ----------
-  let espera = 0;
-  const agendar = () => { if (!espera) espera = setTimeout(() => { espera = 0; if (!document.body) return; for (const f of [montar, identificar, acompanhar, montarFileira]) try { f(); } catch { /* o site mudou nesta parte: as outras continuam */ } }, 150); };
+  let espera = 0, estavaNoPlayground = noPlayground();
+  /** Entrou no Playground sem abrir a página de novo (depois do login, por exemplo). */
+  const verEntrada = () => { const aqui = noPlayground(); if (aqui && !estavaNoPlayground && fase === 'parado') mostrarCarregando(); estavaNoPlayground = aqui; };
+  const agendar = () => { if (!espera) espera = setTimeout(() => { espera = 0; if (!document.body) return; for (const f of [verEntrada, montar, verCargaFoto, identificar, acompanhar, montarFileira]) try { f(); } catch { /* o site mudou nesta parte: as outras continuam */ } }, 150); };
   const observar = () => { new MutationObserver(() => {
     // Antes de pintar, para nada pular na tela.
-    try { if (!grupo?.isConnected && q('generation-download')) montar(); completarMenus(); } catch { /* o site mudou nesta parte */ }
+    try { if (!grupo?.isConnected && q('generation-download')) montar(); verCargaFoto(); completarMenus(); } catch { /* o site mudou nesta parte */ }
     agendar();
   }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['src', 'aria-pressed', 'aria-selected'] }); agendar(); };
   const nascer = () => { vestir(); try { mostrarCarregando(); } catch { /* sem a tela de carregamento, o site abre como sempre */ } observar(); };
@@ -803,6 +904,7 @@
     perfis: (novos) => { dados = novos; if (!dados.perfis.some((p) => p.id === ativo)) ativo = null; agendar(); },
     usar: (pedido) => { aplicar(pedido); },
     ocupada,
+    noAffinity: (trocada) => { aviso(trocada ? 'trocadaNoAffinity' : 'aplicadaNoAffinity'); verAffinity(); },
     formatos: (padrao, usado) => { preferido = padrao; ultimo = usado; agendar(); },
     voceEsta: (nome, id) => {
       const rotulo = nome || t('conta', { n: id });
@@ -815,7 +917,6 @@
       const s = navigator.language;
       idioma = escolha !== 'sistema' ? escolha : nova[s] ? s : s.startsWith('pt') ? 'pt-PT' : s.startsWith('es') ? 'es' : 'en';
       grupo?.remove(); grupo = null; agendar();
-      carregando?.frase();
     },
   }) });
 })();

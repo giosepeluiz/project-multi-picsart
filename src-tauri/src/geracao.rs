@@ -112,7 +112,33 @@ pub async fn lateral(app: AppHandle, aba: Option<String>) -> R<()> {
     Ok(())
 }
 
+/// Leva o prompt e a configuração da foto aberta para a edição no painel lateral. Só grava se a pessoa salvar lá.
+#[tauri::command]
+pub async fn foto_salvar(app: AppHandle, w: Webview, texto: String, config: Option<Config>) -> R<()> {
+    let conta = conta_de(&w)?;
+    let texto = bib::limpar_texto(&texto);
+    let config = config.filter(Config::valida);
+    if texto.trim().is_empty() && config.is_none() {
+        return Err("sem_texto");
+    }
+    {
+        let s = app.state::<App>();
+        let mut tela = s.tela.lock().unwrap();
+        if tela.ativa != conta {
+            return Err("ocupado");
+        }
+        tela.lateral = true;
+        *s.foto.lock().unwrap() = Some(json!({ "conta": conta, "texto": texto, "config": config }));
+    }
+    navegador::abrir_painel(&app, "foto").map_err(falha)
+}
+
 // ---------- Painel ----------
+#[tauri::command]
+pub fn foto_pendente(s: State<App>) -> Option<Value> {
+    s.foto.lock().unwrap().take()
+}
+
 #[tauri::command]
 pub fn painel(s: State<App>) -> R<Value> {
     let conta = s.tela.lock().unwrap().ativa;
@@ -147,7 +173,14 @@ pub fn prompt_salvar(app: AppHandle, s: State<App>, conta: i64, mut prompt: Prom
         return Err("sem_texto");
     }
     prompt.categoria = prompt.categoria.as_deref().and_then(|c| bib::limpar_nome(c, 40));
-    let id = ler(&s, |c| bib::salvar_prompt(c, conta, &prompt))?.ok_or("sumiu")?;
+    bib::limpar_valores(&mut prompt.valores);
+    let id = mudar(&s, |c| {
+        let t = c.transaction()?;
+        let id = bib::salvar_prompt(&t, conta, &prompt)?;
+        t.commit()?;
+        Ok(id)
+    })?
+    .ok_or("sumiu")?;
     avisar_painel(&app);
     Ok(id)
 }

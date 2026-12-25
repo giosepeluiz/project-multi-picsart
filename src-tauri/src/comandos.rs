@@ -145,6 +145,9 @@ pub fn navegar(app: AppHandle, acao: String) -> R<()> {
 #[tauri::command]
 pub fn modal(app: AppHandle, s: State<App>, aberto: bool) {
     s.tela.lock().unwrap().modal = aberto;
+    if !aberto {
+        s.affinity.esquecer();
+    }
     navegador::arrumar(&app);
 }
 
@@ -298,7 +301,7 @@ pub fn entrega_cancelar(w: Webview, s: State<App>, id: u32) -> R<()> {
     })
 }
 
-fn original(w: &Webview, s: &State<App>, url: &str) -> R<Arc<Original>> {
+pub fn original(w: &Webview, s: &State<App>, url: &str) -> R<Arc<Original>> {
     com_entregas(w, s, |e, dono| e.pronto(dono, url).ok_or("entrega"))
 }
 

@@ -1,4 +1,6 @@
 // Peças usadas pela barra e pelo painel lateral. Todo texto de fora entra por textContent, nunca como HTML.
+import { estrelas } from './estrelas.js';
+
 export const invocar = window.__TAURI_INTERNALS__.invoke;
 export const CORES = ['#FF47FF', '#42C6FF', '#24C7C2', '#FFB340', '#A78BFA'];
 export const textos = await (await fetch('textos.json')).json();
@@ -23,6 +25,8 @@ export const el = (tag, props = {}, ...filhos) => {
   e.append(...filhos);
   return e;
 };
+/** Carregamento do app: estrelas, brilho e uma frase. */
+export const magia = (id) => el('div', { id, className: 'magia' }, el('div', { className: 'aura' }), estrelas(), el('p', { role: 'status' }));
 export const icone = (nome) => { const i = el('i'); i.style.setProperty('--i', `url(icones/${nome}.svg)`); return i; };
 
 const escuroDoSistema = matchMedia('(prefers-color-scheme: dark)');

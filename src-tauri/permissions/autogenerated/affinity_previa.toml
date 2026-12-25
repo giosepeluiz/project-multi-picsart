@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-affinity-previa"
+description = "Enables the affinity_previa command without any pre-configured scope."
+commands.allow = ["affinity_previa"]
+
+[[permission]]
+identifier = "deny-affinity-previa"
+description = "Denies the affinity_previa command without any pre-configured scope."
+commands.deny = ["affinity_previa"]

@@ -1,5 +1,6 @@
 // Barra do topo e painel de Configurações.
-import { $, aoMudarSistema, aparencia, CORES, el, icone, idiomaEmUso as resolver, invocar, traduzir } from './comum.js';
+import { abrirAffinity, desenharAffinity, prepararAffinity } from './affinity.js';
+import { $, aoMudarSistema, aparencia, CORES, el, icone, idiomaEmUso as resolver, invocar, magia, traduzir } from './comum.js';
 
 const IDIOMAS = { 'pt-BR': 'Português (Brasil)', 'pt-PT': 'Português (Portugal)', en: 'English', es: 'Español' };
 
@@ -54,7 +55,9 @@ window.atualizar = (novo) => {
   estado = novo;
   aplicarAparencia();
   desenharBarra();
-  if (!$('#fundo').hidden) desenharPainel();
+  if (!$('#fundo').hidden && !$('#painel').hidden) desenharPainel();
+  if (!$('#affinity').hidden) desenharAffinity();
+  $('#abrindo p').textContent = traduzir(idiomaEmUso(), 'pagina', 'carregando').split('|')[0];
 };
 
 // ---------- Painel ----------
@@ -152,6 +155,7 @@ const desenharPainel = () => {
   if (foco) document.getElementById(foco)?.focus();
 };
 const abrirPainel = async () => {
+  $('#painel').hidden = false;
   $('#fundo').hidden = false;
   desenharPainel();
   await invocar('modal', { aberto: true });
@@ -163,8 +167,16 @@ const fecharPainel = async () => {
   await invocar('modal', { aberto: false });
   $('#fundo').hidden = true;
   recado();
-  $('#abrir-config').focus();
+  if (!$('#affinity').hidden) $('#affinity').hidden = true; else $('#abrir-config').focus();
 };
+
+// Aparece quando a barra ocupa a janela sem painel: a conta ainda está abrindo.
+$('#abrindo').append(magia('abrindo-conta'));
+$('#abrindo p').textContent = traduzir(idiomaEmUso(), 'pagina', 'carregando').split('|')[0];
+
+prepararAffinity(t, fecharPainel);
+/** Chamada pelo app quando a pessoa clica em Aplicar no Affinity. */
+window.abrirAffinity = () => { $('#painel').hidden = true; $('#affinity').hidden = $('#fundo').hidden = false; abrirAffinity(); };
 
 $('#abrir-config').onclick = () => ($('#fundo').hidden ? abrirPainel() : fecharPainel());
 $('#fechar-x').onclick = $('#fechar-config').onclick = fecharPainel;
@@ -188,7 +200,7 @@ document.addEventListener('keydown', (e) => {
   }
   // Mantém o Tab dentro do painel aberto.
   if (e.key === 'Tab' && aberto) {
-    const f = [...$('#painel').querySelectorAll('button, select, input, [tabindex="0"]')];
+    const f = [...$('.janela:not([hidden])').querySelectorAll('button:enabled, select, input, [tabindex="0"]')];
     const alvo = e.shiftKey ? f[0] : f.at(-1);
     if (document.activeElement === alvo) { e.preventDefault(); (e.shiftKey ? f.at(-1) : f[0]).focus(); }
   }

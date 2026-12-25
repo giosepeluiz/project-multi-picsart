@@ -21,8 +21,19 @@
   <button class="icone" data-janela="maximizar" data-i18n-title="maximizar"><i data-icone="maximizar"></i></button>
   <button class="icone fechar" data-janela="fechar" data-i18n-title="fechar"><i data-icone="fechar"></i></button>
 </header>
+<div id="abrindo"></div>
 <main id="fundo" hidden>
-  <section id="painel" role="dialog" aria-modal="true" aria-labelledby="titulo">
+  <section id="affinity" class="janela" role="dialog" aria-modal="true" aria-labelledby="titulo-affinity" hidden>
+    <div class="palco"><div id="ferramentas" role="toolbar"></div><svg id="previa" role="group" tabindex="0"></svg><p id="medida" class="cinza"></p><p id="dica-previa" class="cinza"></p></div>
+    <form id="ajuste">
+      <h1><i data-icone="aplicar-affinity"></i><span id="titulo-affinity"></span></h1>
+      <fieldset id="modos"></fieldset>
+      <div id="proporcoes" class="fichas" role="group" hidden></div>
+      <p id="efeito" class="cinza" role="status"></p>
+      <div class="acoes"><button type="button" class="pilula" id="cancelar-affinity" data-i18n="cancelar"></button><button class="pilula destaque" id="aplicar"></button></div>
+    </form>
+  </section>
+  <section id="painel" class="janela" role="dialog" aria-modal="true" aria-labelledby="titulo">
     <div class="cabeca"><h1 id="titulo" data-i18n="configuracoes"></h1><button class="icone" id="fechar-x" data-i18n-title="fechar"><i data-icone="fechar"></i></button></div>
     <div class="meio">
       <nav id="categorias" role="tablist" aria-orientation="vertical"></nav>

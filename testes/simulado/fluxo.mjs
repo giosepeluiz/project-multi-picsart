@@ -6,6 +6,9 @@ import path from 'node:path';
 import { ate, dormir, telas } from './cdp.mjs';
 import { abrir, app, aqui, aviso, barra, confere, doServidor, entrar, exe, falhou, fechar, PORTA, saida, salvar, sim, telaNova, terminar } from './preparar.mjs';
 
+// A versão vem de um lugar só.
+const VERSAO = fs.readFileSync(path.join(import.meta.dirname, '../../src-tauri/Cargo.toml'), 'utf8').match(/^version = "(.+)"/m)[1];
+
 try {
   await abrir();
   confere('abre com uma conta só', (await barra.js('document.querySelectorAll(".conta").length')) === 1);
@@ -51,7 +54,7 @@ try {
   confere('copiar sem imagem avisa', true);
   await t1.clicar('#g-grande');
   await ate(() => t1.js('document.querySelector("#aberta").title === "Arraste a imagem para outro app"'), 'original pronto', 60000);
-  confere('botões e preparo do original', (await t1.sombra()).filter((x) => x.tag === 'BUTTON').length === 1);
+  confere('botões e preparo do original', (await t1.sombra()).filter((x) => x.tag === 'BUTTON' && x.texto === 'Copiar original').length === 1);
   confere('banner de publicidade escondido', await t1.js('document.querySelector("#anuncio").offsetHeight === 0'));
   await salvar(t1, 'painel');
   const conferirArea = (arq) => execFileSync('powershell', ['-NoProfile', '-STA', '-ExecutionPolicy', 'Bypass', '-File', path.join(aqui, 'area.ps1'), path.join(sim, arq)], { encoding: 'utf8' }).trim();
@@ -111,7 +114,7 @@ try {
   const corpo = () => barra.js('document.querySelector("#corpo").innerText');
   for (const [n, nome] of [[1, 'aparencia'], [2, 'downloads'], [3, 'contas'], [4, 'dados'], [5, 'privacidade'], [6, 'sobre']]) { await barra.clicar(`#categorias button:nth-child(${n})`); await dormir(400); await salvar(barra, 'config-' + nome); }
   confere('painel cabe na janela', await barra.js('document.querySelector("#painel").getBoundingClientRect().bottom <= innerHeight'));
-  confere('Sobre mostra a versão', (await corpo()).includes('0.3.0 (beta)'));
+  confere('Sobre mostra a versão', (await corpo()).includes(VERSAO + ' (beta)'));
   for (const [chave, valor] of [['tema', 'claro'], ['fonte', 'muito-grande'], ['idioma', 'es']]) await barra.js(`__TAURI_INTERNALS__.invoke("definir",{chave:"${chave}",valor:"${valor}"})`);
   await dormir(400);
   await salvar(barra, 'config-claro-es-grande');
