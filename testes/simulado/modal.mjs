@@ -27,8 +27,9 @@ try {
       else confere(n + 'textos ficam na coluna', titulo.x > foto.d - 1);
       if (versao === 'rail' && a < 860) { const p = await caixa('aside'); confere(n + 'botões não cobrem a faixa', p.b <= titulo.y, JSON.stringify([p.b, titulo.y])); }
       await t.clicar(T(versao === 'rail' ? 'generation-download-options' : 'generation-download'));
-      await ate(async () => (await t.sombra()).some((x) => x.texto === 'Baixar original'), n + 'original no menu');
+      await ate(async () => (await t.sombra()).some((x) => x.texto.startsWith('Original')), n + 'original no menu');
       if (versao === 'rail') {
+        confere(n + 'um menu de formatos só', await t.js(`[...document.querySelectorAll('${T('generation-download-popover')} button')].every(b=>!b.getClientRects().length)`));
         confere(n + 'menu de download inteiro', await inteiro('generation-download-popover'), JSON.stringify(await caixa(T('generation-download-popover'))));
         await salvar(t, `m-${versao}-${l}x${a}`);
         await t.clicar(T('generation-download-options'));

@@ -1,6 +1,12 @@
 //! Comandos chamados pelas telas. As permissões ficam em `capabilities/`: a barra e o site têm listas separadas.
 //! Erros são códigos curtos, traduzidos na tela.
-use crate::{area, banco, biblioteca, entregas::Entregas, imagem::Original, navegador, App};
+use crate::{
+    area, banco, biblioteca,
+    entregas::Entregas,
+    formatos::{Aviso, Formato},
+    imagem::Original,
+    memoria, navegador, App,
+};
 use serde::Serialize;
 use serde_json::{json, Value};
 use std::sync::Arc;
@@ -15,8 +21,8 @@ pub fn falha<E: std::fmt::Display>(e: E) -> &'static str {
 }
 
 /// Manda para a barra a situação atual das contas.
-fn avisar_barra(app: &AppHandle) {
-    if let (Some(b), Ok(v)) = (app.get_webview("barra"), estado(app.state())) {
+pub fn avisar_barra(app: &AppHandle) {
+    if let (Some(b), Ok(v)) = (app.get_webview("barra"), estado(app.clone(), app.state())) {
         let _ = b.eval(format!("window.atualizar?.({v})"));
     }
     crate::geracao::avisar_painel(app);
@@ -25,24 +31,28 @@ fn avisar_barra(app: &AppHandle) {
 // ---------- Barra ----------
 
 #[tauri::command]
-pub fn estado(s: State<App>) -> R<Value> {
+pub fn estado(app: AppHandle, s: State<App>) -> R<Value> {
     let contas = banco::contas(&s.banco.lock().unwrap()).map_err(falha)?;
     let ativa = s.tela.lock().unwrap().ativa;
     Ok(json!({
         "contas": contas, "ativa": ativa, "max": banco::MAX_CONTAS,
+        "abertas": memoria::abertas(&app), "formato": s.preferencia("formato"), "memoria": s.preferencia("memoria"),
         "tema": s.preferencia("tema"), "fonte": s.preferencia("fonte"), "idioma": s.preferencia("idioma"),
     }))
 }
 
 pub fn ir_para(app: &AppHandle, id: i64) -> R<()> {
     let s = app.state::<App>();
+    let _vez = s.troca.lock().unwrap();
     let conta = {
         let b = s.banco.lock().unwrap();
         let c = banco::contas(&b).map_err(falha)?.into_iter().find(|c| c.id == id).ok_or("conta")?;
         banco::definir(&b, "ativa", &id.to_string()).map_err(falha)?;
         c
     };
-    let mudou = std::mem::replace(&mut s.tela.lock().unwrap().ativa, id) != id;
+    let antes = std::mem::replace(&mut s.tela.lock().unwrap().ativa, id);
+    let mudou = antes != id;
+    memoria::trocou(&s, antes, id);
     navegador::abrir_conta(app, &conta).map_err(falha)?;
     navegador::arrumar(app);
     avisar_barra(app);
@@ -97,17 +107,10 @@ pub async fn remover(app: AppHandle, id: i64, copiar_para: Option<i64>) -> R<()>
         }
         (conta, banco::contas(&b).map_err(falha)?)
     };
-    let nome = navegador::rotulo(id);
-    s.entregas.lock().unwrap().esquecer(&nome);
-    if let Some(w) = app.get_webview(&nome) {
-        w.close().map_err(falha)?;
-    }
-    // O fechamento é assíncrono: espera a tela sumir antes de reusar o lugar e apagar o perfil.
-    for _ in 0..40 {
-        if app.get_webview(&nome).is_none() {
-            break;
-        }
-        std::thread::sleep(std::time::Duration::from_millis(50));
+    {
+        let _vez = s.troca.lock().unwrap();
+        memoria::fechar(&app, id).map_err(falha)?;
+        s.saidas.lock().unwrap().remove(&id);
     }
     let ativa = s.tela.lock().unwrap().ativa;
     let destino = if ativa != id { ativa } else { resto[0].id };
@@ -145,11 +148,27 @@ pub fn modal(app: AppHandle, s: State<App>, aberto: bool) {
     navegador::arrumar(&app);
 }
 
+fn nas_contas(app: &AppHandle, script: &str) {
+    for w in app.webviews().values().filter(|w| w.label().starts_with("conta-")) {
+        let _ = w.eval(script);
+    }
+}
+
+/// Fecha a página de uma conta para devolver memória. `false` pede confirmação.
+#[tauri::command]
+pub async fn liberar(app: AppHandle, id: i64, forcar: bool) -> R<bool> {
+    let feito = memoria::liberar(&app, id, forcar)?;
+    avisar_barra(&app);
+    Ok(feito)
+}
+
 #[tauri::command]
 pub fn definir(app: AppHandle, s: State<App>, chave: String, valor: String) -> R<()> {
     let aceitos: &[&str] = match chave.as_str() {
         "tema" => &["sistema", "claro", "escuro"],
         "fonte" => &["pequeno", "medio", "grande", "muito-grande"],
+        "formato" => &["original", "ultimo", "png", "jpeg-baixa", "jpeg-media", "jpeg-alta", "webp", "pdf", "jxl"],
+        "memoria" => &["15", "30", "60", "nunca"],
         "idioma" => &["sistema", "pt-BR", "pt-PT", "en", "es"],
         _ => return Err("acao"),
     };
@@ -157,10 +176,10 @@ pub fn definir(app: AppHandle, s: State<App>, chave: String, valor: String) -> R
         return Err("acao");
     }
     banco::definir(&s.banco.lock().unwrap(), &chave, &valor).map_err(falha)?;
-    if chave == "idioma" {
-        for w in app.webviews().values().filter(|w| w.label().starts_with("conta-")) {
-            let _ = w.eval(navegador::script_textos(&valor));
-        }
+    match chave.as_str() {
+        "idioma" => nas_contas(&app, &navegador::script_textos(&valor)),
+        "formato" => nas_contas(&app, &navegador::script_formatos(&s)),
+        _ => {}
     }
     avisar_barra(&app);
     Ok(())
@@ -291,21 +310,47 @@ pub fn copiar(app: AppHandle, w: Webview, s: State<App>, url: String) -> R<Medid
     Ok(Medidas::from(&*o))
 }
 
-/// Grava os mesmos bytes do servidor onde a pessoa escolher. `false` quando ela cancela.
+/// Grava onde a pessoa escolher, no formato pedido ou no preferido. `None` quando ela cancela;
+/// senão, o nome do aviso a mostrar.
 #[tauri::command]
-pub async fn baixar(app: AppHandle, w: Webview, s: State<'_, App>, url: String) -> R<bool> {
+pub async fn baixar(app: AppHandle, w: Webview, s: State<'_, App>, url: String, formato: Option<Formato>) -> R<Option<&'static str>> {
     let o = original(&w, &s, &url)?;
-    let ext = crate::imagem::extensao(o.formato);
-    let mut d = rfd::AsyncFileDialog::new().set_file_name(&o.nome).add_filter(ext.to_uppercase(), &[ext]);
+    let preferido = || {
+        let p = s.preferencia("formato");
+        Formato::de(&if p == "ultimo" { s.preferencia("ultimoFormato") } else { p })
+    };
+    let f = formato.or_else(preferido).unwrap_or(Formato::Original);
+    f.cabe(&o)?;
+    let ext = f.extensao(&o);
+    let nome = o.nome.rsplit_once('.').map_or(o.nome.as_str(), |(n, _)| n);
+    let mut d = rfd::AsyncFileDialog::new().set_file_name(format!("{nome}.{ext}")).add_filter(ext.to_uppercase(), &[ext]);
     if let Some(j) = navegador::janela(&app) {
         d = d.set_parent(&j);
     }
-    let Some(destino) = d.save_file().await else { return Ok(false) };
-    gravar(destino.path(), &o.bytes).map_err(|e| {
-        falha(e);
-        "gravar"
-    })?;
-    Ok(true)
+    let Some(destino) = d.save_file().await else { return Ok(None) };
+    let destino = destino.path().to_owned();
+    if f != Formato::Original {
+        let _ = w.eval("window.__multiPicsart?.aviso('convertendo','espera')");
+    }
+    let aviso = tauri::async_runtime::spawn_blocking(move || {
+        let feito = f.converter(&o)?;
+        let (bytes, aviso) = feito.as_ref().map_or((&o.bytes, Aviso::Nenhum), |(b, a)| (b, *a));
+        gravar(&destino, bytes).map_err(|e| {
+            falha(e);
+            "gravar"
+        })?;
+        Ok::<_, &'static str>(aviso)
+    })
+    .await
+    .map_err(falha)??;
+    let usado = serde_json::to_value(f).map_err(falha)?;
+    banco::definir(&s.banco.lock().unwrap(), "ultimoFormato", usado.as_str().unwrap_or_default()).map_err(falha)?;
+    nas_contas(&app, &navegador::script_formatos(&s));
+    Ok(Some(match aviso {
+        Aviso::Nenhum => "salvo",
+        Aviso::FundoBranco => "salvoBranco",
+        Aviso::OitoBits => "salvoOito",
+    }))
 }
 
 /// Escreve num arquivo ao lado e só então troca: falha no meio não estraga o que já existia.

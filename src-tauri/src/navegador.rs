@@ -102,6 +102,13 @@ fn memoria(w: &Webview, baixa: bool) {
     });
 }
 
+/// Formato do botão Download e o último usado, para a página mostrar.
+pub fn script_formatos(s: &App) -> String {
+    let j = |c| serde_json::Value::from(s.preferencia(c));
+    let padrao = if s.preferencia("formato") == "ultimo" { j("ultimoFormato") } else { j("formato") };
+    format!("window.__multiPicsart?.formatos({padrao},{});", j("ultimoFormato"))
+}
+
 /// Texto que ajusta a página ao idioma escolhido.
 pub fn script_textos(idioma: &str) -> String {
     format!(
@@ -150,6 +157,7 @@ pub fn abrir_conta(app: &AppHandle, conta: &Conta) -> tauri::Result<()> {
                 s.entregas.lock().unwrap().abandonar(w.label());
             } else {
                 let _ = w.eval(script_textos(&s.preferencia("idioma")));
+                let _ = w.eval(script_formatos(&s));
             }
         });
     j.add_child(b, LogicalPosition::new(0.0, ALTURA_BARRA), LogicalSize::new(800.0, 600.0))?;

@@ -1,5 +1,18 @@
 # Histórico de versões
 
+## 0.3.0 (2026-12-25)
+
+### Novo
+- **Seis formatos no Download:** Original, PNG, JPEG (Baixa, Média ou Alta), WebP, PDF e JPEG XL, sempre a partir do original. A seta do botão mostra todos, e o último usado fica marcado.
+- **JPEG XL reversível:** um JPG fica menor e dá para recuperar o arquivo original byte a byte.
+- **PDF** de uma página, a 300 dpi, com o JPG intacto dentro.
+- Em Configurações, Downloads: o formato do botão Download.
+- **Contas paradas:** depois de 30 minutos fora da tela, a página é fechada e devolve memória. O login fica guardado. Dá para mudar o tempo, desligar ou usar o botão Liberar.
+- Contas com texto digitado, imagem anexada ou geração recente não são fechadas sozinhas.
+
+### Observação
+- JPEG e PDF não têm transparência: ela vira fundo branco, com aviso.
+
 ## 0.2.1 (2026-12-25)
 
 ### Mudou

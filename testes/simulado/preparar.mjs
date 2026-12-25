@@ -5,20 +5,22 @@ import path from 'node:path';
 import { ate, dormir, ligar, telas } from './cdp.mjs';
 
 export const [exe, sim, saida] = process.argv.slice(2).map((p) => path.resolve(p));
-export const PORTA = 9333;
+// Outras portas (e outra identidade do app) permitem rodar dois testes ao mesmo tempo.
+export const PORTA = Number(process.env.MP_PORTA || 9333);
+const SITE = PORTA - 890;
 export const aqui = import.meta.dirname;
 let falhas = 0;
 export const falhou = (texto) => { falhas++; console.log('FALHA', texto); };
 export const confere = (nome, ok, extra = '') => { if (!ok) falhas++; console.log(ok ? 'ok   ' : 'FALHA', nome, extra); };
 export const salvar = async (t, nome) => fs.writeFileSync(path.join(saida, nome + '.png'), await t.foto());
 
-const servidor = spawn(process.execPath, [path.join(aqui, 'servidor.mjs'), sim, '8443']);
+const servidor = spawn(process.execPath, [path.join(aqui, 'servidor.mjs'), sim, String(SITE)]);
 let registro = '';
 export const doServidor = () => registro;
 servidor.stdout.on('data', (d) => { registro += d; });
 await ate(() => registro.includes('pronto'), 'servidor');
 
-const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORTA} --remote-allow-origins=* --ignore-certificate-errors --host-resolver-rules="MAP picsart.com:443 127.0.0.1:8443,MAP *.picsart.com:443 127.0.0.1:8443"` };
+const env = { ...process.env, WEBVIEW2_ADDITIONAL_BROWSER_ARGUMENTS: `--remote-debugging-port=${PORTA} --remote-allow-origins=* --ignore-certificate-errors --host-resolver-rules="MAP picsart.com:443 127.0.0.1:${SITE},MAP *.picsart.com:443 127.0.0.1:${SITE}"` };
 export let app, barra;
 export const abrir = async () => {
   app = spawn(exe, [], { env });

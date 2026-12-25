@@ -1,0 +1,3 @@
+# Leva o runtime do C++ (usado pela libjxl) dentro do .exe: o portátil abre sem instalar nada.
+[target.x86_64-pc-windows-msvc]
+rustflags = ["-C", "target-feature=+crt-static"]

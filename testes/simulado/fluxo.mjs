@@ -66,7 +66,7 @@ try {
   const alvo = path.join(saida, 'baixado ção.jpg');
   await t1.clicar('[data-testid=generation-download]');
   const s1 = execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(aqui, 'salvar.ps1'), String(app.pid), alvo], { encoding: 'latin1' });
-  await aviso(t1, 'Original salvo', 20000);
+  await aviso(t1, 'Imagem salva', 20000);
   confere('baixar grava os mesmos bytes', fs.readFileSync(alvo).equals(fs.readFileSync(path.join(sim, 'grande.jpg'))) && /sugerido=bancada/.test(s1));
   // PNG com transparência, pelo botão direito e pelo teclado.
   confere('o Download do site não rodou junto', (await t1.js('baixouSite')) === 0);
@@ -109,16 +109,16 @@ try {
   await barra.clicar('#abrir-config');
   await ate(() => barra.js('innerHeight > 300'), 'painel aberto');
   const corpo = () => barra.js('document.querySelector("#corpo").innerText');
-  for (const [n, nome] of [[1, 'aparencia'], [2, 'contas'], [3, 'dados'], [4, 'privacidade'], [5, 'sobre']]) { await barra.clicar(`#categorias button:nth-child(${n})`); await dormir(400); await salvar(barra, 'config-' + nome); }
+  for (const [n, nome] of [[1, 'aparencia'], [2, 'downloads'], [3, 'contas'], [4, 'dados'], [5, 'privacidade'], [6, 'sobre']]) { await barra.clicar(`#categorias button:nth-child(${n})`); await dormir(400); await salvar(barra, 'config-' + nome); }
   confere('painel cabe na janela', await barra.js('document.querySelector("#painel").getBoundingClientRect().bottom <= innerHeight'));
-  confere('Sobre mostra a versão', (await corpo()).includes('0.2.1 (beta)'));
+  confere('Sobre mostra a versão', (await corpo()).includes('0.3.0 (beta)'));
   for (const [chave, valor] of [['tema', 'claro'], ['fonte', 'muito-grande'], ['idioma', 'es']]) await barra.js(`__TAURI_INTERNALS__.invoke("definir",{chave:"${chave}",valor:"${valor}"})`);
   await dormir(400);
   await salvar(barra, 'config-claro-es-grande');
   confere('valor inválido é recusado', (await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"tema",valor:"x"}).then(()=>"ACEITOU",e=>e)')) === 'acao');
   // Remover a conta 2 e criar outra no lugar: não pode voltar logada.
-  await barra.clicar('#categorias button:nth-child(2)');
-  await barra.clicar('#corpo .linha:nth-of-type(2) .pilula');
+  await barra.clicar('#categorias button:nth-child(3)');
+  await barra.clicar('#corpo .linha:nth-of-type(2) > .pilula:last-child');
   await barra.clicar('#corpo .perigo');
   await ate(() => barra.js('document.querySelectorAll(".conta").length===4'), 'remover');
   await dormir(2500);

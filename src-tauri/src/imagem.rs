@@ -84,7 +84,7 @@ pub fn conferir(url: String, nome: &str, bytes: Vec<u8>, esperado: Option<u64>) 
     Ok(Original { nome: nome_seguro(nome, formato), url, bytes, formato, largura, altura })
 }
 
-fn orientacao(bytes: &[u8], f: ImageFormat) -> Orientation {
+pub fn orientacao(bytes: &[u8], f: ImageFormat) -> Orientation {
     ImageReader::with_format(Cursor::new(bytes), f)
         .into_decoder()
         .and_then(|mut d| d.orientation())

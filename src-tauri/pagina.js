@@ -128,6 +128,16 @@
     .grupo{display:flex;flex-direction:column;gap:8px;width:100%}
     .nomenu{padding:0 0 4px;margin:0 0 4px;border-bottom:1px solid var(--borda)}
     .nomenu button{justify-content:flex-start;height:36px;padding:0 12px;border-radius:10px;background:transparent}
+    .formatos{display:flex;flex-direction:column;gap:2px;padding:4px;min-width:212px}
+    .formatos button,.jpeg{height:36px;padding:0 10px;border-radius:10px;background:transparent;font-size:14px;font-weight:600}
+    .formatos>button{justify-content:space-between}
+    .formatos button:hover{background:var(--hover)}
+    .formatos small{color:var(--t2);font-size:12px;font-weight:500}
+    .jpeg{display:flex;align-items:center;gap:4px}
+    .jpeg span{flex:1}
+    .formatos .jpeg button{width:auto;height:28px;padding:0 8px;border-radius:8px;background:var(--botao);box-shadow:inset 0 0 0 1px var(--borda);font-size:12px}
+    .formatos .jpeg button:hover{background:var(--hover)}
+    .formatos button[aria-current]{box-shadow:inset 0 0 0 1px #FF47FF}
     .usar button{height:42px;padding:0 8px;font-weight:500}
     .nomenu button:hover{background:var(--hover)}
     button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--botao);color:var(--texto);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}
@@ -247,7 +257,7 @@
 
   // ---------- Ações ----------
   let ocupado = false;
-  const agir = async (a, acao) => {
+  const agir = async (a, acao, formato = null) => {
     if (!a) { aviso('semOriginal', 'erro'); return; }
     if (ocupado) return;
     ocupado = true;
@@ -259,12 +269,17 @@
         aviso('copiado', 'ok', m);
       } else {
         avisoAtual?.remove();
-        if (await invocar('baixar', { url: a.url })) aviso('salvo');
+        // Sem formato, vale o das Configurações. A resposta diz se algo mudou na conversão.
+        const fim = await invocar('baixar', { url: a.url, formato });
+        if (fim) aviso(fim); else avisoAtual?.remove();
       }
     } catch (e) { erro(e); } finally { ocupado = false; }
   };
 
   // ---------- Botões no painel da imagem ----------
+  let preferido = 'original', ultimo = '';
+  const NOMES = { png: 'PNG', 'jpeg-baixa': 'JPEG', 'jpeg-media': 'JPEG', 'jpeg-alta': 'JPEG', webp: 'WebP', pdf: 'PDF', jxl: 'JPEG XL' };
+  const tituloBaixar = () => (NOMES[preferido] ? t('baixarEm', { f: NOMES[preferido] }) : t('baixar'));
   const q = (id) => document.querySelector(`[data-testid="${CSS.escape(id)}"]`);
   const visivel = (i) => { const r = i.getBoundingClientRect(); return r.width * r.height; };
   const imagemDoPainel = () => {
@@ -324,6 +339,7 @@
     }`);
 
   // Publicidade do próprio PicsArt. O aviso de cookies fica: é uma escolha da pessoa.
+  arranjo.insertRule('[data-testid=generation-download-popover]:has([data-mp-formatos]) :not([data-mp-formatos]):not(:has([data-mp-formatos])){display:none!important}');
   const semAnuncios = new CSSStyleSheet();
   semAnuncios.replaceSync(`
     [data-testid=banner-content]:has([data-testid^=promo-top-banner]),#pnWrapper,[data-testid=special-offer-popup],#app-promo-banner,[data-testid=app-promo-banner-test],[data-testid=app-smart-banner-test],
@@ -372,10 +388,10 @@
     if (img.title !== texto) img.title = texto;
     if (!img.draggable) img.draggable = true;
     const b = q('generation-download-options') && q('generation-download');
-    if (b && b.title !== t('baixar')) b.title = t('baixar');
+    if (b && b.title !== tituloBaixar()) b.title = tituloBaixar();
   };
 
-  // Um Download só: o botão do site baixa o original, e a seta dele continua com os outros formatos.
+  // Um Download só: o botão do site baixa no formato preferido, e a seta mostra todos, sempre a partir do original.
   const seta = () => q('generation-download-options');
   document.addEventListener('click', (e) => {
     if (!e.isTrusted || !seta() || !(e.target instanceof Element) || !e.target.closest('[data-testid="generation-download"]')) return;
@@ -405,10 +421,25 @@
     if (!pop || (noMenu?.isConnected && pop.contains(noMenu))) return;
     const a = originalDe(imagemDoPainel());
     if (!a) return;
+    if (/\.(svg|gif)$/i.test(semParametros(a.url))) return; // o app não converte estes: vale o menu do site
     const [h, r] = caixa();
-    const b = botaoDe('baixar', 'baixar', () => { (seta() || q('generation-download'))?.click(); agir(a, 'baixar'); });
-    b.setAttribute('role', 'menuitem');
-    r.append(el('div', 'nomenu', b));
+    const escolher = (formato, ...dentro) => {
+      const b = el('button', '', ...dentro);
+      b.type = 'button';
+      b.setAttribute('role', 'menuitem');
+      if (formato === ultimo) { b.setAttribute('aria-current', 'true'); b.title = t('ultimoUsado'); }
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (!e.isTrusted) return; (seta() || q('generation-download'))?.click(); agir(a, 'baixar', formato); });
+      return b;
+    };
+    const linha = (formato, nome, dica) => escolher(formato, el('span', '', nome), el('small', '', t(dica)));
+    r.append(el('div', 'formatos',
+      linha('original', t('original'), 'originalDica'),
+      linha('png', 'PNG', 'semPerda'),
+      el('div', 'jpeg', el('span', '', 'JPEG'), ...['baixa', 'media', 'alta'].map((k) => { const b = escolher('jpeg-' + k, t('q_' + k)); b.ariaLabel = 'JPEG, ' + t('q_' + k); return b; })),
+      linha('webp', 'WebP', 'semPerda'),
+      linha('pdf', 'PDF', 'pdfDica'),
+      linha('jxl', 'JPEG XL', 'jxlDica')));
+    h.setAttribute('data-mp-formatos', '');
     pop.prepend(h);
     noMenu = h;
   };
@@ -684,7 +715,15 @@
     const texto = contexto()?.prompt;
     if (cfg && texto && semEspaco(texto) && ultimaIdentidade && !aplicando) invocar('geracao_feita', { config: cfg, texto }).catch(() => {});
   };
-  document.addEventListener('click', (e) => { const b = e.isTrusted && e.target.closest?.('[data-testid="generate-button"]'); if (b && !b.disabled) anotar(); }, true);
+  let gerouEm = 0;
+  document.addEventListener('click', (e) => { const b = e.isTrusted && e.target.closest?.('[data-testid="generate-button"]'); if (b && !b.disabled) { gerouEm = Date.now(); anotar(); } }, true);
+  // Conta com texto, imagem anexada, geração recente ou busca em curso não é fechada sozinha.
+  const ocupada = () => {
+    const texto = contexto()?.prompt ?? q('prompt-editor')?.textContent ?? '';
+    const andando = [...document.querySelectorAll('[data-testid=progress-container],[data-testid=progress-circular]')].some((x) => x.getClientRects().length);
+    return !!semEspaco(texto) || andando || buscas.size > 0 || ocupado || Date.now() - gerouEm < 30 * 60000
+      || !!q('prompt-bar-v2')?.querySelector('img[src^="blob:"],img[src*="cloud-storage"]');
+  };
 
   // ---------- Botão direito, arrastar e atalhos ----------
   const imagemEm = (e) => document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.tagName === 'IMG' && originalDe(x));
@@ -697,7 +736,7 @@
     e.preventDefault(); e.stopPropagation();
     const [h, r] = caixa();
     const item = (nome) => {
-      const b = el('button', '', icone(nome), t(nome));
+      const b = el('button', '', icone(nome), nome === 'baixar' ? tituloBaixar() : t(nome));
       b.setAttribute('role', 'menuitem');
       b.addEventListener('click', (c) => { fecharMenu(); if (c.isTrusted) agir(a, nome); });
       return b;
@@ -734,7 +773,7 @@
     if (!e.isTrusted || !e.ctrlKey || e.altKey || e.repeat) return;
     if (e.shiftKey && e.code === 'KeyC') { e.preventDefault(); e.stopPropagation(); copiarAtual(); }
     if (!e.shiftKey && e.code === 'ArrowUp') { e.preventDefault(); e.stopPropagation(); abrirLateral('prompts'); }
-    if (e.key === 'Enter' && q('prompt-editor')?.contains(e.target)) anotar();
+    if (e.key === 'Enter' && q('prompt-editor')?.contains(e.target)) { gerouEm = Date.now(); anotar(); }
     const n = !e.shiftKey && /^Digit([1-5])$/.exec(e.code)?.[1];
     if (n) { e.preventDefault(); e.stopPropagation(); invocar('atalho_conta', { id: Number(n) }).catch(() => {}); }
   }, true);
@@ -763,6 +802,8 @@
     aviso: (c, tipo, v) => aviso(c, tipo, v),
     perfis: (novos) => { dados = novos; if (!dados.perfis.some((p) => p.id === ativo)) ativo = null; agendar(); },
     usar: (pedido) => { aplicar(pedido); },
+    ocupada,
+    formatos: (padrao, usado) => { preferido = padrao; ultimo = usado; agendar(); },
     voceEsta: (nome, id) => {
       const rotulo = nome || t('conta', { n: id });
       const f = el('span', 'foto', rotulo.replace('@', '').charAt(0).toUpperCase());

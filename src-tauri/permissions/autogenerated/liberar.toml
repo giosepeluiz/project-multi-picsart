@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-liberar"
+description = "Enables the liberar command without any pre-configured scope."
+commands.allow = ["liberar"]
+
+[[permission]]
+identifier = "deny-liberar"
+description = "Denies the liberar command without any pre-configured scope."
+commands.deny = ["liberar"]

@@ -187,7 +187,7 @@ try {
   await ate(async () => (await t1.js('innerWidth')) === 1280, 'painel fechado');
   await barra.clicar('#abrir-config');
   await ate(() => barra.js('innerHeight>300'), 'config');
-  await barra.clicar('#categorias button:nth-child(3)');
+  await barra.clicar('#categorias button:nth-child(4)');
   await salvar(barra, 'g-dados');
   // Exportar e importar pelas janelas do Windows, com arquivo bom e com arquivo estragado.
   const arquivo = path.join(saida, 'perfis ção.json');
@@ -209,8 +209,8 @@ try {
   janela(arquivo);
   await recado('Este arquivo não é');
   confere('arquivo estragado é recusado', true);
-  await barra.clicar('#categorias button:nth-child(2)');
-  await barra.clicar('#corpo .linha:nth-of-type(2) > .pilula');
+  await barra.clicar('#categorias button:nth-child(3)');
+  await barra.clicar('#corpo .linha:nth-of-type(2) > .pilula:last-child');
   await salvar(barra, 'g-remover');
   const erros = [barra, painel, t1, t2].flatMap((x) => x.erros);
   confere('sem erros de script', !erros.length, erros.join(' | '));

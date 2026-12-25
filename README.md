@@ -6,7 +6,7 @@
 
 ### Suas contas do PicsArt AI Playground lado a lado, e a imagem original direto no seu programa.
 
-![Versão](https://img.shields.io/badge/versão-0.2.1_beta-FF47FF?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-0.3.0_beta-FF47FF?style=for-the-badge)
 ![Windows](https://img.shields.io/badge/Windows-11-0078d4?style=for-the-badge)
 [![Licença MIT](https://img.shields.io/badge/licença-MIT-24C7C2?style=for-the-badge)](LICENSE)
 
@@ -26,7 +26,8 @@ Copiar a imagem da tela do PicsArt traz só a prévia. Para ter a imagem complet
 |---|---|
 | 👥 **Até 5 contas** | Começa com uma. O **+** acrescenta outra, e todas continuam logadas |
 | 📋 **Copiar original** | A imagem completa na área de transferência, pronta para colar |
-| 💾 **Baixar original** | O mesmo arquivo do servidor, sem recomprimir, onde você escolher |
+| 💾 **Baixar em seis formatos** | O arquivo original sem recomprimir, ou PNG, JPEG, WebP, PDF e JPEG XL feitos a partir dele |
+| 🧹 **Contas paradas** | A página de uma conta sem uso é fechada e devolve memória, sem sair do login |
 | 🖱️ **Arrastar** | Da página direto para outro programa |
 | 🎛️ **Perfis de geração** | Um clique aplica modelo, resolução, proporção, pensamento e o resto |
 | 📝 **Prompts salvos** | Com campos `[assim]` para preencher, categoria e perfil ligado |
@@ -40,7 +41,7 @@ O app **nunca aperta Generate** nem baixa nada sozinho.
 
 | Sistema | Arquivo | Como abrir |
 |---|---|---|
-| Windows 11 | `Multi-PicsArt-0.2.1-Windows-Portable.zip` | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
+| Windows 11 | `Multi-PicsArt-0.3.0-Windows-Portable.zip` | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
 
 > [!WARNING]
 > O programa não tem assinatura digital, então o Windows pode avisar na primeira vez. Clique em **Mais informações** e **Executar assim mesmo**.

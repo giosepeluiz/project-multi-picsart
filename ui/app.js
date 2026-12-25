@@ -6,6 +6,7 @@ const IDIOMAS = { 'pt-BR': 'Português (Brasil)', 'pt-PT': 'Português (Portugal
 let estado = await invocar('estado');
 let categoria = 'aparencia';
 let confirmar = null; // conta à espera da confirmação de remoção
+let ocupadaConta = null; // conta com algo em andamento, à espera de confirmar a liberação
 let levarPara = '';   // para onde vão os perfis e prompts da conta removida
 
 // ---------- Textos ----------
@@ -67,6 +68,12 @@ const importar = async (conta) => {
   const n = await chamar('importar', { conta });
   if (typeof n === 'number') recado(t(n ? 'importado' : 'importadoNada', { n }));
 };
+const liberar = async (id, forcar) => {
+  const livre = await chamar('liberar', { id, forcar });
+  ocupadaConta = livre === false ? id : null;
+  if (livre) recado(t('liberada'));
+  desenharPainel();
+};
 const contaOuTodas = (id, todas) => el('select', { id, ariaLabel: t('contas') }, el('option', { value: '' }, todas), ...estado.contas.map((c) => el('option', { value: c.id }, nomeDe(c))));
 
 const TELAS = {
@@ -74,6 +81,10 @@ const TELAS = {
     escolha('tema', [['sistema', t('sistema')], ['claro', t('claro')], ['escuro', t('escuro')]]),
     escolha('fonte', [['pequeno', t('pequeno')], ['medio', t('medio')], ['grande', t('grande')], ['muito-grande', t('muitoGrande')]]),
     escolha('idioma', [['sistema', t('sistema')], ...Object.entries(IDIOMAS)]),
+  ],
+  downloads: () => [
+    escolha('formato', [['original', t('original')], ['ultimo', t('ultimo')], ['png', 'PNG'], ...['baixa', 'media', 'alta'].map((k) => ['jpeg-' + k, `JPEG, ${t('q_' + k)}`]), ['webp', 'WebP'], ['pdf', 'PDF'], ['jxl', 'JPEG XL']]),
+    el('p', { className: 'cinza', style: 'margin-top:16px' }, t('formatosDica')),
   ],
   contas: () => [
     el('p', { className: 'cinza' }, t('contasDica')),
@@ -88,10 +99,19 @@ const TELAS = {
           el('button', { className: 'pilula', onclick: () => { confirmar = null; desenharPainel(); } }, t('cancelar')),
           el('button', { className: 'pilula perigo', onclick: async (e) => { e.target.disabled = true; confirmar = null; await chamar('remover', { id: c.id, copiarPara: Number(levarPara) || null }); desenharPainel(); } }, t('remover')));
       }
+      if (ocupadaConta === c.id) {
+        return el('div', { className: 'linha confirma', role: 'alertdialog' }, el('p', {}, t('confirmaLiberar', { nome: nomeDe(c) })),
+          el('button', { className: 'pilula', onclick: () => { ocupadaConta = null; desenharPainel(); } }, t('cancelar')),
+          el('button', { className: 'pilula perigo', onclick: () => liberar(c.id, true) }, t('liberarMesmo')));
+      }
+      const aberta = estado.abertas.includes(c.id);
       return el('div', { className: 'linha' }, f,
         el('input', { value: c.apelido || '', placeholder: c.nome || t('conta', { n: c.id }), maxLength: 40, ariaLabel: t('apelido'), onchange: (e) => chamar('renomear', { id: c.id, apelido: e.target.value }) }),
+        el('small', { className: 'cinza' }, t(c.id === estado.ativa ? 'emUso' : aberta ? 'aberta' : 'fechada')),
+        aberta && c.id !== estado.ativa ? el('button', { className: 'pilula', title: t('liberarDica'), onclick: () => liberar(c.id, false) }, t('liberar')) : '',
         el('button', { className: 'pilula', onclick: () => { confirmar = c.id; levarPara = ''; desenharPainel(); } }, t('remover')));
     }),
+    escolha('memoria', [['15', t('minutos', { n: 15 })], ['30', t('minutos', { n: 30 })], ['60', t('minutos', { n: 60 })], ['nunca', t('nunca')]]),
   ],
   dados: () => [
     el('p', { className: 'cinza' }, t('dadosDica')),
@@ -126,7 +146,7 @@ const TELAS = {
   },
 };
 const desenharPainel = () => {
-  $('#categorias').replaceChildren(...Object.keys(TELAS).map((c) => el('button', { role: 'tab', ariaSelected: String(c === categoria), onclick: () => { categoria = c; confirmar = null; recado(); desenharPainel(); $('#corpo').scrollTop = 0; } }, t(c))));
+  $('#categorias').replaceChildren(...Object.keys(TELAS).map((c) => el('button', { role: 'tab', ariaSelected: String(c === categoria), onclick: () => { categoria = c; confirmar = ocupadaConta = null; recado(); desenharPainel(); $('#corpo').scrollTop = 0; } }, t(c))));
   const foco = document.activeElement?.id;
   $('#corpo').replaceChildren(...TELAS[categoria]());
   if (foco) document.getElementById(foco)?.focus();
@@ -139,7 +159,7 @@ const abrirPainel = async () => {
 };
 const fecharPainel = async () => {
   document.activeElement?.blur(); // grava um apelido ainda em edição
-  confirmar = null;
+  confirmar = ocupadaConta = null;
   await invocar('modal', { aberto: false });
   $('#fundo').hidden = true;
   recado();

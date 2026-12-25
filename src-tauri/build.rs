@@ -1,5 +1,7 @@
 /// Declara os comandos do app para que o Tauri negue qualquer um que a tela não tenha permissão de chamar.
 fn main() {
+    // Compila a libjxl (JPEG XL) junto; precisa de CMake e Ninja.
+    jpegxl_src::build();
     let comandos = tauri_build::AppManifest::new().commands(&[
         "estado", "trocar", "adicionar", "renomear", "remover", "navegar", "modal",
         "definir", "abrir_link", "janela", "tecnicas",
@@ -8,7 +10,7 @@ fn main() {
         "geracao_ler", "geracao_ultima", "geracao_modo", "geracao_feita", "perfil_atualizar", "lateral",
         "painel", "perfil_salvar", "prompt_salvar", "item_excluir", "item_ordenar", "item_copiar", "inicio_definir",
         "repor_fabrica", "perfil_usar", "prompt_usar", "historico", "historico_usar", "historico_limpar",
-        "exportar", "importar", "painel_conta",
+        "exportar", "importar", "painel_conta", "liberar",
     ]);
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(comandos)).expect("falha no tauri-build");
 }

@@ -5,12 +5,15 @@ mod banco;
 mod biblioteca;
 mod comandos;
 mod entregas;
+mod formatos;
 mod geracao;
 mod imagem;
+mod jxl;
+mod memoria;
 mod navegador;
 mod pastas;
 
-use std::{path::PathBuf, sync::Mutex};
+use std::{collections::HashMap, path::PathBuf, sync::Mutex, time::Instant};
 use tauri::{Manager, WindowEvent};
 
 /// Qual conta aparece e se há um painel aberto por cima do site.
@@ -27,6 +30,10 @@ pub struct App {
     pub banco: Mutex<rusqlite::Connection>,
     pub tela: Mutex<Tela>,
     pub entregas: Mutex<entregas::Entregas>,
+    /// Quando cada conta aberta saiu da tela.
+    pub saidas: Mutex<HashMap<i64, Instant>>,
+    /// Uma troca ou um fechamento de conta por vez.
+    pub troca: Mutex<()>,
 }
 
 impl App {
@@ -35,7 +42,14 @@ impl App {
     }
     pub fn preferencia(&self, chave: &str) -> String {
         let v = banco::preferencia(&self.banco.lock().unwrap(), chave).ok().flatten();
-        v.unwrap_or_else(|| if chave == "fonte" { "medio".into() } else { "sistema".into() })
+        let padrao = match chave {
+            "fonte" => "medio",
+            "formato" => "original",
+            "ultimoFormato" => "",
+            "memoria" => "30",
+            _ => "sistema",
+        };
+        v.unwrap_or_else(|| padrao.into())
     }
 }
 
@@ -65,6 +79,8 @@ fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         banco: Mutex::new(banco),
         tela: Mutex::new(Tela { ativa: conta.id, ..Default::default() }),
         entregas: Default::default(),
+        saidas: Default::default(),
+        troca: Default::default(),
     };
     pastas::limpar_temporarios(&estado.temp());
     app.manage(estado);
@@ -72,6 +88,7 @@ fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     navegador::criar_janela(h)?;
     navegador::abrir_conta(h, &conta)?;
     navegador::arrumar(h);
+    memoria::vigiar(h.clone());
     Ok(())
 }
 
@@ -90,7 +107,7 @@ fn main() {
             tecnicas, identidade, atalho_conta, entrega_inicio, entrega_parte, entrega_fim, entrega_cancelar, copiar,
             baixar, arrastar, geracao_ler, geracao_ultima, geracao_modo, geracao_feita, perfil_atualizar, lateral, painel,
             perfil_salvar, prompt_salvar, item_excluir, item_ordenar, item_copiar, inicio_definir, repor_fabrica, perfil_usar,
-            prompt_usar, historico, historico_usar, historico_limpar, exportar, importar, painel_conta
+            prompt_usar, historico, historico_usar, historico_limpar, exportar, importar, painel_conta, liberar
         ])
         .setup(iniciar_ou_avisar)
         .on_window_event(|j, e| match e {
