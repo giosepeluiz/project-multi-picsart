@@ -1,6 +1,6 @@
 // Painel da foto: as duas versões do site, em vários tamanhos. Uso: node modal.mjs <app.exe> <pasta-com-cert-e-imagens> <pasta-de-saida>
 import { ate, dormir } from './cdp.mjs';
-import { abrir, barra, confere, falhou, fechar, salvar, telaNova, terminar } from './preparar.mjs';
+import { abrir, barra, confere, emPortugues, falhou, fechar, salvar, telaNova, terminar } from './preparar.mjs';
 
 let t;
 const caixa = (sel) => t.js(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});if(!e)return null;const r=e.getBoundingClientRect();return {x:r.x,y:r.y,d:r.right,b:r.bottom,l:r.width,a:r.height}})()`);
@@ -10,7 +10,8 @@ const inteiro = (id) => t.js(`(()=>{const p=document.querySelector('${T(id)}');c
 
 try {
   await abrir();
-  await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"pt-BR"})');
+  await emPortugues();
+  await barra.js('__TAURI_INTERNALS__.invoke("navegar",{acao:"recarregar"})');
   t = await telaNova(async (x) => { await ate(async () => (await x.sombra()).some((y) => y.tag === 'P' && y.texto), 'frase do carregamento', 8000); await salvar(x, 'm-carregando'); });
   await dormir(800);
   confere('publicidade escondida desde o começo', await t.js('["#anuncio","#pnCard","[data-testid=special-offer-popup]"].every(s=>!document.querySelector(s).getClientRects().length)'));

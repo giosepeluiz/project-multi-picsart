@@ -6,7 +6,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { ate, dormir } from './cdp.mjs';
 import { af, criarCena, fecharCena, sessao, usarSessao } from './cena.mjs';
-import { abrir, aviso, barra, confere, entrar, falhou, fechar, salvar, sim, telaNova, terminar } from './preparar.mjs';
+import { abrir, aviso, barra, confere, emPortugues, entrar, falhou, fechar, salvar, sim, telaNova, terminar } from './preparar.mjs';
 
 /** Pixels de um PNG de 8 bits por canal, em RGBA. */
 const lerPng = (b) => {
@@ -31,7 +31,7 @@ const MODOS = { preencher: 1, caber: 2, esticar: 3 };
 try {
   await criarCena('RGBA8');
   await abrir();
-  await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"pt-BR"})');
+  await emPortugues();
   const t = await telaNova();
   await entrar(t, 'conta_um');
   const foto = async (id) => { await t.js(`document.querySelector('${T('panel-close')}')?.click()`); await t.clicar('#g-' + id); await ate(() => t.js('document.querySelector("#aberta").title === "Arraste a imagem para outro app"'), 'original pronto', 60000); };

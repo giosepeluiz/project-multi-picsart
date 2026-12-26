@@ -1,0 +1,11 @@
+Multi PicsArt {versao}, versão portátil
+
+1. Extraia a pasta inteira para um lugar fora da nuvem (não use Google Drive, OneDrive ou Dropbox).
+2. Abra "Multi PicsArt.exe".
+3. Entre com e-mail e senha. A entrada com Google não funciona dentro de um app.
+4. O + acrescenta outra conta, até 5.
+
+Já usa uma versão anterior? Feche o app e troque só o "Multi PicsArt.exe". Mantenha a sua pasta "dados".
+
+Se o Windows avisar: Mais informações > Executar assim mesmo. O programa não tem assinatura digital.
+A pasta "dados" contém as suas sessões e os seus textos: não compartilhe.

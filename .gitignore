@@ -1,6 +1,8 @@
 # Compilação e builds
 target/
 src-tauri/gen/
+installer/gen/
+installer/payload/
 releases/*
 !releases/README.md
 !releases/.gitkeep
@@ -37,3 +39,16 @@ docs/plano/
 # Material original do projeto (fica só na máquina)
 Multi-PicsArt.zip
 desktop.ini
+
+# Android
+android/.gradle/
+android/.kotlin/
+android/**/build/
+android/nativo/target/
+android/app/src/main/jniLibs/
+local.properties
+*.apk
+*.aab
+*.jks
+*.keystore
+*.so

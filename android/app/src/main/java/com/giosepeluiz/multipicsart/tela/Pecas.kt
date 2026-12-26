@@ -1,0 +1,244 @@
+package com.giosepeluiz.multipicsart.tela
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.IconButtonDefaults
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import com.giosepeluiz.multipicsart.R
+import com.giosepeluiz.multipicsart.imagem.Miniaturas
+import com.giosepeluiz.multipicsart.texto.t
+
+val cinza @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
+val borda @Composable get() = MaterialTheme.colorScheme.outlineVariant
+
+@Composable
+fun Icone(@DrawableRes desenho: Int, descricao: String? = null, tamanho: Dp = 22.dp, cor: Color = LocalContentColor.current) = Icon(painterResource(desenho), descricao, Modifier.size(tamanho), cor)
+
+/** Botão só com ícone, com área de toque de 48 dp e nome para o leitor de tela. */
+@Composable
+fun BotaoIcone(@DrawableRes desenho: Int, descricao: String, modifier: Modifier = Modifier, cor: Color = LocalContentColor.current, ativo: Boolean = true, aoTocar: () -> Unit) =
+    IconButton(aoTocar, modifier.size(48.dp), ativo, IconButtonDefaults.iconButtonColors(contentColor = cor)) { Icon(painterResource(desenho), descricao, Modifier.size(22.dp)) }
+
+@Composable
+fun Pilula(texto: String, modifier: Modifier = Modifier, @DrawableRes icone: Int? = null, destaque: Boolean = false, perigo: Boolean = false, ativo: Boolean = true, aoTocar: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val cores = when {
+        destaque -> ButtonDefaults.buttonColors(c.primary, c.onPrimary)
+        perigo -> ButtonDefaults.buttonColors(c.error, c.onError)
+        else -> ButtonDefaults.buttonColors(c.surfaceVariant, c.onSurface)
+    }
+    Button(aoTocar, modifier.heightIn(min = 48.dp), ativo, CircleShape, cores, contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp)) {
+        if (icone != null) { Icone(icone, tamanho = 20.dp); Spacer(Modifier.size(8.dp)) }
+        Text(texto, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** Opção que liga e desliga, em forma de ficha. */
+@Composable
+fun Ficha(texto: String, marcada: Boolean, modifier: Modifier = Modifier, ponto: Color? = null, aoTocar: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Surface(
+        aoTocar, modifier.heightIn(min = 48.dp).padding(vertical = 4.dp).semantics { selected = marcada; role = Role.Button }, shape = CircleShape,
+        color = if (marcada) c.onSurface else Color.Transparent, contentColor = if (marcada) c.surface else c.onSurface, border = BorderStroke(1.dp, if (marcada) c.onSurface else c.outline),
+    ) {
+        Row(Modifier.padding(horizontal = 14.dp, vertical = 8.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+            if (ponto != null) Box(Modifier.size(12.dp).clip(CircleShape).background(ponto))
+            Text(texto, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        }
+    }
+}
+
+/** Uma escolha entre poucas, com as opções todas à vista. */
+@Composable
+fun <T> Escolha(opcoes: List<Pair<T, String>>, atual: T, modifier: Modifier = Modifier, aoEscolher: (T) -> Unit) =
+    FlowRow(modifier, Arrangement.spacedBy(8.dp)) { opcoes.forEach { (v, nome) -> Ficha(nome, v == atual) { aoEscolher(v) } } }
+
+@Composable
+fun Campo(
+    valor: String, aoMudar: (String) -> Unit, modifier: Modifier = Modifier, rotulo: String? = null, dica: String? = null, linhas: Int = 1, maximo: Int = 80,
+    @DrawableRes icone: Int? = null, limpar: Boolean = false, acao: ImeAction = ImeAction.Done, aoConfirmar: (() -> Unit)? = null, erro: Boolean = false,
+) {
+    val foco = LocalFocusManager.current
+    OutlinedTextField(
+        valor, { s -> aoMudar(if (linhas == 1) s.replace('\n', ' ').take(maximo) else s.take(maximo)) }, modifier.fillMaxWidth(), singleLine = linhas == 1, minLines = linhas, isError = erro,
+        label = rotulo?.let { { Text(it) } }, placeholder = dica?.let { { Text(it, color = cinza) } }, shape = MaterialTheme.shapes.small,
+        leadingIcon = icone?.let { { Icone(it, cor = cinza) } },
+        trailingIcon = if (limpar && valor.isNotEmpty()) { { BotaoIcone(R.drawable.ic_fechar, t("limparCampo")) { aoMudar("") } } } else null,
+        keyboardOptions = KeyboardOptions(KeyboardCapitalization.Sentences, imeAction = if (linhas == 1) acao else ImeAction.Default),
+        keyboardActions = KeyboardActions(onDone = { foco.clearFocus(); aoConfirmar?.invoke() }, onSearch = { foco.clearFocus() }),
+        colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = MaterialTheme.colorScheme.secondary, focusedLabelColor = MaterialTheme.colorScheme.secondary, unfocusedBorderColor = borda, cursorColor = MaterialTheme.colorScheme.secondary),
+    )
+}
+
+/** Quando a pessoa sai da caixa de texto. */
+@Composable
+fun Modifier.aoPerderFoco(f: () -> Unit): Modifier {
+    var dentro by remember { mutableStateOf(false) }
+    return onFocusChanged { if (dentro && !it.isFocused) f(); dentro = it.isFocused }
+}
+
+@Composable
+fun Cartao(modifier: Modifier = Modifier, marcado: Boolean = false, aoTocar: (() -> Unit)? = null, conteudo: @Composable ColumnScope.() -> Unit) {
+    val c = MaterialTheme.colorScheme
+    val linha = BorderStroke(if (marcado) 2.dp else 1.dp, if (marcado) c.primary else c.outlineVariant)
+    if (aoTocar == null) Surface(modifier.fillMaxWidth(), MaterialTheme.shapes.medium, c.surfaceContainer, border = linha) { Column(content = conteudo) }
+    else Surface(aoTocar, modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = c.surfaceContainer, border = linha) { Column(content = conteudo) }
+}
+
+@Composable
+fun Titulo(texto: String, modifier: Modifier = Modifier) = Text(texto, modifier.semantics { heading() }, style = MaterialTheme.typography.titleMedium)
+
+@Composable
+fun Explicacao(texto: String, modifier: Modifier = Modifier) = Text(texto, modifier, color = cinza, style = MaterialTheme.typography.bodySmall)
+
+data class Item(val texto: String, @DrawableRes val icone: Int? = null, val perigo: Boolean = false, val aoTocar: () -> Unit)
+
+/** Botão de três pontos com o seu menu. */
+@Composable
+fun Menu(descricao: String, itens: List<Item>, modifier: Modifier = Modifier, @DrawableRes desenho: Int = R.drawable.ic_menu, cor: Color = LocalContentColor.current) {
+    var aberto by remember { mutableStateOf(false) }
+    Box(modifier) {
+        BotaoIcone(desenho, descricao, cor = cor) { aberto = true }
+        DropdownMenu(aberto, { aberto = false }, shape = MaterialTheme.shapes.medium, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
+            for (i in itens) {
+                val c = if (i.perigo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+                DropdownMenuItem({ Text(i.texto, color = c, style = MaterialTheme.typography.bodyLarge) }, { aberto = false; i.aoTocar() }, leadingIcon = i.icone?.let { { Icone(it, cor = c) } })
+            }
+        }
+    }
+}
+
+/** Escolha entre muitas, numa lista que abre. */
+@Composable
+fun <T> Lista(rotulo: String, opcoes: List<Pair<T, String>>, atual: T, modifier: Modifier = Modifier, aoEscolher: (T) -> Unit) {
+    var aberta by remember { mutableStateOf(false) }
+    Column(modifier) {
+        Explicacao(rotulo, Modifier.padding(start = 4.dp, bottom = 4.dp))
+        Box {
+            Surface({ aberta = true }, Modifier.fillMaxWidth().heightIn(min = 52.dp), shape = MaterialTheme.shapes.small, color = Color.Transparent, border = BorderStroke(1.dp, borda)) {
+                Row(Modifier.padding(horizontal = 14.dp, vertical = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Text(opcoes.firstOrNull { it.first == atual }?.second.orEmpty(), Modifier.weight(1f), style = MaterialTheme.typography.bodyLarge)
+                    Icone(R.drawable.ic_abrir, cor = cinza)
+                }
+            }
+            DropdownMenu(aberta, { aberta = false }, shape = MaterialTheme.shapes.medium, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                for ((v, nome) in opcoes) DropdownMenuItem(
+                    { Text(nome, style = MaterialTheme.typography.bodyLarge) }, { aberta = false; aoEscolher(v) },
+                    trailingIcon = if (v == atual) { { Icone(R.drawable.ic_certo) } } else null,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun Confirmar(titulo: String, texto: String?, sim: String, aoFechar: () -> Unit, perigo: Boolean = true, meio: @Composable () -> Unit = {}, aoConfirmar: () -> Unit) = AlertDialog(
+    aoFechar, { TextButton({ aoFechar(); aoConfirmar() }) { Text(sim, color = if (perigo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) } },
+    dismissButton = { TextButton(aoFechar) { Text(t("cancelar"), color = MaterialTheme.colorScheme.onSurface) } },
+    title = { Text(titulo, style = MaterialTheme.typography.titleLarge) },
+    text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { if (texto != null) Text(texto, style = MaterialTheme.typography.bodyMedium); meio() } },
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+)
+
+/** Tela inteira por cima do site: seta de voltar, título e, em telas largas, conteúdo numa coluna confortável. */
+@Composable
+fun Pagina(titulo: String, aoVoltar: () -> Unit, acoes: @Composable RowScope.() -> Unit = {}, conteudo: @Composable ColumnScope.() -> Unit) =
+    Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+        Column(Modifier.windowInsetsPadding(WindowInsets.safeDrawing).imePadding(), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.widthIn(max = 720.dp).fillMaxWidth().padding(horizontal = 4.dp, vertical = 4.dp), Arrangement.spacedBy(4.dp), Alignment.CenterVertically) {
+                BotaoIcone(R.drawable.ic_voltar, t("voltar"), aoTocar = aoVoltar)
+                Text(titulo, Modifier.weight(1f).semantics { heading() }, style = MaterialTheme.typography.titleLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                acoes()
+            }
+            Column(Modifier.widthIn(max = 720.dp).weight(1f).fillMaxWidth(), content = conteudo)
+        }
+    }
+
+/** Conteúdo de uma tela que rola, com espaço igual entre as partes. */
+@Composable
+fun Rolagem(espaco: Dp, conteudo: @Composable ColumnScope.() -> Unit) =
+    Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(16.dp, 8.dp, 16.dp, 32.dp), Arrangement.spacedBy(espaco), content = conteudo)
+
+/** Imagem pequena, com fundo neutro enquanto não chega. */
+@Suppress("ProduceStateDoesNotAssignValue") // Engano do Lint: o valor é posto ali mesmo.
+@Composable
+fun Miniatura(origem: Any?, descricao: String?, modifier: Modifier = Modifier, lado: Int = 320, reserva: @Composable () -> Unit = {}) {
+    val imagem by produceState(Miniaturas.pronta(origem), origem) { value = Miniaturas.buscar(origem, lado) }
+    Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center) {
+        imagem?.let { Image(it.asImageBitmap(), descricao, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: reserva()
+    }
+}
+
+/** Foto de quem está na conta, ou o número dela, com o anel da cor da conta. */
+@Composable
+fun Avatar(conta: Long, foto: String?, ativo: Boolean, tamanho: Dp = 34.dp) {
+    val cor = CoresDasContas[((conta - 1) % 5).toInt()]
+    Miniatura(foto, null, Modifier.size(tamanho).border(if (ativo) 2.dp else 1.dp, cor, CircleShape).padding(3.dp).clip(CircleShape), 96) {
+        Text("$conta", style = MaterialTheme.typography.labelMedium)
+    }
+}

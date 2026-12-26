@@ -28,7 +28,25 @@ export const abrir = async () => {
   barra = await ligar(await ate(async () => (await telas(PORTA)).find((t) => t.url.includes('tauri.localhost')), 'barra', 30000));
   await ate(() => barra.js('!!document.querySelector(".conta")'), 'contas na barra');
 };
+/** Põe o app em português e espera o site, que recarrega se já tinha lido outro idioma. */
+export const emPortugues = async () => {
+  await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"pt-BR"})');
+  let visto = 'nenhuma tela do site';
+  await ate(async () => {
+    const t = await ligar((await telas(PORTA)).find((x) => x.url.includes('picsart.com')));
+    try {
+      visto = await t.js("JSON.stringify([window.primeiraLingua, document.readyState, !!document.querySelector('#g-grande'), !!window.__multiPicsart, !document.querySelector('[data-mp-carregando]')])");
+      return /^\["pt[^"]*","complete",true,true,true\]$/.test(visto);
+    } finally { t.fechar(); }
+  }, 'site em português').catch((e) => { throw new Error(`${e.message} ${visto}`); });
+};
 export const fechar = async () => { const fim = new Promise((r) => app.on('exit', r)); await barra.clicar('[data-janela=fechar]').catch(() => {}); await Promise.race([fim, dormir(8000).then(() => { throw new Error('não fechou'); })]); };
+/** Abre uma categoria das Configurações pelo nome: a posição muda quando entra uma nova. */
+export const categoria = async (nome) => {
+  const n = await barra.js(`[...document.querySelectorAll('#categorias button')].findIndex((b) => b.textContent === ${JSON.stringify(nome)}) + 1`);
+  if (!n) throw new Error('sem a categoria ' + nome);
+  await barra.clicar(`#categorias button:nth-child(${n})`);
+};
 const vistas = new Set();
 // Espera o carregamento sair da frente; antes disso, entrega a tela a quem quiser olhar.
 export const telaNova = async (durante) => { const a = await ate(async () => (await telas(PORTA)).find((t) => t.url.includes('picsart.com') && !vistas.has(t.id)), 'tela da conta'); vistas.add(a.id); const t = await ligar(a); await ate(() => t.js('!!document.querySelector("#g-grande") && !!window.__multiPicsart'), 'site'); await durante?.(t); await ate(() => t.js('!document.querySelector("[data-mp-carregando]")'), 'carregamento sair', 12000); return t; };

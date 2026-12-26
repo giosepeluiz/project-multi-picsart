@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sincronia-convidar"
+description = "Enables the sincronia_convidar command without any pre-configured scope."
+commands.allow = ["sincronia_convidar"]
+
+[[permission]]
+identifier = "deny-sincronia-convidar"
+description = "Denies the sincronia_convidar command without any pre-configured scope."
+commands.deny = ["sincronia_convidar"]

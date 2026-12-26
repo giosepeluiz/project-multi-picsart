@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { ate, dormir } from './cdp.mjs';
 import { af, criarCena, fecharCena } from './cena.mjs';
-import { abrir, aviso, barra, confere, entrar, falhou, fechar, salvar, telaNova, terminar } from './preparar.mjs';
+import { abrir, aviso, barra, confere, emPortugues, entrar, falhou, fechar, salvar, telaNova, terminar } from './preparar.mjs';
 
 const sobras = () => fs.readdirSync(path.join(os.homedir(), 'Desktop')).filter((x) => x.startsWith('multi-picsart-temp-'));
 let t;
@@ -25,7 +25,7 @@ try {
   await criarCena('RGBA8');
   await abrir();
   t = await telaNova();
-  await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"pt-BR"})');
+  await emPortugues();
   await entrar(t, 'conta_um');
   await t.clicar('[data-testid=mode-tab-image]');
   await af('d.selection=Selection.create(d,[]);return 1');

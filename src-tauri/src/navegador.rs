@@ -107,7 +107,30 @@ pub fn abrir_painel(app: &AppHandle, aba: &str) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Pasta da sessão de uma conta. No Windows e no Mac o perfil já separa as contas dentro da mesma pasta; no Linux, cada uma tem a sua.
+fn pasta_da_conta(s: &App, perfil: &str) -> std::path::PathBuf {
+    let base = s.dados.join("navegador");
+    if cfg!(target_os = "linux") { base.join(perfil) } else { base }
+}
+
+/// Apaga a sessão de uma conta removida, depois de a tela dela fechar.
+pub async fn apagar_sessao(app: &AppHandle, perfil: &str) -> bool {
+    let Some(id) = crate::perfil_bytes(perfil) else { return false };
+    #[cfg(target_os = "linux")]
+    {
+        let _ = id; // só confere que o nome é mesmo o de um perfil, e não um caminho qualquer
+        let p = pasta_da_conta(&app.state::<App>(), perfil);
+        !p.exists() || std::fs::remove_dir_all(p).is_ok()
+    }
+    #[cfg(not(target_os = "linux"))]
+    app.remove_profile(id).await.is_ok()
+}
+
+#[cfg(not(windows))]
+fn memoria(_: &Webview, _: bool) {}
+
 /// Conta parada devolve memória, mas a página segue rodando: uma geração em andamento termina.
+#[cfg(windows)]
 fn memoria(w: &Webview, baixa: bool) {
     use webview2_com::Microsoft::Web::WebView2::Win32::*;
     use windows_core::Interface;
@@ -141,6 +164,64 @@ pub fn script_textos(idioma: &str) -> String {
         include_str!("../../ui/textos.json"),
         serde_json::to_string(idioma).unwrap_or_else(|_| "\"sistema\"".into())
     )
+}
+
+/// Deixa o idioma novo pronto para as próximas páginas desta tela, antes de qualquer código do site.
+pub fn lembrar_lingua(s: &App, w: &Webview, idioma: &str) {
+    s.linguas.lock().unwrap().insert(w.label().into(), (idioma.into(), 3));
+    script_de_abertura(w, idioma);
+}
+
+/// O script de abertura guarda o idioma de quando a tela foi criada; o `eval` pode chegar tarde.
+#[cfg(windows)]
+fn script_de_abertura(w: &Webview, idioma: &str) {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    use webview2_com::AddScriptToExecuteOnDocumentCreatedCompletedHandler as Fim;
+    static VEZ: AtomicU32 = AtomicU32::new(1);
+    let (vez, valor) = (VEZ.fetch_add(1, Ordering::Relaxed), serde_json::Value::from(idioma));
+    // Os scripts se somam e a ordem entre eles não é garantida: vale o de número maior.
+    let script = format!("if(window.top===window&&!(window.__mpIdioma?.n>{vez}))window.__mpIdioma={{n:{vez},v:{valor}}};");
+    let _ = w.with_webview(move |p| {
+        // SAFETY: chamada COM na linha principal, com o controlador vivo dado pelo Tauri.
+        unsafe {
+            if let Ok(c) = p.controller().CoreWebView2() {
+                let _ = c.AddScriptToExecuteOnDocumentCreated(&windows_core::HSTRING::from(script), &Fim::create(Box::new(|_, _| Ok(()))));
+            }
+        }
+    });
+}
+
+/// No Linux os scripts rodam na ordem em que entraram: o último idioma vence.
+#[cfg(target_os = "linux")]
+fn script_de_abertura(w: &Webview, idioma: &str) {
+    use webkit2gtk::{UserContentInjectedFrames, UserContentManagerExt, UserScript, UserScriptInjectionTime, WebViewExt};
+    let script = format!("window.__mpIdioma={{n:1,v:{}}};", serde_json::Value::from(idioma));
+    let _ = w.with_webview(move |p| {
+        if let Some(c) = p.inner().user_content_manager() {
+            c.add_script(&UserScript::new(&script, UserContentInjectedFrames::TopFrame, UserScriptInjectionTime::Start, &[], &[]));
+        }
+    });
+}
+
+/// No Mac vale o idioma mandado quando a página começa a abrir: lá o aviso já chega com a página nova.
+#[cfg(target_os = "macos")]
+fn script_de_abertura(_: &Webview, _: &str) {}
+
+/// Uma troca feita com a tela ainda sendo criada não a encontra: ela seguiria no idioma antigo até ser aberta de novo.
+fn alcancar_lingua(s: &App, w: &Webview, idioma: &str) {
+    let atrasada = s.linguas.lock().unwrap().get(w.label()).is_some_and(|(l, _)| l != idioma);
+    if atrasada {
+        lembrar_lingua(s, w, idioma);
+    }
+}
+
+/// Se ainda vale conferir o idioma nesta abertura. O limite impede a página de recarregar em círculo.
+fn conferir_lingua(s: &App, nome: &str) -> bool {
+    s.linguas.lock().unwrap().get_mut(nome).is_some_and(|(_, faltam)| {
+        let vale = *faltam > 0;
+        *faltam = faltam.saturating_sub(1);
+        vale
+    })
 }
 
 /// Idioma que o site lê ao abrir: o mesmo do app.
@@ -190,11 +271,13 @@ pub fn abrir_conta(app: &AppHandle, conta: &Conta) -> tauri::Result<()> {
     });
     let (a1, a2) = (app.clone(), app.clone());
     let nome2 = nome.clone();
+    let idioma = app.state::<App>().preferencia("idioma");
+    app.state::<App>().linguas.lock().unwrap().insert(nome.clone(), (idioma.clone(), 0));
     let b = WebviewBuilder::new(&nome, WebviewUrl::External(INICIO.parse().expect("endereço fixo")))
-        .data_directory(app.state::<App>().dados.join("navegador"))
+        .data_directory(pasta_da_conta(&app.state::<App>(), &conta.perfil))
         .profile_identifier(perfil)
         .disable_drag_drop_handler()
-        .initialization_script(script_pagina(&app.state::<App>().preferencia("idioma")))
+        .initialization_script(script_pagina(&idioma))
         .on_navigation(move |u| {
             if url_picsart(u) || u.as_str() == "about:blank" {
                 return true;
@@ -221,10 +304,15 @@ pub fn abrir_conta(app: &AppHandle, conta: &Conta) -> tauri::Result<()> {
                 let (app, nome) = (app.clone(), w.label().to_string());
                 std::thread::spawn(move || revelar(&app, &nome));
                 // Antes de o site desenhar os menus.
-                let _ = w.eval(script_lingua(&s.preferencia("idioma")));
+                let idioma = s.preferencia("idioma");
+                alcancar_lingua(&s, &w, &idioma);
+                let _ = w.eval(script_lingua(&idioma));
                 let _ = w.eval(script_foco(&s));
             } else {
                 let _ = w.eval(script_textos(&s.preferencia("idioma")));
+                if conferir_lingua(&s, w.label()) {
+                    let _ = w.eval("window.__multiPicsart?.linguaCerta();");
+                }
                 let _ = w.eval(script_formatos(&s));
                 let _ = w.eval(script_foco(&s));
             }

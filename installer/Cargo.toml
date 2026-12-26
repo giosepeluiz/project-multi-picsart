@@ -1,0 +1,31 @@
+[package]
+name = "multi-picsart-installer"
+# A versão mostrada e gravada é a de src-tauri/Cargo.toml: o build.rs lê de lá.
+version = "0.0.0"
+edition = "2021"
+license = "MIT"
+authors = ["Giosepe Luiz dos Santos"]
+description = "Instalador do Multi PicsArt para Windows"
+
+[features]
+custom-protocol = ["tauri/custom-protocol"]
+default = ["custom-protocol"]
+
+[build-dependencies]
+tauri-build = "2.8"
+
+[dependencies]
+rfd = "0.18"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tauri = "2.13"
+winreg = "0.56"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+tempfile = "3"
+
+[profile.release]
+lto = "thin"
+strip = true

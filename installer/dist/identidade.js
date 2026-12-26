@@ -1,0 +1,25 @@
+// Tudo o que é próprio do Multi PicsArt no instalador. Cada texto vem em pt-PT, pt-BR, en e es, por esta ordem.
+'use strict';
+const IDENTIDADE = {
+  nome: 'Multi PicsArt',
+  textos: {
+    versao: ['Versão {v}', 'Versão {v}', 'Version {v}', 'Versión {v}'],
+    oque: ['Um navegador só para o PicsArt AI Playground: até cinco contas lado a lado, prompts guardados e a imagem original a um clique.', 'Um navegador só para o PicsArt AI Playground: até cinco contas lado a lado, prompts salvos e a imagem original a um clique.', 'A browser made for PicsArt AI Playground: up to five accounts side by side, saved prompts and the original image one click away.', 'Un navegador solo para PicsArt AI Playground: hasta cinco cuentas a la vez, prompts guardados y la imagen original a un clic.'],
+    prontoTexto: ['Abra o app e inicie sessão na sua conta do PicsArt. O botão + adiciona as outras contas.', 'Abra o app e entre na sua conta do PicsArt. O botão + adiciona as outras contas.', 'Open the app and sign in to your PicsArt account. The + button adds the others.', 'Abra la app e inicie sesión en su cuenta de PicsArt. El botón + añade las demás.'],
+    removerTexto: ['O programa e os atalhos saem deste computador. As suas imagens e a sua conta no PicsArt não são alteradas.', 'O programa e os atalhos saem deste computador. Suas imagens e sua conta no PicsArt não são alteradas.', 'The program and its shortcuts leave this computer. Your images and your PicsArt account are not changed.', 'El programa y los accesos directos salen de este equipo. Sus imágenes y su cuenta de PicsArt no cambian.'],
+    perda: ['As contas com sessão iniciada, os prompts, os modelos e as definições saem de vez. Não dá para desfazer.', 'As contas conectadas, os prompts, os modelos e as configurações saem de vez. Não dá para desfazer.', 'Signed-in accounts, prompts, templates and settings are gone for good. This cannot be undone.', 'Las cuentas abiertas, los prompts, las plantillas y los ajustes se borran del todo. No se puede deshacer.'],
+    credito: ['Criado por Giosepe Luiz dos Santos com a ajuda do Claude. Projeto independente, sem ligação ao PicsArt.', 'Criado por Giosepe Luiz dos Santos com a ajuda do Claude. Projeto independente, sem ligação com o PicsArt.', 'Created by Giosepe Luiz dos Santos with the help of Claude. Independent project, not affiliated with PicsArt.', 'Creado por Giosepe Luiz dos Santos con la ayuda de Claude. Proyecto independiente, sin relación con PicsArt.']
+  },
+  dicas: [
+    ['Cada conta tem a sua própria sessão. Pode usar as cinco ao mesmo tempo.', 'Cada conta tem a própria sessão. Dá para usar as cinco ao mesmo tempo.', 'Each account has its own session. You can use all five at once.', 'Cada cuenta tiene su propia sesión. Puede usar las cinco a la vez.'],
+    ['O botão rosa copia a imagem original, não a pré-visualização.', 'O botão rosa copia a imagem original, não a prévia.', 'The pink button copies the original image, not the preview.', 'El botón rosa copia la imagen original, no la vista previa.'],
+    ['Num prompt guardado, [cor] vira um campo para preencher.', 'Em um prompt salvo, [cor] vira um campo para preencher.', 'In a saved prompt, [color] becomes a field to fill in.', 'En un prompt guardado, [color] se convierte en un campo.'],
+    ['Escreva [dia|noite] para escolher entre opções com um botão.', 'Escreva [dia|noite] para escolher entre opções com um botão.', 'Write [day|night] to pick between options with a button.', 'Escriba [día|noche] para elegir entre opciones con un botón.'],
+    ['Guarde o modelo e a qualidade junto com o prompt e repita com um clique.', 'Salve o modelo e a qualidade junto com o prompt e repita com um clique.', 'Save the model and quality with the prompt and repeat in one click.', 'Guarde el modelo y la calidad con el prompt y repita con un clic.'],
+    ['Os seus dados ficam só neste computador.', 'Seus dados ficam só neste computador.', 'Your data stays on this computer only.', 'Sus datos se quedan solo en este equipo.'],
+    ['Quem gera é sempre você: o app nunca carrega em Generate sozinho.', 'Quem gera é sempre você: o app nunca aperta Generate sozinho.', 'You are always the one who generates: the app never presses Generate.', 'Siempre genera usted: la app nunca pulsa Generate por su cuenta.'],
+    ['Aplicar no Affinity coloca a imagem na seleção, já com o recorte certo.', 'Aplicar no Affinity coloca a imagem na seleção, já com o recorte certo.', 'Apply in Affinity places the image in the selection, already cropped.', 'Aplicar en Affinity coloca la imagen en la selección, ya recortada.'],
+    ['O modo foco esconde o que distrai e deixa só a criação.', 'O modo foco esconde o que distrai e deixa só a criação.', 'Focus mode hides distractions and leaves only your work.', 'El modo concentración oculta lo que distrae y deja solo la creación.'],
+    ['Arraste a borda do painel lateral para o deixar do tamanho que preferir.', 'Arraste a borda do painel lateral para deixar do tamanho que preferir.', 'Drag the edge of the side panel to the size you prefer.', 'Arrastre el borde del panel lateral hasta el tamaño que prefiera.']
+  ]
+};

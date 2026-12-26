@@ -1,24 +1,32 @@
 <div align="center">
 
-<img src="src-tauri/icons/icon.png" width="112" alt="Ícone do Multi PicsArt">
+<img src="src-tauri/icons/icon.png" width="128" alt="Ícone do Multi PicsArt">
 
 # Multi PicsArt
 
 ### Suas contas do PicsArt AI Playground lado a lado, e a imagem original direto no seu programa.
 
-![Versão](https://img.shields.io/badge/versão-0.7.0_beta-FF47FF?style=for-the-badge)
-![Windows](https://img.shields.io/badge/Windows-11-0078d4?style=for-the-badge)
+[![Versão](https://img.shields.io/badge/versão-1.0.0_beta-FF47FF?style=for-the-badge)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.0.0)
+[![Windows](https://img.shields.io/badge/Windows-11-0078d4?style=for-the-badge)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.0.0)
+[![Linux](https://img.shields.io/badge/Linux-AppImage-fcc624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.0.0)
+[![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/android-v1.0.0)
 [![Licença MIT](https://img.shields.io/badge/licença-MIT-24C7C2?style=for-the-badge)](LICENSE)
+
+**[⬇️ Baixar](#️-download)** · **[📖 Como usar](#-como-funciona-passo-a-passo)** · **[🕰️ Versões](#️-histórico-de-versões)** · **[🤝 Contribuir](#-código-aberto-contribua)**
+
+<a href="docs/imagens/principal.png"><img src="docs/imagens/principal.png" width="860" alt="Multi PicsArt com duas contas abertas, a grade de imagens e o painel de prompts"></a>
 
 </div>
 
-> 🇬🇧 **English summary:** a small Windows browser for the PicsArt AI Playground. Keep up to 5 accounts signed in, and reuse generation profiles and prompts, and copy, save or drag the full-resolution original instead of the preview. Independent project, not affiliated with PicsArt.
+> 🇬🇧 **English summary:** *Multi PicsArt* is a free browser made for the PicsArt AI Playground, for Windows, Linux, Mac and Android. Keep up to 5 accounts signed in side by side, reuse prompts with fill-in fields and generation profiles, and copy, save or drag the full-resolution original instead of the preview. On Windows it can place the image straight into an Affinity shape. PC and phone sync over your own Wi-Fi. No tracking, no ads, no free credits: it is a better browser, not a way around PicsArt. In Portuguese, English and Spanish. MIT license. Not affiliated with PicsArt.
+
+---
 
 ## 👋 Olá!
 
-Copiar a imagem da tela do PicsArt traz só a prévia. Para ter a imagem completa, é preciso baixar e procurar na pasta Downloads. E trocar de conta exige sair e entrar de novo. O Multi PicsArt resolve essas três coisas.
+Eu uso o PicsArt AI Playground com mais de uma conta, e três coisas me atrasavam. Copiar a imagem da tela traz só a prévia, não a imagem de verdade. Baixar obriga a passar pela pasta Downloads. E trocar de conta exige sair e entrar de novo.
 
-<!-- PREENCHER: a história do Giosepe, em primeira pessoa -->
+O app oficial aceita uma conta por vez, não põe a imagem no Affinity e não deixa arrastar para outro programa. Então o **Multi PicsArt** faz isso: ele abre o próprio site do PicsArt, com as contas lado a lado, e acrescenta os botões que faltavam.
 
 ## ✨ O que ele faz
 
@@ -27,64 +35,87 @@ Copiar a imagem da tela do PicsArt traz só a prévia. Para ter a imagem complet
 | 👥 **Até 5 contas** | Começa com uma. O **+** acrescenta outra, e todas continuam logadas |
 | 📋 **Copiar original** | A imagem completa na área de transferência, pronta para colar |
 | 💾 **Baixar em seis formatos** | O arquivo original sem recomprimir, ou PNG, JPEG, WebP, PDF e JPEG XL feitos a partir dele |
-| 🧹 **Contas paradas** | A página de uma conta sem uso é fechada e devolve memória, sem sair do login |
 | 🖱️ **Arrastar** | Da página direto para outro programa |
 | 🅰️ **Aplicar no Affinity** | A foto entra na forma selecionada, com um editor para mover, girar, recortar e espelhar antes |
 | 🖼️ **Do Affinity para o PicsArt** | A seleção do Affinity vai para o campo como imagem de referência |
-| 🔍 **Ver em 100% e comparar** | O original em pixels reais, ou duas fotos lado a lado com o mesmo zoom |
-| ✅ **Sinal de geração pronta** | A aba da conta avisa quando a geração termina, mesmo fora da tela |
-| 🎛️ **Perfis de geração** | Um clique aplica modelo, resolução, proporção, pensamento e o resto |
 | 📝 **Prompts salvos** | Com campos e variáveis para completar, categoria e perfil ligado. Dá para salvar direto da foto, com o modelo usado |
 | 🧩 **Blocos de prompt** | Estilo, luz e câmera entram e saem do texto com um clique |
+| 🎛️ **Perfis de geração** | Um clique aplica modelo, resolução, proporção, pensamento e o resto |
 | 🔁 **Última configuração** | Cada conta volta como você deixou, com o texto do campo |
-| 🕘 **Histórico** | O que você gerou, com busca, só no seu PC |
-| 🏷️ **Etiquetas nas fotos** | Aprovada, Refazer ou as suas, com cor na grade e filtro no painel, só no seu PC |
-| 📚 **Últimas 10 cópias** | Copie de novo com um clique, direto da memória |
+| 🔍 **Ver em 100% e comparar** | O original em pixels reais, ou duas fotos lado a lado com o mesmo zoom |
+| 🏷️ **Etiquetas nas fotos** | Aprovada, Refazer ou as suas, com cor na grade e filtro no painel |
+| ✅ **Sinal de geração pronta** | A aba da conta avisa quando a geração termina, mesmo fora da tela |
+| 🕘 **Histórico e últimas cópias** | O que você gerou, com busca, e as 10 últimas cópias a um clique |
 | 🪙 **Créditos por conta** | O saldo do site ao lado do nome da conta |
+| 🔄 **Sincronizar com o celular** | Prompts, perfis, etiquetas e preferências iguais no PC e no Android, pela sua rede |
+| 📦 **Exportar e importar tudo** | Um arquivo leva os seus dados para outro PC ou celular |
 | 🔳 **Modo foco** | Esconde os menus laterais do site |
-| 🎨 **Do seu jeito** | Tema claro ou escuro, quatro tamanhos de texto, painel com largura ajustável e quatro idiomas, que valem também no site |
+| 🎨 **Do seu jeito** | Tema claro ou escuro, quatro tamanhos de texto, painel com largura ajustável, e português, inglês ou espanhol, que valem também no site |
 
-O app **nunca aperta Generate** nem baixa nada sozinho.
+O app **nunca aperta Generate** nem baixa imagens sozinho.
 
 ## ⚠️ Importante
 
-- **Tudo fica no seu PC.** Contas, prompts, perfis, etiquetas e histórico ficam só na sua máquina. O app não coleta informações pessoais e não envia nada para o autor nem para terceiros. A internet serve só para abrir o PicsArt e buscar nele as suas imagens.
+- **Tudo fica com você.** Contas, prompts, perfis, etiquetas e histórico ficam só no seu PC ou celular. O app não registra informações pessoais e não envia nada para o autor nem para terceiros. A internet serve para abrir o PicsArt, buscar nele as suas imagens e ver se há versão nova.
 - **Sem créditos grátis e sem atalhos.** O Multi PicsArt é um navegador turbinado, feito para você trabalhar melhor com o PicsArt. Ele não dá créditos e não burla limites, planos nem cobranças: cada geração usa os créditos da sua conta, como no site.
 - **Valem as regras do PicsArt.** O que você cria segue os termos e as políticas de geração de imagem do próprio PicsArt, que é marca registrada dos seus donos.
 
 ## ⬇️ Download
 
+Tudo está na página da **[versão 1.0.0](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.0.0)**:
+
 | Sistema | Arquivo | Como abrir |
 |---|---|---|
-| Windows 11 | `Multi-PicsArt-0.7.0-Windows-Portable.zip` | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
+| 🪟 **Windows 11 · instalador** | [`Multi-PicsArt-1.0.0-Windows-Setup.exe`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/v1.0.0/Multi-PicsArt-1.0.0-Windows-Setup.exe) | Abra e siga as telas. Não precisa de administrador |
+| 🪟 **Windows 11 · portátil** | [`Multi-PicsArt-1.0.0-Windows-Portable.zip`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/v1.0.0/Multi-PicsArt-1.0.0-Windows-Portable.zip) | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
+| 🐧 **Linux (x86_64)** | [`Multi-PicsArt-1.0.0-Linux.AppImage`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/v1.0.0/Multi-PicsArt-1.0.0-Linux.AppImage) | Dê permissão de execução e abra (veja abaixo) |
+| 🍎 **Mac** | `Multi-PicsArt-1.0.0-macOS-AppleSilicon.dmg` ou `-Intel.dmg` | Na página da versão. Ainda sem teste em um Mac de verdade |
+| 📱 **Android 10+** | [`Multi-PicsArt-1.0.0-Android.apk`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/android-v1.0.0/Multi-PicsArt-1.0.0-Android.apk) | Baixe no celular e toque para instalar |
 
 > [!WARNING]
-> O programa não tem assinatura digital, então o Windows pode avisar na primeira vez. Clique em **Mais informações** e **Executar assim mesmo**.
+> **Na primeira vez, o Windows pode mostrar um aviso azul ("O Windows protegeu o computador").** Isso acontece com programas sem assinatura digital paga. Clique em **Mais informações** e **Executar assim mesmo**. No Mac, clique com o botão direito no app e escolha **Abrir**.
+>
+> 💡 **Dica:** clique com o botão direito no arquivo baixado, abra **Propriedades**, marque **Desbloquear** e só depois abra ou extraia. O `checksums.sha256` da página serve para conferir se o arquivo chegou inteiro.
 
-## 📖 Como usar
+### 🐧 No Linux
 
-1. Entre com **e-mail e senha**. A entrada com Google não funciona dentro de um app.
-2. Clique no **+** para acrescentar outra conta.
-3. Abra uma imagem gerada. Os botões do app ficam acima do Download do site e também no botão direito.
+```bash
+chmod +x Multi-PicsArt-1.0.0-Linux.AppImage
+./Multi-PicsArt-1.0.0-Linux.AppImage
+```
 
-### Aplicar no Affinity
+Tem tudo do Windows, menos o Affinity, que não existe para Linux. Se os vídeos do site não tocarem, instale os plugins do GStreamer da sua distribuição (`gstreamer1.0-plugins-good` e `gstreamer1.0-libav` no Ubuntu).
 
-1. No Affinity, ligue Configurações > Model Context Protocol e deixe o programa aberto. Testado na versão 3.3.4.
-2. Selecione uma forma fechada no documento.
-3. No Multi PicsArt, abra a foto e clique em **Aplicar no Affinity**.
-4. Ajuste a imagem e clique em **Aplicar**.
+## 📱 Versão para Android
 
-No editor: `Ctrl+Z` e `Ctrl+Y` desfazem e refazem, `C` recorta, `R` gira 90°, `H` e `V` espelham, a roda do mouse aproxima, espaço arrasta a vista e `Ctrl+0` enquadra.
+<div align="center"><a href="android/README.md"><img src="docs/imagens/android.png" width="860" alt="Multi PicsArt no celular: o site, a foto aberta, os prompts, os campos para completar e as fotos com etiqueta"></a></div>
 
-### Do Affinity para o PicsArt
+Não é o PicsArt de PC encolhido: o site abre no formato de celular, e as contas, os prompts e as fotos têm telas próprias, feitas para o toque. Funciona em celular pequeno, dobrável e tablet.
 
-Com o Model Context Protocol ligado, selecione uma ou mais camadas no Affinity. O botão **Seleção do Affinity** aparece na barra do Multi PicsArt e põe a imagem no campo de geração, com fundo branco e até 2048 px no lado maior. O modelo escolhido precisa aceitar imagem.
+| | 🖥️ PC | 📱 Android |
+|---|---|---|
+| **Levar a imagem para outro app** | Copiar ou arrastar | Copiar ou compartilhar |
+| **Baixar** | Para a pasta que você escolher | Direto para a galeria |
+| **Affinity** | Windows e Mac | Não tem |
+| **Prompts, perfis e etiquetas** | Painel ao lado | Folha que sobe com o dedo |
 
-### Comparar
+A comparação completa e o passo a passo estão no **[guia do Android](android/README.md)**.
 
-Clique numa foto com o botão direito e escolha **Comparar**. Depois faça o mesmo na segunda. No visor, a roda do mouse aproxima, `0` mostra a foto inteira e `1` mostra em 100%.
+## 📖 Como funciona, passo a passo
 
-### Variáveis nos prompts
+### 1. Entrar e acrescentar contas
+
+Entre com **e-mail e senha**. A entrada com Google não funciona dentro de um app. Para outra conta, clique no **+**. `Ctrl+1` a `Ctrl+5` trocam de uma para a outra, e a página de uma conta parada é fechada para devolver memória, sem sair do login.
+
+### 2. Levar a imagem original
+
+<div align="center"><img src="docs/imagens/foto.png" width="760" alt="Foto aberta, com Copiar original e o menu de formatos do Download"></div>
+
+Abra uma imagem gerada. **Copiar original** põe a imagem completa na área de transferência, e **Download** pergunta o formato. Os mesmos comandos estão no botão direito, e dá para arrastar a foto para outro programa.
+
+### 3. Prompts com campos
+
+<div align="center"><img src="docs/imagens/prompts.png" width="760" alt="Um prompt salvo com campos para completar, e os blocos de estilo, luz e câmera"></div>
 
 Ao salvar um prompt, ponha entre colchetes o que muda a cada uso:
 
@@ -98,13 +129,35 @@ Obra em [cidade], fachada em [material: pedra].
 
 Ao usar, o app pergunta `DOOR_NUMBER` e `MAIN_REFERENCE` com botões, e `cidade` e `material` com texto. O resto do prompt não muda. O "i" ao lado de **Transformar em campo** explica cada forma.
 
-### Etiquetas e modo foco
+### 4. Aplicar no Affinity
 
-Clique numa foto com o botão direito e escolha uma ou mais etiquetas. As fotos marcadas ficam na aba **Fotos** do painel.
+1. No Affinity, ligue Configurações > Model Context Protocol e deixe o programa aberto. Testado na versão 3.3.4.
+2. Selecione uma forma fechada no documento.
+3. No Multi PicsArt, abra a foto e clique em **Aplicar no Affinity**.
+4. Ajuste a imagem e clique em **Aplicar**.
 
-No modo foco, abrir o menu do site traz tudo de volta. Se o agente do site estava aberto, o primeiro clique no botão dele fecha e o segundo abre.
+O caminho contrário também existe: selecione uma ou mais camadas no Affinity e clique em **Seleção do Affinity**, na barra do app. A imagem entra no campo de geração como referência, com fundo branco e até 2048 px no lado maior.
 
-### Atalhos
+### 5. Organizar
+
+- **Etiquetas:** clique numa foto com o botão direito e escolha uma ou mais. As marcadas ficam na aba **Fotos** do painel.
+- **Comparar:** botão direito, **Comparar**, e o mesmo na segunda foto. A roda do mouse aproxima, `0` mostra a foto inteira e `1` mostra em 100%.
+- **Modo foco:** esconde os menus do site. Abrir o menu traz tudo de volta.
+
+### 6. Sincronizar com o celular
+
+<div align="center"><img src="docs/imagens/sincronizar.png" width="760" alt="QR code para conectar o celular, em Configurações, Sincronização"></div>
+
+1. No PC, abra **Configurações > Sincronização**, ligue e clique em **Conectar um celular**. Se o Windows perguntar sobre o firewall, permita em **redes privadas**.
+2. No celular, abra **Configurações > Sincronização** e leia o QR code.
+
+Daí em diante é sozinho, com os dois abertos no mesmo Wi-Fi. O login do PicsArt não é copiado: entre uma vez em cada aparelho.
+
+### 7. Levar tudo com você
+
+Em **Configurações > Seus dados**, **Exportar** guarda um arquivo com todas as contas, prompts, histórico, etiquetas e preferências, sem o login. **Importar** mostra o que há no arquivo antes de juntar com o que você já tem. **Apagar todos os dados** deixa o app como no primeiro uso.
+
+## ⌨️ Atalhos e acessibilidade
 
 | Atalho | Ação |
 |---|---|
@@ -113,27 +166,54 @@ No modo foco, abrir o menu do site traz tudo de volta. Se o agente do site estav
 | `Ctrl+↑` | Abrir os prompts salvos |
 | `Ctrl+Shift+C` | Copiar o original da imagem aberta |
 | `Ctrl+Shift+F` | Modo foco |
+| `Ctrl+Z` e `Ctrl+Y` | Desfazer e refazer, no editor do Affinity |
+| `C`, `R`, `H` e `V` | Recortar, girar 90° e espelhar, no editor do Affinity |
+
+Tudo o que é do app funciona pelo teclado e tem nome para leitor de tela. O texto tem quatro tamanhos, e as animações param se o seu sistema pede menos movimento.
 
 ## 🔒 Privacidade
 
-Sem coleta de dados. As sessões ficam no seu PC e o app não vê a sua senha. Detalhes em [PRIVACY.md](PRIVACY.md).
+Sem coleta de dados, sem anúncios e sem estatísticas. As sessões ficam no seu aparelho e o app não vê a sua senha. O único contato fora do PicsArt é a pergunta ao GitHub se há versão nova. Detalhes em [PRIVACY.md](PRIVACY.md).
 
 ## 🕰️ Histórico de versões
 
+### 📱 1.0: no PC e no celular
+- **1.0.0**: Android, sincronização, exportar e importar tudo, instalador, atualização dentro do app, Linux e Mac.
+
+### 🎨 0.4 a 0.7: criar mais rápido
 - **0.7.0**: variáveis nos prompts, painel ajustável e PicsArt no idioma do app.
 - **0.6.0**: blocos de prompt, créditos, modo foco, etiquetas e últimas cópias.
 - **0.5.0**: seleção do Affinity como referência, sinal de geração pronta, comparar e ver em 100%.
 - **0.4.0**: Aplicar no Affinity, com editor, e campos nos prompts.
+
+### 🌱 0.1 a 0.3: o começo
 - **0.3.0**: seis formatos no Download e contas paradas.
 - **0.2.0**: perfis, prompts, última configuração e histórico.
-- **0.1.0**: a primeira. Contas, copiar, baixar e arrastar. Veja o [CHANGELOG](CHANGELOG.md).
+- **0.1.0**: a primeira. Contas, copiar, baixar e arrastar.
+
+Tudo o que mudou, versão por versão, está no [CHANGELOG](CHANGELOG.md).
 
 ## 🛠️ Para desenvolvedores
 
-Rust, Tauri 2 e WebView2, com a tela em HTML, CSS e JavaScript puros. Como compilar e testar: [CONTRIBUTING.md](CONTRIBUTING.md).
+No PC, Rust e Tauri 2, com a tela em HTML, CSS e JavaScript puros. No Android, Kotlin e Jetpack Compose, com o mesmo código de imagem em Rust. Como compilar e testar: [CONTRIBUTING.md](CONTRIBUTING.md) e [android/README.md](android/README.md).
+
+## 🤝 Código aberto: contribua!
+
+O código está todo aqui, com [licença MIT](LICENSE). Achou um erro ou teve uma ideia? Abra uma [issue](https://github.com/giosepeluiz/project-multi-picsart/issues). Se for falha de segurança, siga o [SECURITY.md](SECURITY.md). As bibliotecas usadas e as licenças delas estão em [THIRD-PARTY-LICENSES.md](THIRD-PARTY-LICENSES.md).
 
 ## 👤 Autor
 
-Desenvolvido por Giosepe Luiz dos Santos, com colaboração do Claude Opus 5.6 (Claude Code). [Instagram](https://www.instagram.com/giosepeluiz) · [GitHub](https://github.com/giosepeluiz) · [Facebook](https://www.facebook.com/giosepeluiz) · contato@arqueirover.de
+**Giosepe Luiz dos Santos**, com colaboração do Claude Opus 5.6 (Claude Code).
 
-PicsArt, Affinity e Canva são marcas registradas dos seus donos. **Projeto independente, sem vínculo com o PicsArt, o Affinity ou o Canva.** Código aberto, [licença MIT](LICENSE).
+[![Instagram](https://img.shields.io/badge/Instagram-giosepeluiz-E4405F?style=flat-square&logo=instagram&logoColor=white)](https://www.instagram.com/giosepeluiz)
+[![GitHub](https://img.shields.io/badge/GitHub-giosepeluiz-181717?style=flat-square&logo=github)](https://github.com/giosepeluiz)
+[![Facebook](https://img.shields.io/badge/Facebook-giosepeluiz-0866FF?style=flat-square&logo=facebook&logoColor=white)](https://www.facebook.com/giosepeluiz)
+[![E-mail](https://img.shields.io/badge/e--mail-contato%40arqueirover.de-24C7C2?style=flat-square)](mailto:contato@arqueirover.de)
+
+## 💬 Para terminar
+
+Se o Multi PicsArt poupar o seu tempo, deixe uma ⭐ no repositório: ajuda outras pessoas a achar. Boas criações! ✨
+
+---
+
+<sub>PicsArt, Affinity e Canva são marcas registradas dos seus donos. **Projeto independente, sem vínculo com o PicsArt, o Affinity ou o Canva.**</sub>

@@ -1,6 +1,6 @@
 // Salvar prompt e modelo a partir da foto aberta. Uso: node foto.mjs <app.exe> <pasta-com-cert-e-imagens> <pasta-de-saida>
 import { ate, dormir, ligar, telas } from './cdp.mjs';
-import { abrir, aviso, barra, confere, entrar, falhou, fechar, PORTA, salvar, telaNova, terminar } from './preparar.mjs';
+import { abrir, aviso, barra, confere, emPortugues, entrar, falhou, fechar, PORTA, salvar, telaNova, terminar } from './preparar.mjs';
 
 let painel;
 const clicarTexto = async (sel, inicio) => {
@@ -10,7 +10,7 @@ const clicarTexto = async (sel, inicio) => {
 const valor = (sel) => painel.js(`document.querySelector(${JSON.stringify(sel)}).value`);
 try {
   await abrir();
-  await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"pt-BR"})');
+  await emPortugues();
   const t = await telaNova();
   await entrar(t, 'conta_um');
   // Os botões só com ícone não têm texto: acha pelo rótulo.

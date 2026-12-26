@@ -1,7 +1,7 @@
 // Sinal na aba da conta: gerando e geração terminada, com a conta fora da tela.
 // Uso: node sinal.mjs <app.exe> <pasta-com-cert-e-imagens> <pasta-de-saida>
 import { ate, dormir } from './cdp.mjs';
-import { abrir, barra, confere, entrar, falhou, fechar, salvar, telaNova, terminar } from './preparar.mjs';
+import { abrir, barra, confere, emPortugues, entrar, falhou, fechar, salvar, telaNova, terminar } from './preparar.mjs';
 
 const aba = (n) => barra.js(`(()=>{const b=document.querySelectorAll('.conta')[${n - 1}];return{classe:b.className.trim(),nome:b.ariaLabel}})()`);
 // A lista de pendentes é do site: aqui o teste faz o papel dele.
@@ -11,7 +11,7 @@ const espera = (n, classe) => ate(async () => (await aba(n)).classe === classe, 
 try {
   await abrir();
   const t1 = await telaNova();
-  await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"pt-BR"})');
+  await emPortugues();
   await entrar(t1, 'conta_um');
   await ate(() => barra.js('document.querySelector("#contas").innerText.includes("@conta_um")'), 'nome');
   await pendentes(t1, ['a'], ['b']);

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sincronia-ligar"
+description = "Enables the sincronia_ligar command without any pre-configured scope."
+commands.allow = ["sincronia_ligar"]
+
+[[permission]]
+identifier = "deny-sincronia-ligar"
+description = "Denies the sincronia_ligar command without any pre-configured scope."
+commands.deny = ["sincronia_ligar"]

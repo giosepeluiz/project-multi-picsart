@@ -10,5 +10,6 @@
       "capabilities": ["barra", "contas", "painel"]
     }
   },
+  "plugins": { "updater": { "pubkey": "", "endpoints": [], "requireSignedVersion": true } },
   "bundle": { "active": false, "icon": ["icons/icon.png", "icons/icon.ico"] }
 }

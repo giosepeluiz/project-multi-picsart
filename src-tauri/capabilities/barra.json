@@ -8,6 +8,9 @@
     "allow-modal", "allow-definir", "allow-abrir-link", "allow-janela", "allow-tecnicas",
     "allow-exportar", "allow-importar", "allow-liberar",
     "allow-affinity-forma", "allow-affinity-previa", "allow-affinity-aplicar",
-    "allow-affinity-selecionado", "allow-affinity-enviar", "allow-visor-dados", "allow-visor-imagem", "allow-foco"
+    "allow-affinity-selecionado", "allow-affinity-enviar", "allow-visor-dados", "allow-visor-imagem", "allow-foco",
+    "allow-atualizacao-procurar", "allow-atualizacao-aplicar",
+    "allow-importar-abrir", "allow-importar-desistir",
+    "allow-sincronia-ver", "allow-sincronia-ligar", "allow-sincronia-convidar", "allow-sincronia-cancelar", "allow-sincronia-esquecer", "allow-apagar-tudo"
   ]
 }

@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sincronia-ver"
+description = "Enables the sincronia_ver command without any pre-configured scope."
+commands.allow = ["sincronia_ver"]
+
+[[permission]]
+identifier = "deny-sincronia-ver"
+description = "Denies the sincronia_ver command without any pre-configured scope."
+commands.deny = ["sincronia_ver"]

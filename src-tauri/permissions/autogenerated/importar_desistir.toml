@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-importar-desistir"
+description = "Enables the importar_desistir command without any pre-configured scope."
+commands.allow = ["importar_desistir"]
+
+[[permission]]
+identifier = "deny-importar-desistir"
+description = "Denies the importar_desistir command without any pre-configured scope."
+commands.deny = ["importar_desistir"]

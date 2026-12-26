@@ -2,11 +2,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod affinity;
 mod area;
+mod atualizacao;
 mod banco;
 mod biblioteca;
 mod blocos;
 mod comandos;
 mod entregas;
+mod fabrica;
 mod formatos;
 mod fotos;
 mod geracao;
@@ -16,6 +18,8 @@ mod mcp;
 mod memoria;
 mod navegador;
 mod pastas;
+mod sincronia;
+mod tudo;
 mod visor;
 
 use std::{collections::HashMap, path::PathBuf, sync::Mutex, time::Instant};
@@ -52,6 +56,12 @@ pub struct App {
     pub foto: Mutex<Option<serde_json::Value>>,
     /// Últimas imagens copiadas, para copiar de novo. Somem ao fechar o app.
     pub copias: Mutex<fotos::Copias>,
+    pub atualizacao: atualizacao::Atualizacao,
+    /// Arquivo aberto em Importar, à espera da confirmação.
+    pub importando: Mutex<Option<tudo::Tudo>>,
+    pub sincronia: sincronia::Sincronia,
+    /// Idioma que cada tela de conta carrega ao abrir, e quantas aberturas ainda conferir depois de uma troca.
+    pub linguas: Mutex<HashMap<String, (String, u8)>>,
 }
 
 impl App {
@@ -66,6 +76,7 @@ impl App {
             "ultimoFormato" => "",
             "memoria" => "30",
             "ajuste" => "preencher",
+            "atualizar" => "sim",
             _ => "sistema",
         };
         v.unwrap_or_else(|| padrao.into())
@@ -83,12 +94,17 @@ pub fn perfil_bytes(p: &str) -> Option<[u8; 16]> {
     (p.len() == 32).then(|| u128::from_str_radix(p, 16).ok()).flatten().map(u128::to_be_bytes)
 }
 
+const NAO_ABRIU: &str = "Não foi possível abrir o app. Confira se há espaço em disco, se a pasta permite gravação e se o WebView2 está instalado.";
+const NAO_APAGOU: &str = "Ainda não foi possível apagar todos os dados: algum arquivo está em uso. Reinicie o computador e abra o app de novo para terminar.";
+
 fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let (dados, portatil) = pastas::dados()?;
+    pastas::apagar_se_pedido(&dados, 40).map_err(|_| NAO_APAGOU)?;
     let mut banco = banco::abrir(&dados.join("multi-picsart.db"))?;
     if banco::contas(&banco)?.is_empty() {
         banco::adicionar(&mut banco, &novo_perfil()?)?;
     }
+    fabrica::traduzir(&banco)?; // o idioma do sistema pode ter mudado
     let contas = banco::contas(&banco)?;
     let ultima = banco::preferencia(&banco, "ativa")?.and_then(|v| v.parse().ok());
     let conta = contas.iter().find(|c| Some(c.id) == ultima).unwrap_or(&contas[0]).clone();
@@ -106,6 +122,10 @@ fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
         geracoes: Default::default(),
         foto: Default::default(),
         copias: Default::default(),
+        atualizacao: Default::default(),
+        importando: Default::default(),
+        sincronia: Default::default(),
+        linguas: Default::default(),
     };
     pastas::limpar_temporarios(&estado.temp());
     if let Ok(mesa) = app.path().desktop_dir() {
@@ -117,15 +137,20 @@ fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     navegador::abrir_conta(h, &conta)?;
     navegador::arrumar(h);
     memoria::vigiar(h.clone());
+    atualizacao::vigiar(h.clone());
+    sincronia::iniciar(h);
     Ok(())
 }
 
 fn main() {
     use affinity::*;
+    use atualizacao::*;
     use blocos::*;
     use comandos::*;
     use fotos::*;
     use geracao::*;
+    use sincronia::*;
+    use tudo::*;
     use visor::*;
     let r = tauri::Builder::default()
         .plugin(tauri_plugin_single_instance::init(|app, _, _| {
@@ -134,6 +159,7 @@ fn main() {
                 let _ = j.set_focus();
             }
         }))
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .invoke_handler(tauri::generate_handler![
             estado, trocar, adicionar, renomear, remover, navegar, modal, definir, abrir_link, janela,
             tecnicas, identidade, atalho_conta, entrega_inicio, entrega_parte, entrega_fim, entrega_cancelar, copiar,
@@ -143,35 +169,40 @@ fn main() {
             foto_salvar, foto_pendente, affinity_ver, affinity_abrir, affinity_forma, affinity_previa, affinity_aplicar,
             affinity_selecionado, affinity_enviar, geracao_andamento, visor_abrir, visor_dados, visor_imagem,
             creditos, foco, bloco_usar, bloco_salvar, bloco_excluir, blocos_repor, foto_marcar, fotos::fotos, etiqueta_salvar,
-            etiqueta_excluir, foto_etiqueta, foto_acao, copia_repetir, copias_limpar
+            etiqueta_excluir, foto_etiqueta, foto_acao, copia_repetir, copias_limpar, atualizacao_procurar,
+            atualizacao_aplicar, importar_abrir, importar_desistir, sincronia_ver, sincronia_ligar, sincronia_convidar,
+            sincronia_cancelar, sincronia_esquecer, apagar_tudo
         ])
         .setup(iniciar_ou_avisar)
         .on_window_event(|j, e| match e {
             WindowEvent::Resized(_) | WindowEvent::ScaleFactorChanged { .. } => navegador::arrumar(j.app_handle()),
-            WindowEvent::Destroyed => pastas::limpar_temporarios(&j.state::<App>().temp()),
+            WindowEvent::Destroyed => {
+                pastas::limpar_temporarios(&j.state::<App>().temp());
+                atualizacao::ao_fechar(j.app_handle());
+            }
             _ => {}
         })
         .run(tauri::generate_context!());
     if r.is_err() {
-        falha_ao_abrir();
+        falha_ao_abrir(NAO_ABRIU);
     }
 }
 
 fn iniciar_ou_avisar(app: &mut tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     if let Err(e) = iniciar(app) {
         eprintln!("falha ao iniciar: {e}");
-        falha_ao_abrir();
+        falha_ao_abrir(if e.to_string() == NAO_APAGOU { NAO_APAGOU } else { NAO_ABRIU });
         std::process::exit(1);
     }
     Ok(())
 }
 
 /// Sem janela ainda não há tela para avisar: usa a mensagem do sistema.
-fn falha_ao_abrir() {
+fn falha_ao_abrir(texto: &str) {
     rfd::MessageDialog::new()
         .set_level(rfd::MessageLevel::Error)
         .set_title("Multi PicsArt")
-        .set_description("Não foi possível abrir o app. Confira se há espaço em disco, se a pasta permite gravação e se o WebView2 está instalado.")
+        .set_description(texto)
         .show();
 }
 

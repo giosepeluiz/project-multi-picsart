@@ -2,9 +2,9 @@
 //! o site só lê os perfis da própria conta, grava a última configuração e registra o que foi gerado.
 use crate::{
     banco,
-    biblioteca::{self as bib, Config, Pacote, Perfil, Prompt, Tipo, Ultima},
-    blocos::{self, Bloco},
-    comandos::{conta_de, falha, gravar, ir_para, tela_ativa, R},
+    biblioteca::{self as bib, Config, Perfil, Prompt, Tipo, Ultima},
+    blocos,
+    comandos::{conta_de, falha, ir_para, tela_ativa, R},
     fotos, navegador, App,
 };
 use rusqlite::Connection;
@@ -310,104 +310,8 @@ pub fn historico_limpar(s: State<App>, conta: i64) -> R<()> {
     ler(&s, |c| bib::limpar_historico(c, conta))
 }
 
-// ---------- Arquivo ----------
-#[derive(Serialize, Deserialize)]
-struct Arquivo {
-    formato: String,
-    versao: u32,
-    contas: Vec<DaConta>,
-    #[serde(default)]
-    blocos: Vec<Bloco>,
-}
-#[derive(Serialize, Deserialize)]
-struct DaConta {
-    lugar: i64,
-    #[serde(flatten)]
-    pacote: Pacote,
-}
-const FORMATO: &str = "multi-picsart";
-
-fn abrir_arquivo(bytes: &[u8]) -> R<(Vec<DaConta>, Vec<Bloco>)> {
-    let a: Arquivo = serde_json::from_slice(bytes).map_err(|_| "arquivo")?;
-    if a.formato != FORMATO || a.versao != 1 || a.contas.is_empty() || a.contas.len() > 5 || a.blocos.len() > 1000 {
-        return Err("arquivo");
-    }
-    let blocos = a.blocos.into_iter().map(Bloco::limpo).collect::<R<_>>().map_err(|_| "arquivo")?;
-    let contas = a.contas.into_iter().map(|d| bib::conferir(d.pacote).map(|pacote| DaConta { lugar: d.lugar, pacote }).ok_or("arquivo"));
-    Ok((contas.collect::<R<_>>()?, blocos))
-}
-
-/// Perfis e prompts de uma conta, ou de todas, e os blocos. Sessões, etiquetas e histórico nunca vão no arquivo.
-#[tauri::command]
-pub async fn exportar(app: AppHandle, s: State<'_, App>, conta: Option<i64>) -> R<bool> {
-    let contas = ler(&s, |c| {
-        banco::contas(c)?
-            .iter()
-            .filter(|x| conta.is_none_or(|i| i == x.id))
-            .map(|x| Ok(DaConta { lugar: x.id, pacote: bib::pacote(c, x.id)? }))
-            .collect::<rusqlite::Result<Vec<_>>>()
-    })?;
-    let blocos = ler(&s, blocos::listar)?;
-    let bytes = serde_json::to_vec_pretty(&Arquivo { formato: FORMATO.into(), versao: 1, contas, blocos }).map_err(falha)?;
-    let mut d = rfd::AsyncFileDialog::new().set_file_name("Multi PicsArt - perfis e prompts.json").add_filter("JSON", &["json"]);
-    if let Some(j) = navegador::janela(&app) {
-        d = d.set_parent(&j);
-    }
-    let Some(destino) = d.save_file().await else { return Ok(false) };
-    gravar(destino.path(), &bytes).map_err(|e| {
-        falha(e);
-        "gravar"
-    })?;
-    Ok(true)
-}
-
-/// Com `conta`, junta tudo nela. Sem, cada parte vai para o mesmo lugar da barra. Devolve quantas contas receberam.
-#[tauri::command]
-pub async fn importar(app: AppHandle, s: State<'_, App>, conta: Option<i64>) -> R<Option<usize>> {
-    let mut d = rfd::AsyncFileDialog::new().add_filter("JSON", &["json"]);
-    if let Some(j) = navegador::janela(&app) {
-        d = d.set_parent(&j);
-    }
-    let Some(f) = d.pick_file().await else { return Ok(None) };
-    if std::fs::metadata(f.path()).map_or(true, |m| m.len() > 20 * 1024 * 1024) {
-        return Err("arquivo");
-    }
-    let (partes, novos) = abrir_arquivo(&std::fs::read(f.path()).map_err(|_| "arquivo")?)?;
-    let existem: Vec<i64> = ler(&s, banco::contas)?.iter().map(|c| c.id).collect();
-    let mut tocadas = std::collections::BTreeSet::new();
-    for p in &partes {
-        let destino = conta.unwrap_or(p.lugar);
-        if existem.contains(&destino) {
-            mudar(&s, |c| bib::juntar(c, destino, &p.pacote))?;
-            tocadas.insert(destino);
-        }
-    }
-    if !tocadas.is_empty() {
-        ler(&s, |c| blocos::juntar(c, &novos))?;
-    }
-    tocadas.iter().for_each(|&c| avisar(&app, c));
-    Ok(Some(tocadas.len()))
-}
-
 /// Troca de conta pedida pelo painel, com o mesmo atalho da barra.
 #[tauri::command]
 pub async fn painel_conta(app: AppHandle, id: i64) -> R<()> {
     ir_para(&app, id)
-}
-
-#[cfg(test)]
-mod testes {
-    use super::*;
-    #[test]
-    fn arquivo_ruim_e_recusado_inteiro() {
-        let cfg = r#"{"nome":"a","modelo":"m","opcoes":{},"quantidade":1}"#;
-        let arq = |f: &str, v: u32, p: &str| format!(r#"{{"formato":"{f}","versao":{v},"contas":[{{"lugar":1,"perfis":[{p}],"prompts":[]}}]}}"#);
-        assert_eq!(abrir_arquivo(arq(FORMATO, 1, cfg).as_bytes()).ok().unwrap().0.len(), 1);
-        let com_bloco = |g: &str| arq(FORMATO, 1, cfg).replacen('{', &format!(r#"{{"blocos":[{{"grupo":"{g}","nome":"a","texto":"b"}}],"#), 1);
-        assert_eq!(abrir_arquivo(com_bloco("luz").as_bytes()).ok().unwrap().1.len(), 1);
-        assert!(abrir_arquivo(com_bloco("x").as_bytes()).is_err());
-        for ruim in [arq("x", 1, cfg), arq(FORMATO, 2, cfg), arq(FORMATO, 1, &cfg.replace("\"m\"", "\"m\\\"]\"")), arq(FORMATO, 1, &cfg.replace(":1}", ":0}")), "lixo".into()] {
-            assert!(abrir_arquivo(ruim.as_bytes()).is_err(), "{ruim}");
-        }
-    }
 }

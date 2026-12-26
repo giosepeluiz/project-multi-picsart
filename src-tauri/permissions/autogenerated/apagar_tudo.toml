@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-apagar-tudo"
+description = "Enables the apagar_tudo command without any pre-configured scope."
+commands.allow = ["apagar_tudo"]
+
+[[permission]]
+identifier = "deny-apagar-tudo"
+description = "Denies the apagar_tudo command without any pre-configured scope."
+commands.deny = ["apagar_tudo"]

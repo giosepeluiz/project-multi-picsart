@@ -1,5 +1,24 @@
 # Histórico de versões
 
+## 1.0.0 (2026-12-26)
+
+### Novo
+- **Multi PicsArt para Android:** o PicsArt no formato de celular, com até 5 contas, perfis, prompts, blocos, fotos e histórico em telas feitas para o toque. As diferenças para o PC estão em [`android/README.md`](android/README.md).
+- **Sincronizar PC e celular:** com os dois na mesma rede, contas, perfis, prompts, blocos, histórico, etiquetas e preferências ficam iguais. O PC mostra um QR code, o celular lê, e pronto. Um ícone mostra quando está sincronizando, um aviso conta o que mudou, e um interruptor nas Configurações desliga tudo. O login do PicsArt não é copiado.
+- **Exportar e importar tudo:** um arquivo só leva todas as contas, com histórico, etiquetas, blocos e preferências, para outro PC ou para o celular. Ao importar, você vê o que há no arquivo antes de confirmar.
+- **Apagar todos os dados:** em Configurações, Seus dados. O app volta a ser como no primeiro uso.
+- **Instalador para Windows:** não pede administrador, cria os atalhos que você escolher e desinstala pelo Windows.
+- **Atualização dentro do app:** procura versão nova ao abrir, baixa e aplica quando você fecha. Dá para desligar e só receber o aviso.
+- **Linux e Mac:** tudo menos o Affinity no Linux. No Mac, a versão nova se baixa pela página de downloads.
+
+### Mudou
+- Os exemplos de perfis, prompts e blocos aparecem no idioma do app. Os que você já mudou ficam como estão.
+- O idioma do PicsArt acompanha o do app também com a conta logada.
+- A barra das Configurações ganhou Sincronização e Atualizações.
+
+### Corrigido
+- Trocar o idioma enquanto o PicsArt ainda abria podia deixar o site no idioma antigo até fechar a conta.
+
 ## 0.7.0 (2026-12-26)
 
 ### Novo

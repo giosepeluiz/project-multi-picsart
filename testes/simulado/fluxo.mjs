@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ate, dormir, ligar, telas } from './cdp.mjs';
-import { abrir, app, aqui, aviso, barra, confere, doServidor, entrar, exe, falhou, fechar, PORTA, saida, salvar, sim, telaNova, terminar } from './preparar.mjs';
+import { abrir, app, aqui, aviso, barra, categoria, confere, doServidor, emPortugues, entrar, exe, falhou, fechar, PORTA, saida, salvar, sim, telaNova, terminar } from './preparar.mjs';
 
 // A versão vem de um lugar só.
 const VERSAO = fs.readFileSync(path.join(import.meta.dirname, '../../src-tauri/Cargo.toml'), 'utf8').match(/^version = "(.+)"/m)[1];
@@ -13,7 +13,7 @@ try {
   await abrir();
   confere('abre com uma conta só', (await barra.js('document.querySelectorAll(".conta").length')) === 1);
   const t1 = await telaNova();
-  await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"pt-BR"})');
+  await emPortugues();
   await entrar(t1, 'conta_um');
   await ate(() => barra.js('document.querySelector("#contas").innerText.includes("@conta_um")'), 'nome na barra');
   confere('nome da conta aparece na barra', true);
@@ -138,7 +138,7 @@ try {
   await barra.clicar('#abrir-config');
   await ate(() => barra.js('innerHeight > 300'), 'painel aberto');
   const corpo = () => barra.js('document.querySelector("#corpo").innerText');
-  for (const [n, nome] of [[1, 'aparencia'], [2, 'downloads'], [3, 'contas'], [4, 'dados'], [5, 'privacidade'], [6, 'sobre']]) { await barra.clicar(`#categorias button:nth-child(${n})`); await dormir(400); await salvar(barra, 'config-' + nome); }
+  for (const [n, nome] of [['Aparência', 'aparencia'], ['Downloads', 'downloads'], ['Contas', 'contas'], ['Seus dados', 'dados'], ['Privacidade', 'privacidade'], ['Sobre', 'sobre']]) { await categoria(n); await dormir(400); await salvar(barra, 'config-' + nome); }
   confere('painel cabe na janela', await barra.js('document.querySelector("#painel").getBoundingClientRect().bottom <= innerHeight'));
   confere('Sobre mostra a versão', (await corpo()).includes(VERSAO + ' (beta)'));
   for (const [chave, valor] of [['tema', 'claro'], ['fonte', 'muito-grande'], ['idioma', 'es']]) await barra.js(`__TAURI_INTERNALS__.invoke("definir",{chave:"${chave}",valor:"${valor}"})`);
@@ -146,7 +146,7 @@ try {
   await salvar(barra, 'config-claro-es-grande');
   confere('valor inválido é recusado', (await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"tema",valor:"x"}).then(()=>"ACEITOU",e=>e)')) === 'acao');
   // Remover a conta 2 e criar outra no lugar: não pode voltar logada.
-  await barra.clicar('#categorias button:nth-child(3)');
+  await categoria('Cuentas');
   await barra.clicar('#corpo .linha:nth-of-type(2) > .pilula:last-child');
   await barra.clicar('#corpo .perigo');
   await ate(() => barra.js('document.querySelectorAll(".conta").length===4'), 'remover');

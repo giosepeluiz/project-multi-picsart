@@ -4,7 +4,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 import { ate, dormir, telas } from './cdp.mjs';
-import { abrir, app, aqui, aviso, barra, confere, entrar, exe, falhou, fechar, PORTA, saida, salvar, sim, telaNova, terminar } from './preparar.mjs';
+import { abrir, app, aqui, aviso, barra, categoria, confere, emPortugues, entrar, exe, falhou, fechar, PORTA, saida, salvar, sim, telaNova, terminar } from './preparar.mjs';
 
 const definir = (chave, valor) => barra.js(`__TAURI_INTERNALS__.invoke("definir",{chave:"${chave}",valor:"${valor}"}).then(()=>"ok",e=>e)`);
 const janela = (alvo) => execFileSync('powershell', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', path.join(aqui, 'salvar.ps1'), String(app.pid), alvo], { encoding: 'latin1' });
@@ -14,7 +14,7 @@ const comeca = { png: '89504e47', jpg: 'ffd8ff', webp: '52494646', pdf: '2550444
 
 try {
   await abrir();
-  await definir('idioma', 'pt-BR');
+  await emPortugues();
   const t = await telaNova();
   await entrar(t, 'conta_um');
   const foto = async (id) => {
@@ -73,9 +73,9 @@ try {
   await dormir(500);
   await barra.clicar('#abrir-config');
   await ate(() => barra.js('innerHeight > 300'), 'configurações');
-  await barra.clicar('#categorias button:nth-child(2)');
+  await categoria('Downloads');
   await salvar(barra, 'f-downloads');
-  await barra.clicar('#categorias button:nth-child(3)');
+  await categoria('Contas');
   await salvar(barra, 'f-contas');
   await barra.clicar('#corpo .linha:nth-of-type(1) > .pilula:nth-last-child(2)');
   await ate(() => barra.js('!!document.querySelector("#corpo .confirma .perigo")'), 'confirmação');
@@ -101,7 +101,7 @@ try {
   await telaNova();
   await dormir(18000);
   confere('com texto, não fecha sozinha', (await abertas()) === 2);
-  await um.js('(()=>{const e=document.querySelector("[data-testid=prompt-editor]");e.focus();document.execCommand("selectAll");document.execCommand("delete")})()');
+  await um.js('(()=>{const e=document.querySelector("[data-testid=prompt-editor]");e.focus();document.execCommand("selectAll");e.dispatchEvent(new InputEvent("beforeinput",{inputType:"deleteContentBackward",bubbles:true,cancelable:true}))})()');
   await ate(async () => (await abertas()) === 1, 'fechar sozinha', 25000);
   confere('sem nada em andamento, fecha sozinha', true);
   await fechar();

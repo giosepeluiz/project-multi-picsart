@@ -1,7 +1,7 @@
 // Visor: original em 100% e comparação de duas fotos com o mesmo zoom.
 // Uso: node visor.mjs <app.exe> <pasta-com-cert-e-imagens> <pasta-de-saida>
 import { ate, dormir } from './cdp.mjs';
-import { abrir, barra, confere, entrar, falhou, fechar, salvar, telaNova, terminar } from './preparar.mjs';
+import { abrir, barra, confere, emPortugues, entrar, falhou, fechar, salvar, telaNova, terminar } from './preparar.mjs';
 
 const menu = async (t, foto, item) => { await t.clicar(foto, 'right'); await t.clicarSombra(item); };
 const aberto = () => ate(() => barra.js('!document.querySelector("#visor").hidden && document.querySelector("#carga-visor").hidden && !document.querySelector("#ver-real").disabled'), 'visor pronto', 60000);
@@ -14,7 +14,7 @@ const roda = (x, y, deltaY) => barra.manda('Input.dispatchMouseEvent', { type: '
 try {
   await abrir();
   const t = await telaNova();
-  await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"pt-BR"})');
+  await emPortugues();
   await entrar(t, 'conta_um');
   await ate(() => t.js('!!document.querySelector("#g-alfa")'), 'fotos');
 

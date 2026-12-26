@@ -3,9 +3,11 @@
 use crate::{
     area, banco, biblioteca,
     entregas::Entregas,
+    fabrica,
     formatos::{Aviso, Formato},
+    fotos, geracao,
     imagem::Original,
-    memoria, navegador, App,
+    memoria, navegador, tudo, App,
 };
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -38,7 +40,7 @@ pub fn estado(app: AppHandle, s: State<App>) -> R<Value> {
         "contas": contas, "ativa": ativa, "max": banco::MAX_CONTAS,
         "geracoes": *s.geracoes.lock().unwrap(), "abertas": memoria::abertas(&app), "formato": s.preferencia("formato"), "memoria": s.preferencia("memoria"),
         "tema": s.preferencia("tema"), "fonte": s.preferencia("fonte"), "idioma": s.preferencia("idioma"),
-        "foco": s.preferencia("foco") == "sim",
+        "foco": s.preferencia("foco") == "sim", "atualizacao": crate::atualizacao::ver(&s), "atualizar": s.preferencia("atualizar"),
     }))
 }
 
@@ -93,6 +95,24 @@ pub fn renomear(app: AppHandle, s: State<App>, id: i64, apelido: String) -> R<()
     Ok(())
 }
 
+/// Apaga contas, logins, prompts, histórico e preferências. O app reinicia e apaga antes de abrir qualquer tela.
+#[tauri::command]
+pub async fn apagar_tudo(app: AppHandle) -> R<()> {
+    let s = app.state::<App>();
+    crate::pastas::pedir_para_apagar(&s.dados).map_err(falha)?;
+    s.atualizacao.esquecer();
+    // No Mac as sessões ficam com o sistema, fora da pasta de dados.
+    if cfg!(target_os = "macos") {
+        let contas = banco::contas(&s.banco.lock().unwrap()).map_err(falha)?;
+        for c in contas {
+            memoria::fechar(&app, c.id).map_err(falha)?;
+            navegador::apagar_sessao(&app, &c.perfil).await;
+        }
+    }
+    app.request_restart();
+    Ok(())
+}
+
 /// Tira a conta do app e apaga a sessão dela deste PC. A confirmação é feita na tela.
 /// Com `copiar_para`, os perfis e prompts vão antes para outra conta.
 #[tauri::command]
@@ -122,9 +142,8 @@ pub async fn remover(app: AppHandle, id: i64, copiar_para: Option<i64>) -> R<()>
     let ativa = s.tela.lock().unwrap().ativa;
     let destino = if ativa != id { ativa } else { resto[0].id };
     ir_para(&app, destino)?;
-    let perfil = crate::perfil_bytes(&conta.perfil).ok_or(FALHA)?;
     for _ in 0..5 {
-        if app.remove_profile(perfil).await.is_ok() {
+        if navegador::apagar_sessao(&app, &conta.perfil).await {
             return Ok(());
         }
         std::thread::sleep(std::time::Duration::from_millis(300));
@@ -185,24 +204,31 @@ pub async fn liberar(app: AppHandle, id: i64, forcar: bool) -> R<bool> {
 
 #[tauri::command]
 pub fn definir(app: AppHandle, s: State<App>, chave: String, valor: String) -> R<()> {
-    let aceitos: &[&str] = match chave.as_str() {
-        "tema" => &["sistema", "claro", "escuro"],
-        "fonte" => &["pequeno", "medio", "grande", "muito-grande"],
-        "formato" => &["original", "ultimo", "png", "jpeg-baixa", "jpeg-media", "jpeg-alta", "webp", "pdf", "jxl"],
-        "memoria" => &["15", "30", "60", "nunca"],
-        "idioma" => &["sistema", "pt-BR", "pt-PT", "en", "es"],
-        _ => return Err("acao"),
-    };
-    if !aceitos.contains(&valor.as_str()) {
+    if !tudo::aceita(&chave, &valor) {
         return Err("acao");
     }
-    banco::definir(&s.banco.lock().unwrap(), &chave, &valor).map_err(falha)?;
-    match chave.as_str() {
-        "idioma" => nas_contas(&app, &format!("{}window.__multiPicsart?.linguaMudou();", navegador::script_textos(&valor))),
-        "formato" => nas_contas(&app, &navegador::script_formatos(&s)),
+    aplicar_preferencia(&app, &s, &chave, &valor)?;
+    avisar_barra(&app);
+    Ok(())
+}
+/// Grava uma preferência já conferida e leva o efeito dela às páginas abertas.
+pub fn aplicar_preferencia(app: &AppHandle, s: &App, chave: &str, valor: &str) -> R<()> {
+    banco::definir(&s.banco.lock().unwrap(), chave, valor).map_err(falha)?;
+    match chave {
+        "idioma" => {
+            // Os exemplos que vieram com o app acompanham o idioma. O que a pessoa mudou fica como está.
+            let contas = {
+                let b = s.banco.lock().unwrap();
+                fabrica::traduzir(&b).and_then(|_| banco::contas(&b)).map_err(falha)?
+            };
+            contas.iter().for_each(|c| geracao::avisar(app, c.id));
+            fotos::mudaram_etiquetas(app);
+            app.webviews().values().filter(|w| w.label().starts_with("conta-")).for_each(|w| navegador::lembrar_lingua(s, w, valor));
+            nas_contas(app, &format!("{}window.__multiPicsart?.linguaMudou();", navegador::script_textos(valor)));
+        }
+        "formato" => nas_contas(app, &navegador::script_formatos(s)),
         _ => {}
     }
-    avisar_barra(&app);
     Ok(())
 }
 
@@ -259,7 +285,8 @@ pub fn janela(app: AppHandle, acao: String) -> R<()> {
 pub fn tecnicas(app: AppHandle, s: State<App>) -> Value {
     json!({
         "versao": app.package_info().version.to_string(),
-        "portatil": s.portatil,
+        "sistema": match std::env::consts::OS { "windows" => "Windows", "macos" => "macOS", _ => "Linux" },
+        "tipo": if crate::atualizacao::instalada() { "instalado" } else if s.portatil { "portatil" } else { "local" },
         "tauri": tauri::VERSION,
         "webview": tauri::webview_version().unwrap_or_default(),
     })
@@ -364,8 +391,7 @@ pub fn original(w: &Webview, s: &State<App>, url: &str) -> R<Arc<Original>> {
 pub fn copiar(app: AppHandle, w: Webview, s: State<App>, url: String, previa: Option<String>) -> R<Medidas> {
     let conta = conta_de(&w)?;
     let o = original(&w, &s, &url)?;
-    let dono = navegador::janela(&app).and_then(|j| j.hwnd().ok()).ok_or(FALHA)?;
-    area::copiar(&o, dono.0 as isize)?;
+    area::copiar(&app, &o)?;
     s.copias.lock().unwrap().guardar(conta, o.clone(), previa.filter(|p| crate::imagem::validar_url(p).is_ok()));
     crate::geracao::avisar_painel(&app);
     Ok(Medidas::from(&*o))
@@ -440,6 +466,14 @@ pub fn arrastar(app: AppHandle, w: Webview, s: State<App>, url: String) -> R<()>
         if !botao_apertado() {
             return;
         }
+        #[cfg(target_os = "linux")]
+        let j = match j.gtk_window() {
+            Ok(j) => j,
+            Err(e) => {
+                falha(e);
+                return;
+            }
+        };
         let r = drag::start_drag(&j, drag::DragItem::Files(vec![arquivo]), icone, |_, _| {}, Default::default());
         if let Err(e) = r {
             falha(e);
@@ -448,6 +482,13 @@ pub fn arrastar(app: AppHandle, w: Webview, s: State<App>, url: String) -> R<()>
     .map_err(falha)
 }
 
+/// Fora do Windows o próprio sistema cancela o arrasto que começa sem o botão apertado.
+#[cfg(not(windows))]
+fn botao_apertado() -> bool {
+    true
+}
+
+#[cfg(windows)]
 fn botao_apertado() -> bool {
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetAsyncKeyState, VK_LBUTTON};
     // SAFETY: só consulta o estado do botão do mouse.

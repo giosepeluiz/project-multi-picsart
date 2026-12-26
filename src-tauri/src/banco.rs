@@ -4,7 +4,8 @@ use serde::Serialize;
 use std::path::Path;
 
 pub const MAX_CONTAS: i64 = 5;
-const MIGRACOES: [&str; 3] = [include_str!("../migracoes/001.sql"), include_str!("../migracoes/002.sql"), include_str!("../migracoes/003.sql")];
+const MIGRACOES: [&str; 4] =
+    [include_str!("../migracoes/001.sql"), include_str!("../migracoes/002.sql"), include_str!("../migracoes/003.sql"), include_str!("../migracoes/004.sql")];
 
 #[derive(Serialize, Clone, Debug)]
 pub struct Conta {

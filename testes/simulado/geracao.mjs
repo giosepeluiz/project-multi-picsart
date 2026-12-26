@@ -4,7 +4,7 @@ import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { ate, dormir, ligar, telas } from './cdp.mjs';
-import { abrir, app, aqui, aviso, barra, confere, entrar, falhou, fechar, PORTA, saida, salvar, telaNova, terminar } from './preparar.mjs';
+import { abrir, app, aqui, aviso, barra, categoria, confere, emPortugues, entrar, falhou, fechar, PORTA, saida, salvar, telaNova, terminar } from './preparar.mjs';
 
 let painel;
 const abrirPainel = async () => { painel = await ligar(await ate(async () => (await telas(PORTA)).find((t) => t.url.includes('painel.html')), 'painel')); await ate(() => painel.js('!!document.querySelector("#itens, form")'), 'painel desenhado'); return painel; };
@@ -22,7 +22,7 @@ const usos = () => painel.js('document.querySelectorAll(".uso").length');
 try {
   await abrir();
   const t1 = await telaNova();
-  await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"pt-BR"})');
+  await emPortugues();
   await entrar(t1, 'conta_um');
   await dormir(2500);
   confere('conta nova não mexe no site', (await estado(t1)).modo === 'video');
@@ -187,7 +187,7 @@ try {
   await ate(async () => (await t1.js('innerWidth')) === 1280, 'painel fechado');
   await barra.clicar('#abrir-config');
   await ate(() => barra.js('innerHeight>300'), 'config');
-  await barra.clicar('#categorias button:nth-child(4)');
+  await categoria('Seus dados');
   await salvar(barra, 'g-dados');
   // Exportar e importar pelas janelas do Windows, com arquivo bom e com arquivo estragado.
   const arquivo = path.join(saida, 'perfis ção.json');
@@ -197,19 +197,23 @@ try {
   janela(arquivo);
   await recado('Arquivo salvo');
   const lido = JSON.parse(fs.readFileSync(arquivo, 'utf8'));
-  confere('exportar leva as duas contas, sem sessão nem histórico', lido.contas.length === 2 && lido.contas[0].prompts.some((p) => p.titulo === 'Meu prompt') && !/"(historico|cookie|foto|ultima)"/.test(JSON.stringify(lido)));
+  confere('exportar leva as duas contas e o histórico, sem sessão', lido.contas.length === 2 && lido.contas[0].prompts.some((p) => p.titulo === 'Meu prompt') && Array.isArray(lido.contas[0].historico) && !/"(cookie|ultima|perfil|sincroniaCertificado|nome_no_site)"/.test(JSON.stringify(lido)), Object.keys(lido.preferencias).join());
   lido.contas[0].prompts.push({ titulo: 'Veio do arquivo', texto: 'oi [x]' });
   fs.writeFileSync(arquivo, JSON.stringify(lido));
-  await clicarTexto(barra, '.linha .pilula', 'Importar');
+  await barra.clicar('#escolher-arquivo');
   janela(arquivo);
-  await recado('Importado em 2');
-  confere('importar acrescenta', true);
+  await ate(() => barra.js('!!document.querySelector("#importar-ja")'), 'resumo do arquivo', 12000);
+  confere('importar mostra antes o que o arquivo tem', await barra.js('/^Contas: 2 · Perfis: \\d+ · Prompts: \\d+/.test(document.querySelector(".escolhido > p").textContent)'));
+  await salvar(barra, 'g-importar');
+  await barra.clicar('#importar-ja');
+  await recado('Pronto. Contas que receberam dados: 2');
+  confere('importar acrescenta', await barra.js('!document.querySelector(".escolhido")'));
   fs.writeFileSync(arquivo, '{"formato":"multi-picsart"');
-  await clicarTexto(barra, '.linha .pilula', 'Importar');
+  await barra.clicar('#escolher-arquivo');
   janela(arquivo);
   await recado('Este arquivo não é');
   confere('arquivo estragado é recusado', true);
-  await barra.clicar('#categorias button:nth-child(3)');
+  await categoria('Contas');
   await barra.clicar('#corpo .linha:nth-of-type(2) > .pilula:last-child');
   await salvar(barra, 'g-remover');
   const erros = [barra, painel, t1, t2].flatMap((x) => x.erros);
@@ -224,6 +228,7 @@ try {
   await abrirPainel();
   confere('importado sem duplicar', (await usos()) === 5);
   await clicarTexto(painel, '#abas button', 'Perfis');
+  await ate(() => painel.js('!!document.querySelector("#inicio")'), 'escolha do início');
   await painel.js('(()=>{const s=document.querySelector("#inicio");s.selectedIndex=1;s.dispatchEvent(new Event("change"))})()');
   await dormir(300);
   await barra.clicar('[data-navegar=recarregar]');

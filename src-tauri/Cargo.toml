@@ -1,10 +1,12 @@
 [package]
 name = "multi-picsart"
 # Fonte única da versão: tudo (Sobre, metadados do .exe, nome dos arquivos) lê daqui.
-version = "0.7.0"
+version = "1.0.0"
 description = "Navegador para o PicsArt AI Playground com várias contas e imagem original"
 authors = ["Giosepe Luiz dos Santos"]
 license = "MIT"
+# Também é daqui que o app procura versões novas.
+repository = "https://github.com/giosepeluiz/project-multi-picsart"
 edition = "2021"
 
 [build-dependencies]
@@ -26,15 +28,30 @@ getrandom = { version = "0.3", features = ["std"] }
 rfd = "0.18"
 drag = "2.2"
 webbrowser = "1"
+sys-locale = "0.3"
 tauri-plugin-single-instance = "2.5"
+# Sincronização com o celular: conversa cifrada, certificado próprio e o código para a câmera.
+rustls = { version = "0.23", default-features = false, features = ["ring", "std"] }
+rcgen = { version = "0.14", default-features = false, features = ["ring"] }
+ring = "0.17"
+qrcodegen = "1.8"
+tauri-plugin-updater = { version = "2.14", default-features = false, features = ["rustls-tls", "system-proxy"] }
 
 [target.'cfg(windows)'.dependencies]
 webview2-com = "0.39"
+zip = { version = "9", default-features = false, features = ["deflate"] }
 windows-core = "0.62"
 windows = { version = "0.62", features = [
   "Win32_Foundation", "Win32_Graphics_Gdi", "Win32_System_DataExchange", "Win32_System_Memory",
   "Win32_UI_Input_KeyboardAndMouse",
 ] }
+
+[target.'cfg(target_os = "linux")'.dependencies]
+gtk = "0.19"
+webkit2gtk = { version = "=3.1.0", default-features = false }
+
+[target.'cfg(target_os = "macos")'.dependencies]
+arboard = "3"
 
 [profile.release]
 lto = "thin"

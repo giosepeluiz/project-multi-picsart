@@ -17,13 +17,13 @@ const ligarPainel = async () => { painel = await ligar(await ate(async () => (aw
 const texto = () => t.js('ctx.prompt.trim()');
 const marcado = (nome) => painel.js(`[...document.querySelectorAll('.ficha')].find(b=>b.innerText===${JSON.stringify(nome)})?.ariaPressed`);
 const trecho = (nome) => painel.js(`[...document.querySelectorAll('.ficha')].find(b=>b.innerText===${JSON.stringify(nome)}).title`);
-const naGrade = (id) => t.js(`document.querySelector('${id}').getAttribute('data-mp-etiquetas')||''`);
+const naGrade = (id) => t.js(`document.querySelector('${id}').parentElement.getAttribute('data-mp-etiquetas')||''`);
 const visivel = (sel) => t.js(`!!document.querySelector('${sel}')?.offsetWidth`);
 
 try {
   await abrir();
   t = await telaNova();
-  await naBarra('__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"pt-BR"})');
+  await p.emPortugues();
 
   // ---------- Créditos ----------
   confere('sem entrar, nenhum saldo', !(await naBarra('!!document.querySelector(".saldo")')));
@@ -102,6 +102,8 @@ try {
   await ate(menuAberto, 'menu com etiquetas');
   await t.clicarSombra('Aprovada');
   confere('foto marcada na grade', await ate(async () => (await naGrade('#g-grande')) === '1', 'marca', 5000).catch(() => false), await naGrade('#g-grande'));
+  confere('a faixa aparece por cima da foto, sem mudar o tamanho dela', await t.js("(()=>{const m=document.querySelector('#g-grande').parentElement,c=getComputedStyle(m,'::after');return c.height==='6px'&&c.position==='absolute'&&c.backgroundImage.includes('gradient')&&m.offsetHeight===80&&document.querySelector('#g-grande').offsetHeight===80})()"));
+  confere('a miniatura da pasta não ganha faixa', (await naGrade('#pasta')) === '');
   confere('menu continua aberto para marcar outra', await menuAberto());
   await t.clicarSombra('Refazer');
   await ate(async () => (await naGrade('#g-grande')) === '1-2', 'segunda marca', 5000);
@@ -146,6 +148,9 @@ try {
   for (const l of ['pt-PT', 'en', 'es', 'pt-BR']) {
     await naBarra(`__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"${l}"})`);
     await ate(() => painel.js(`document.documentElement.lang==='${l}'`), 'idioma ' + l);
+    // Os exemplos que vieram com o app acompanham o idioma, também na página.
+    const nomes = { 'pt-PT': 'Rápido', en: 'No background', es: 'Predeterminado', 'pt-BR': 'Sem fundo' };
+    confere(`exemplos em ${l}`, await ate(async () => (await t.sombra()).some((x) => x.tag === 'BUTTON' && x.texto === nomes[l]), 'perfil em ' + l, 5000).catch(() => false), JSON.stringify((await t.sombra()).filter((x) => x.tag === 'BUTTON').map((x) => x.texto).slice(0, 12)));
     for (const n of [2, 4]) {
       await painel.js(`document.querySelector('#abas button:nth-child(${n})').click()`);
       await dormir(400);
@@ -171,7 +176,11 @@ try {
   await salvar(t, 'o-foco');
   await salvar(p.barra, 'o-foco-barra');
   confere('o app continua sabendo quem está na conta', await t.js("document.querySelector('#quem').textContent==='@conta_um'") && (await naBarra('document.querySelector(".conta b").innerText')) === '@conta_um');
-  await t.js('agente();agente()');
+  await t.clicar('#abre-agente');
+  confere('um clique já mostra o agente escondido pelo foco', await ate(() => visivel(T('agent-panel')), 'agente', 3000).catch(() => false));
+  await t.clicar('#abre-agente');
+  confere('e o seguinte fecha', await ate(async () => !(await visivel(T('agent-panel'))), 'agente fechado', 3000).catch(() => false));
+  await t.clicar('#abre-agente');
   confere('agente aberto durante o foco aparece', await ate(() => visivel(T('agent-panel')), 'agente', 3000).catch(() => false));
   await t.js("window.antiga=1;setTimeout(()=>location.reload(),50)");
   await ate(() => t.js("window.antiga===undefined&&!!document.querySelector('#g-grande')&&!document.querySelector('[data-mp-carregando=\"\"]')"), 'página nova', 25000);

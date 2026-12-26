@@ -45,7 +45,11 @@ trocar(modelo);desenha();
 for(const m of ['video','image'])T('mode-tab-'+m).onclick=()=>{modo=m;desenha()};
 const abre=n=>()=>{janela=janela==n?'':n;avancado=false;desenha()};T('spec-params').onclick=abre('opcoes');T('model-selector').onclick=abre('modelos');
 T('count-increment').onclick=()=>{ctx={...ctx,count:Math.min(4,ctx.count+1)};desenha()};T('count-decrement').onclick=()=>{ctx={...ctx,count:Math.max(1,ctx.count-1)};desenha()};
-const E=T('prompt-editor');const leu=()=>{ctx={...ctx,prompt:E.innerText};desenha()};E.oninput=leu;
+const E=T('prompt-editor');
+// O editor real (Lexical) ignora o comando antigo de apagar e atende ao aviso.
+const comando=document.execCommand.bind(document);document.execCommand=(n,...r)=>n==='delete'?false:comando(n,...r);
+E.addEventListener('beforeinput',e=>{if(!e.isTrusted&&e.inputType==='deleteContentBackward'){e.preventDefault();getSelection().deleteFromDocument();leu()}});
+const leu=()=>{ctx={...ctx,prompt:E.innerText};desenha()};E.oninput=leu;
 window.coladas=[];E.onpaste=e=>{e.preventDefault();const F=[...e.clipboardData.items].map(i=>i.getAsFile()).filter(Boolean);
  if(F.length){for(const f of F)createImageBitmap(f).then(b=>{const k=document.createElement('canvas');k.width=b.width;k.height=b.height;const x=k.getContext('2d');x.drawImage(b,0,0);coladas.push({nome:f.name,tipo:f.type,bytes:f.size,w:b.width,h:b.height,canto:[...x.getImageData(2,2,1,1).data],meio:[...x.getImageData(b.width>>1,b.height>>1,1,1).data]});k.style.cssText='height:64px;display:block';E.before(k)});return}
  document.execCommand('insertText',false,e.clipboardData.getData('text/plain'));leu()};
@@ -72,10 +76,10 @@ window.abrirFoto=(u)=>{q('#fundo')?.remove();const F=document.createElement('div
  else T('generation-download').onclick=()=>menuDe('generation-download-popover',['PNG','JPEG','Download as JPEG'],'position:fixed;z-index:9;right:60px;top:260px;width:290px',document.body)};
 `;
 
-const PAGINA = `<!doctype html><meta charset=utf-8><title>simulado</title>
+const PAGINA = `<!doctype html><meta charset=utf-8><title>simulado</title><script nonce=x>window.primeiraLingua=(document.cookie.split('; ').find((c)=>c.startsWith('language='))||'').slice(9)||navigator.language</script>
 <style>body{background:#121212;color:#fff;font:14px sans-serif;margin:0;}#area{display:flex;gap:16px;width:100%}#principal{display:flex;gap:16px;position:relative}#ferramentas-area{position:absolute;top:220px;left:270px}#menu{position:fixed;left:0;top:0;bottom:0;width:150px;background:#1c1c1c}[data-testid=agent-panel]{width:260px;margin-left:auto;background:#222}img{display:block}.painel{width:260px}#barra{border:1px solid #444;padding:12px;width:600px}@media(min-width:2000px){[data-testid=prompt-panel-shell]{width:calc(100vw - 600px);max-width:960px}#principal #barra{width:auto}}#editor{max-height:160px;overflow:auto;min-height:40px;white-space:pre-wrap}#pop,#modelos{border:1px solid #555;padding:8px}#fundo{position:fixed;inset:0;background:#000a}:where(#fundo *){box-sizing:border-box}:where(#fundo) [data-testid=file-preview-root]{position:absolute;inset:36px;overflow:hidden;border-radius:20px;background:#181818}:where(#fundo[data-v=rail]) [data-testid=image-holder]{bottom:16px}:where(.pop[data-testid=generation-use-menu-popover]){bottom:calc(100% + 8px)}:where(#fundo) aside{position:absolute;top:12px;right:12px;bottom:12px;width:372px;display:flex;flex-direction:column;gap:20px;overflow-y:auto;background:#1c1c1c;border-radius:18px;padding:12px 20px 20px 24px}:where(#fundo) .col{display:flex;flex-direction:column;gap:8px}#fundo .lin{display:flex;align-items:center;gap:8px}#fundo [data-testid=image-holder] img{max-width:100%;max-height:100%}:where(#fundo) button{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 14px;font-weight:600;height:40px;border-radius:20px;border:0;background:#333;color:#fff}.pop{position:absolute;z-index:30;width:220px;background:#1c1c1c;border:1px solid #555;border-radius:16px;padding:4px;overflow-y:auto}:where(#fundo[data-v=current]) [data-testid=file-preview-root]{overflow:visible;display:flex;gap:12px;padding:0 16px}#fundo[data-v=current] [data-testid=image-holder]{position:relative;flex:1;padding:12px 0;min-width:0}:where(#fundo[data-v=current]) [data-testid=content-wrapper]{width:344px;display:grid;grid-template-rows:auto 1fr;gap:16px;padding-left:12px;min-height:0}.l{display:flex}</style>
 <div data-testid=workspace-content id=area><div id=menu><button data-testid="boards-sidebar-profile-button"><span data-testid="avatar-image"></span><span id=quem></span></button><button data-testid=boards-sidebar-hide-button>Hide</button></div><div aria-hidden=true style="width:150px;flex:none"></div>
-<div id=principal><div id=ferramentas-area><button id=abre-agente>Agent</button></div><nav>
+<div id=principal><div id=ferramentas-area><button id=abre-agente data-agent-button aria-pressed=true>Agent</button></div><nav>
 <p><input id=u placeholder=nome><button id=entrar>Entrar</button>
 <p id=grade></p><a id=fora href="https://accounts.google.com/o/oauth2/auth">Google</a></nav>
 <div><div data-testid=prompt-panel-shell><div data-testid=prompt-bar-v2 id=barra>
@@ -92,14 +96,17 @@ const menu=q('#menu'),vao=menu.nextElementSibling;
 const alternaMenu=()=>{const aberto=menu.isConnected;if(aberto){menu.remove();vao.remove();const b=document.createElement('button');b.dataset.testid='boards-sidebar-show-button';b.textContent='Show';b.onclick=alternaMenu;q('#ferramentas-area').prepend(b)}else{T('boards-sidebar-show-button').remove();q('#area').prepend(menu,vao)}};
 q('[data-testid=boards-sidebar-hide-button]').onclick=alternaMenu;
 document.addEventListener('keydown',e=>{if(e.ctrlKey&&e.key=='b')alternaMenu()});
-const agente=()=>{const a=q('[data-testid=agent-panel]');if(a)a.remove();else{const n=document.createElement('aside');n.dataset.testid='agent-panel';n.textContent='Agent';q('#area').append(n)}};q('#abre-agente').onclick=agente;agente();
+const agente=()=>{const a=q('[data-testid=agent-panel]');if(a)a.remove();else{const n=document.createElement('aside');n.dataset.testid='agent-panel';n.textContent='Agent';q('#area').append(n)};q('#abre-agente').ariaPressed=String(!a)};q('#abre-agente').onclick=agente;agente();
 // O site pergunta o saldo ao abrir e depois de cada geração.
 window.pedirSaldo=()=>fetch('https://api.picsart.com/gw-v2/guard/credits?u='+(c()||''));pedirSaldo();q('#entrar').addEventListener('click',()=>setTimeout(pedirSaldo,50));
 ${GERACAO}
 ${MODAL}
 fetch('https://api.picsart.com/gw-v2/cloud-storage/v1/me/files').then(r=>r.json()).then(j=>{
  for(const f of [...j.response,{id:'desconhecida',preview:{url:'https://gcdn.picsart.com/previa/desconhecida?r=480'}}]){
-  const i=new Image(120,80);i.src=f.preview.url;i.id='g-'+f.id;q('#grade').append(i);
+  const i=new Image(120,80);i.src=f.preview.url;i.id='g-'+f.id;i.style.display='block';
+  // Como na grade real: cada foto numa moldura posicionada, do tamanho dela.
+  const m=document.createElement('div');m.className='relative';m.style.cssText='position:relative;display:inline-block;vertical-align:bottom;margin-right:4px';m.append(i);q('#grade').append(m);
+  if(f.id==='grande'){const p=new Image(24,24);p.src=f.preview.url;p.id='pasta';const n=m.cloneNode();n.append(p);menu.append(n)}
   i.onclick=()=>abrirFoto(f.preview.url.replace('r=480','r=1440'));
  }});
 </script>`;

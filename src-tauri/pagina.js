@@ -3,23 +3,50 @@
 (() => {
   'use strict';
   if (window.top !== window || window.__multiPicsart) return;
-  const invocar = window.__TAURI_INTERNALS__?.invoke;
+  // No Android, a ponte vem de `android/ponte.js`, que envolve este arquivo. O resto é o mesmo código.
+  const celular = typeof ponteAndroid === 'function';
+  const invocar = celular ? ponteAndroid : window.__TAURI_INTERNALS__?.invoke;
   if (!invocar) return;
 
   // ---------- Idioma do site ----------
-  // O site escolhe o idioma pelo do navegador, uma vez, ao abrir. Aqui ele passa a ser o do app; "Automático" deixa o do PC.
+  // O site escolhe o idioma uma vez, ao abrir: primeiro pelos cookies "language" da conta, depois pelo navegador.
+  // Aqui os dois respondem com o idioma do app. Só a leitura muda: nenhum cookie é gravado. "Automático" deixa como está.
   const linguasDoPC = Object.freeze([...(navigator.languages?.length ? navigator.languages : [navigator.language || 'en'])]);
-  let linguas = linguasDoPC, aberta = null;
-  for (const [nome, ler] of [['language', () => { aberta ??= linguas[0]; return linguas[0]; }], ['languages', () => linguas]]) {
+  const curta = (l) => l.split('-')[0].toLowerCase();
+  const cookies = Object.getOwnPropertyDescriptor(Document.prototype, 'cookie');
+  let doApp = null, aberta = null;
+  const linguas = () => (doApp ? Object.freeze([doApp]) : linguasDoPC);
+  /** O idioma que o site usa se abrir agora. */
+  const doSite = () => curta(doApp || /(?:^|; )language=([a-z]{2})/i.exec(cookies.get.call(document))?.[1] || linguasDoPC[0]);
+  /** Primeira leitura do site: vale a escolha mais nova, que o app deixa pronta em `__mpIdioma` a cada troca. */
+  const lido = (ler) => {
+    const novo = window.__mpIdioma;
+    if (novo) { delete window.__mpIdioma; definirLingua(novo.v); }
+    aberta ??= doSite();
+    return ler();
+  };
+  for (const [nome, ler] of [['language', () => lido(() => linguas()[0])], ['languages', () => lido(linguas)]]) {
     Object.defineProperty(Navigator.prototype, nome, { configurable: true, enumerable: true, get: ler });
   }
-  const definirLingua = (escolha) => { linguas = !escolha || escolha === 'sistema' ? linguasDoPC : Object.freeze([escolha]); };
+  Object.defineProperty(Document.prototype, 'cookie', {
+    ...cookies,
+    get() {
+      const c = cookies.get.call(this);
+      return lido(() => (doApp ? c.replace(/(^|; )(language|currentLanguage)=[^;]*/g, `$1$2=${curta(doApp)}`) : c));
+    },
+  });
+  const definirLingua = (escolha) => { doApp = !escolha || escolha === 'sistema' ? null : escolha; };
   /** O idioma mudou nas configurações: recarrega o site, menos quando há texto, anexo ou geração que se perderia. */
   const linguaMudou = () => {
-    const curta = (l) => l.split('-')[0];
-    if (!aberta || curta(aberta) === curta(linguas[0])) return;
+    delete window.__mpIdioma; // já aplicada nesta página
+    if (!aberta || aberta === doSite()) return;
     if (ocupada()) aviso('idiomaDepois'); else location.reload();
   };
+  /**
+   * A página terminou de abrir depois de uma troca: confere, porque o aviso se perde se o site ainda não existia.
+   * O app chama só nas primeiras aberturas depois da troca, para nunca recarregar em círculo.
+   */
+  const linguaCerta = () => { if (doApp) linguaMudou(); };
 
   // ---------- Textos ----------
   let tabela = null;
@@ -152,6 +179,8 @@
     ver: ['M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Z', 'M13.500 13.500 17 17', 'M9 6.500v5M6.500 9h5'],
     comparar: ['M10 2.500v15', 'M7 4.500H5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h2', 'M13 4.500h2a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2h-2'],
     fechar: ['m5.500 5.500 9 9M14.500 5.500l-9 9'],
+    compartilhar: ['M14.500 7.500a2.250 2.250 0 1 0 0-4.500 2.250 2.250 0 0 0 0 4.500Z', 'M5.500 12.250a2.250 2.250 0 1 0 0-4.500 2.250 2.250 0 0 0 0 4.500Z', 'M14.500 17a2.250 2.250 0 1 0 0-4.500 2.250 2.250 0 0 0 0 4.500Z', 'm7.500 8.900 5-2.500M7.500 11.100l5 2.500'],
+    etiqueta: ['M3.500 5A1.500 1.500 0 0 1 5 3.500h4.600a1.500 1.500 0 0 1 1.060.440l5.400 5.400a1.500 1.500 0 0 1 0 2.120l-4.600 4.600a1.500 1.500 0 0 1-2.120 0l-5.400-5.400A1.500 1.500 0 0 1 3.500 9.600V5Z', 'M7 7h.01'],
     mais: ['M10 4.500v11M4.500 10h11'],
     salvar: ['M6 3.500h8A1.500 1.500 0 0 1 15.500 5v11.500L10 13l-5.500 3.500V5A1.500 1.500 0 0 1 6 3.500z', 'M10 6v4M8 8h4'],
     prompts: ['M4 5.500A2 2 0 0 1 6 3.500h8a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z', 'M7 7.500h6M7 10.500h6M7 13.500h3.500'],
@@ -243,7 +272,35 @@
     .ficha[aria-pressed=true]{border-color:#FF47FF;box-shadow:0 0 0 1px #FF47FF}
     .ficha svg{width:18px;height:18px}
     .alterado{flex:none;font-size:12px;color:var(--t2)}
-    @media (prefers-reduced-motion:reduce){*{transition:none!important}}`);
+    /* Toque: alvos de 48 px, folha de baixo no lugar do menu e avisos longe da barra do site. */
+    .toque .ficha{height:40px;border-radius:12px;font-size:14px;position:relative}
+    .toque .ficha::after{content:'';position:absolute;inset:-4px 0}
+    .toque .ficha.so{padding:0 10px}
+    .fileira.toque{margin:0}
+    .toque .lista{flex:1 1 0}
+    .toque .resto{order:1;display:flex;flex:1 1 100%;gap:8px;align-items:center}
+    .usar.toque button{height:48px;padding:0 12px;font-size:16px}
+    .grupo.toque button{height:48px;border-radius:24px;font-size:16px}
+    .redondo.toque{width:48px;height:48px;margin:-8px 0}
+    .aviso.toque{bottom:calc(96px + env(safe-area-inset-bottom));width:max-content;max-width:min(480px,calc(100vw - 32px))}
+    .aviso.toque.topo{bottom:auto;top:16px}
+    .veu{position:fixed;inset:0;z-index:2147483646;background:rgba(0,0,0,.55);animation:surgir .2s}
+    .folha{position:fixed;z-index:2147483647;left:0;right:0;bottom:0;max-width:560px;max-height:min(80vh,80dvh);margin:0 auto;padding:8px 12px calc(16px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0;background:var(--botao);overflow-y:auto;overscroll-behavior:contain;animation:entrar .28s cubic-bezier(.32,.72,0,1)}
+    .folha h2{margin:0;padding:12px 8px;font-size:18px;font-weight:700}
+    .folha .puxador{width:40px;height:4px;margin:4px auto;border-radius:2px;background:var(--borda)}
+    .folha button{height:52px;padding:0 12px;border-radius:12px;font-size:16px;justify-content:flex-start;background:transparent}
+    .folha .formatos button,.folha .jpeg{height:52px;font-size:16px}
+    .folha .formatos .jpeg button{height:44px;padding:0 14px;font-size:14px;border-radius:12px}
+    .folha .formatos small{font-size:14px}
+    .folha .etiquetas{display:flex;flex-wrap:wrap;gap:8px;padding:8px}
+    .folha .etiquetas button{width:auto;height:44px;max-width:100%;padding:0 14px;border:1px solid var(--borda);font-size:15px}
+    .folha .etiquetas span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+    .folha .etiquetas i{flex:none;width:12px;height:12px;border:2px solid var(--cor);border-radius:50%}
+    .folha .etiquetas [aria-checked=true]{border-color:var(--cor);background:var(--hover)}
+    .folha .etiquetas [aria-checked=true] i{background:var(--cor)}
+    @keyframes entrar{from{transform:translateY(100%)}}
+    @media (hover:none){button:hover{background:var(--botao)}button.principal:hover{background:#FF47FF}.formatos button:hover,.nomenu button:hover,.menu button:hover,.folha button:hover{background:transparent}button:active{filter:brightness(1.25)}}
+    @media (prefers-reduced-motion:reduce){*{transition:none!important}.veu,.folha{animation:none}}`);
   const siteClaro = () => {
     if (!document.body) return false;
     const c = getComputedStyle(document.body).backgroundColor.match(/[\d.]+/g)?.map(Number);
@@ -323,7 +380,7 @@
   const mostrar = (conteudo, classe, ms) => {
     avisoAtual?.remove();
     const [h, r] = caixa();
-    const a = el('div', 'aviso ' + classe, ...conteudo);
+    const a = el('div', 'aviso ' + (celular ? 'toque ' : '') + classe, ...conteudo);
     a.setAttribute('role', 'status');
     r.append(a);
     h.style.fontFamily = getComputedStyle(document.body).fontFamily;
@@ -359,6 +416,9 @@
         avisoAtual?.remove();
         await invocar('visor_abrir', { urls: [outra.url, a.url] });
         largarEscolhida();
+      } else if (acao === 'compartilhar') {
+        avisoAtual?.remove();
+        await invocar('compartilhar', { url: a.url });
       } else if (acao === 'affinity') {
         avisoAtual?.remove();
         await invocar('affinity_abrir', { url: a.url });
@@ -498,7 +558,7 @@
     botaoAffinity.lastChild.textContent = t(forma === 'trocar' ? 'alterarForma' : 'aplicarAffinity');
   };
   const verAffinity = async () => {
-    if (perguntando || document.hidden || !grupo?.isConnected) return;
+    if (celular || perguntando || document.hidden || !grupo?.isConnected) return;
     perguntando = true;
     try { forma = await invocar('affinity_ver'); } catch { forma = 'nada'; } finally { perguntando = false; }
     mostrarAffinity();
@@ -529,7 +589,7 @@
       const [h, r] = caixa();
       botaoAffinity = botaoDe('affinity', 'aplicarAffinity', () => agir(originalDe(imagemDoPainel()), 'affinity'));
       botaoCopiar = botaoDe('copiar', 'copiar', () => agir(originalDe(imagemDoPainel()), 'copiar'), 'principal');
-      r.append(el('div', 'grupo', botaoCopiar, botaoAffinity));
+      r.append(el('div', celular ? 'grupo toque' : 'grupo', botaoCopiar, ...(celular ? [] : [botaoAffinity])));
       mostrarAffinity();
       h.style.width = '100%';
       if (q('phone-bar-actions')) linha.before(h); else linha.parentElement.prepend(h);
@@ -561,7 +621,7 @@
     if (botaoSalvar?.isConnected) return;
     while (alvo.parentElement.childElementCount === 1) alvo = alvo.parentElement;
     const [h, r] = caixa();
-    const b = botaoDe('salvar', 'salvarDaFoto', salvarDaFoto, 'redondo');
+    const b = botaoDe('salvar', 'salvarDaFoto', salvarDaFoto, celular ? 'redondo toque' : 'redondo');
     b.title = b.ariaLabel = b.lastChild.textContent;
     b.lastChild.remove();
     r.append(b);
@@ -580,7 +640,7 @@
       botaoCopiar.title = vindo ? t('preparando') : '';
       botaoCopiar.querySelector('svg').replaceWith(vindo ? estrelas(true) : icone('copiar'));
     }
-    if (!img || !a) return;
+    if (!img || !a || celular) return; // no celular não há arrastar: o Compartilhar faz esse papel
     const texto = prontos.has(a.url) ? t('arraste') : buscas.has(a.url) ? t('preparando') : '';
     if (img.title !== texto) img.title = texto;
     if (!img.draggable) img.draggable = true;
@@ -590,12 +650,14 @@
 
   // Um Download só: o botão do site baixa no formato preferido, e a seta mostra todos, sempre a partir do original.
   const seta = () => q('generation-download-options');
+  /** A foto aberta na tela de telefone do site, que não tem a seta de formatos. */
+  const noTelefone = () => celular && (!!q('panel-phone-page') || !!q('file-preview-root')?.hasAttribute('data-is-mobile'));
   document.addEventListener('click', (e) => {
-    if (!e.isTrusted || !seta() || !(e.target instanceof Element) || !e.target.closest('[data-testid="generation-download"]')) return;
+    if (!e.isTrusted || !(seta() || noTelefone()) || !(e.target instanceof Element) || !e.target.closest('[data-testid="generation-download"]')) return;
     const a = originalDe(imagemDoPainel());
     if (!a) return; // original desconhecido (vídeo, por exemplo): vale o download do site
     e.preventDefault(); e.stopPropagation();
-    agir(a, 'baixar');
+    if (noTelefone()) folhaDeFormatos(a); else agir(a, 'baixar');
   }, true);
   let noMenu = null, noUsar = null;
   const completarMenus = () => {
@@ -615,11 +677,12 @@
       const itens = [
         // Quem anima é o botão do site, com o clique da pessoa.
         ...(animar ? [item(() => animar.click(), ...(desenho ? [desenho] : []), animar.textContent.trim())] : []),
-        ...(a ? ['ver', 'comparar'].map((nome) => item(() => acaoDaFoto(nome, a, img), icone(nome), nomeDaAcao(nome, a))) : []),
+        ...(a ? ['ver', 'comparar', ...(celular ? ['compartilhar'] : [])].map((nome) => item(() => acaoDaFoto(nome, a, img), icone(nome), nomeDaAcao(nome, a))) : []),
       ];
+      if (celular && a) itens.push(item(() => abrirFolha(t('etiquetas'), () => [fichasDeEtiqueta(a)]), icone('etiqueta'), t('etiquetas')));
       if (itens.length) {
         const [h, r] = caixa();
-        r.append(el('div', 'nomenu usar', ...itens));
+        r.append(el('div', noTelefone() ? 'nomenu usar toque' : 'nomenu usar', ...itens));
         usar.prepend(h);
         noUsar = h;
       }
@@ -628,28 +691,56 @@
     if (!pop || (noMenu?.isConnected && pop.contains(noMenu))) return;
     const a = originalDe(imagemDoPainel());
     if (!a) return;
-    if (/\.(svg|gif)$/i.test(semParametros(a.url))) return; // o app não converte estes: vale o menu do site
+    if (semConversao(a)) return;
     const [h, r] = caixa();
+    r.append(listaDeFormatos(a, () => (seta() || q('generation-download'))?.click()));
+    h.setAttribute('data-mp-formatos', '');
+    pop.prepend(h);
+    noMenu = h;
+  };
+  /** O app não converte estes: vale o que o site oferece. */
+  const semConversao = (a) => /\.(svg|gif)$/i.test(semParametros(a.url));
+  const listaDeFormatos = (a, antes) => {
     const escolher = (formato, ...dentro) => {
       const b = el('button', '', ...dentro);
       b.type = 'button';
       b.setAttribute('role', 'menuitem');
       if (formato === ultimo) { b.setAttribute('aria-current', 'true'); b.title = t('ultimoUsado'); }
-      b.addEventListener('click', (e) => { e.stopPropagation(); if (!e.isTrusted) return; (seta() || q('generation-download'))?.click(); agir(a, 'baixar', formato); });
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (!e.isTrusted) return; antes(); agir(a, 'baixar', formato); });
       return b;
     };
     const linha = (formato, nome, dica) => escolher(formato, el('span', '', nome), el('small', '', t(dica)));
-    r.append(el('div', 'formatos',
+    return el('div', 'formatos',
       linha('original', t('original'), 'originalDica'),
       linha('png', 'PNG', 'semPerda'),
       el('div', 'jpeg', el('span', '', 'JPEG'), ...['baixa', 'media', 'alta'].map((k) => { const b = escolher('jpeg-' + k, t('q_' + k)); b.ariaLabel = 'JPEG, ' + t('q_' + k); return b; })),
       linha('webp', 'WebP', 'semPerda'),
       linha('pdf', 'PDF', 'pdfDica'),
-      linha('jxl', 'JPEG XL', 'jxlDica')));
-    h.setAttribute('data-mp-formatos', '');
-    pop.prepend(h);
-    noMenu = h;
+      linha('jxl', 'JPEG XL', 'jxlDica'));
   };
+
+  // Folha que sobe de baixo, só no celular. O botão de voltar do aparelho a fecha (ver `voltar`).
+  let folhaAberta = null;
+  const fecharFolhaNossa = () => { const havia = !!folhaAberta; folhaAberta?.remove(); folhaAberta = null; return havia; };
+  const abrirFolha = (titulo, pecas) => {
+    fecharFolhaNossa();
+    const [h, r] = caixa();
+    const veu = el('div', 'veu');
+    veu.addEventListener('click', fecharFolhaNossa);
+    const f = el('div', 'folha', el('div', 'puxador'), el('h2', '', titulo), ...pecas());
+    f.setAttribute('role', 'dialog'); f.setAttribute('aria-modal', 'true'); f.setAttribute('aria-label', titulo);
+    // Puxar para baixo fecha, como nas folhas do site.
+    let y0 = null;
+    f.addEventListener('touchstart', (e) => { y0 = f.scrollTop <= 0 ? e.touches[0].clientY : null; }, { passive: true });
+    f.addEventListener('touchmove', (e) => { if (y0 !== null) f.style.transform = `translateY(${Math.max(0, e.touches[0].clientY - y0)}px)`; }, { passive: true });
+    f.addEventListener('touchend', (e) => { if (y0 !== null && e.changedTouches[0].clientY - y0 > 90) fecharFolhaNossa(); else f.style.transform = ''; });
+    for (const tipo of ['pointerdown', 'mousedown', 'click', 'touchstart']) h.addEventListener(tipo, (e) => e.stopPropagation());
+    r.append(veu, f);
+    h.style.fontFamily = getComputedStyle(document.body).fontFamily;
+    document.body.append(h);
+    folhaAberta = h;
+  };
+  const folhaDeFormatos = (a) => (semConversao(a) ? agir(a, 'baixar', 'original') : abrirFolha(t('baixarComo'), () => [listaDeFormatos(a, fecharFolhaNossa)]));
 
   // ---------- Quem está logado ----------
   let ultimaIdentidade = '', ultimoNome = '';
@@ -682,8 +773,10 @@
     return null;
   };
   /** Estado da geração como o site o vê: `{ prompt, count, resolution, ... }`. Só leitura. */
+  const barraDoSite = () => q('prompt-bar-v2') || q('prompt-bar');
   const contexto = () => {
     const barra = q('prompt-bar-v2');
+    if (!barra && q('prompt-bar')) return contextoDaFolha();
     const achar = (o, nivel) => {
       if (!o || typeof o !== 'object' || nivel > 6) return null;
       if (Array.isArray(o)) { for (const x of o) { const r = achar(x, nivel + 1); if (r) return r; } return null; }
@@ -692,14 +785,28 @@
     };
     return barra ? achar({ props: fibraAtual(barra)?.memoizedProps }, 0) : null;
   };
+  /** Na tela de celular o estado está nas primeiras peças dentro da folha do prompt. */
+  const contextoDaFolha = () => {
+    const casca = q('prompt-panel-shell');
+    const pilha = [casca && fibraAtual(casca)?.child];
+    for (let n = 0; pilha.length && n < 3000; n++) {
+      const x = pilha.pop();
+      if (!x) continue;
+      const c = x.memoizedProps?.context;
+      if (typeof c?.prompt === 'string') return c;
+      pilha.push(x.sibling, x.child);
+    }
+    return null;
+  };
   const modoAtual = () => ['image', 'video', 'audio'].find((m) => q('mode-tab-' + m)?.ariaSelected === 'true');
   const modeloAtual = () => new URL(location.href).searchParams.get('model');
+  const seletorDeModelo = () => (!q('prompt-bar-v2') && q('model-selector-fullscreen')) || q('model-selector');
   const lerConfig = () => {
     const c = contexto();
     const modelo = modeloAtual();
     if (modoAtual() !== 'image' || !modelo || !c) return null;
     const simples = ([k, v]) => k !== 'prompt' && k !== 'count' && (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && v && v.length <= 100 && !v.includes('://')));
-    return { modo: 'image', modelo, modelo_nome: q('model-selector')?.innerText.trim().split('\n')[0] || '', opcoes: Object.fromEntries(Object.entries(c).filter(simples)), quantidade: c.count || 1 };
+    return { modo: 'image', modelo, modelo_nome: seletorDeModelo()?.textContent.trim().split('\n')[0] || '', opcoes: Object.fromEntries(Object.entries(c).filter(simples)), quantidade: c.count || 1 };
   };
   /** O que falta para a página ficar como a configuração pede. */
   const diferencas = (cfg) => { const c = contexto() || {}; return Object.entries(cfg.opcoes).filter(([k, v]) => c[k] !== v); };
@@ -721,10 +828,46 @@
     }
   };
   const semJanelas = new CSSStyleSheet();
-  semJanelas.replaceSync('[data-testid="settings-popover"],[data-testid="model-dropdown"]{opacity:0!important}');
+  semJanelas.replaceSync('[data-testid="settings-popover"],[data-testid="model-dropdown"],[data-testid=models-popup],[data-testid=models-popup-overlay],[role=dialog]:has([data-testid^=settings-option-]){opacity:0!important}');
+
+  // A folha do prompt do celular: fechada, ela fica abaixo da tela e não aceita texto.
+  const folhaFechada = () => { const f = !q('prompt-bar-v2') && q('collapsed-prompt-bar') && q('prompt-panel-shell'); return !!f && f.getBoundingClientRect().top >= innerHeight - 8; };
+  const abrirPrompt = async () => {
+    if (!folhaFechada()) return false;
+    q('collapsed-prompt-bar').click();
+    await ate(() => !folhaFechada());
+    await pausa(450); // a folha termina de subir
+    return true;
+  };
+  const fecharPrompt = async () => { q('prompt-sheet-scrim')?.click(); await pausa(450); };
+
+  /** O código do modelo de um cartão da lista do celular: só existe no React. */
+  const modeloDoCartao = (no) => {
+    let f = no[Object.keys(no).find((k) => k.startsWith('__reactFiber$'))];
+    for (let i = 0; f && i < 6; i++, f = f.return) if (typeof f.memoizedProps?.model?.id === 'string') return f.memoizedProps.model.id;
+    return null;
+  };
+  const procurar = (campo, texto) => {
+    Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(campo, texto);
+    campo.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  const escolherModeloNaFolha = async (cfg) => {
+    const cartao = () => [...document.querySelectorAll('[data-testid=models-popup] [data-testid=model-card]')].find((x) => modeloDoCartao(x) === cfg.modelo);
+    if (!q('models-popup')) seletorDeModelo()?.click();
+    // A lista só é baixada na primeira vez que abre.
+    if (!(await ate(() => q('models-popup'), 8000))) throw 'campo';
+    let b = await ate(cartao, 1500);
+    if (!b && q('models-search-input') && cfg.modelo_nome) { procurar(q('models-search-input'), cfg.modelo_nome); b = await ate(cartao, 2500); }
+    b?.click();
+    const certo = b && await ate(() => modeloAtual() === cfg.modelo && contexto(), 5000);
+    if (q('models-popup')) { q('models-popup-overlay')?.click(); await ate(() => !q('models-popup'), 1200); }
+    if (!certo) throw 'modelo';
+    await pausa(120);
+  };
 
   const escolherModelo = async (cfg) => {
     if (modeloAtual() === cfg.modelo) return;
+    if (!q('prompt-bar-v2')) { await escolherModeloNaFolha(cfg); return; }
     const linha = () => document.querySelector(`[id="model-dropdown-row-${CSS.escape(cfg.modelo)}"] [data-testid="model-card"]`);
     if (!q('model-dropdown')) q('model-selector')?.click();
     if (!(await ate(() => q('model-dropdown')))) throw 'campo';
@@ -732,8 +875,7 @@
     const busca = q('model-dropdown-search');
     if (!b && busca && cfg.modelo_nome) {
       // A lista curta não tem todos: procura pelo nome, como a pessoa faria.
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(busca, cfg.modelo_nome);
-      busca.dispatchEvent(new Event('input', { bubbles: true }));
+      procurar(busca, cfg.modelo_nome);
       b = await ate(linha, 2000);
     }
     if (!b) { q('model-selector')?.click(); throw 'modelo'; }
@@ -743,9 +885,12 @@
   };
   const escolherOpcoes = async (cfg) => {
     const botao = (k, v) => q(`settings-option-${k}-${v}`) || q(`advanced-option-${k}-${v}`);
-    if (!diferencas(cfg).length) return;
-    if (!q('settings-popover')) q('spec-params')?.click();
-    if (await ate(() => q('settings-popover'))) {
+    // No celular a quantidade fica dentro das opções, que abrem numa folha sem nome próprio.
+    const naFolha = !q('prompt-bar-v2');
+    const janela = () => (naFolha ? document.querySelector('[role=dialog] [data-testid^=settings-option-]')?.closest('[role=dialog]') : q('settings-popover'));
+    if (!diferencas(cfg).length && !(naFolha && contexto()?.count !== cfg.quantidade)) return;
+    if (!janela()) q('spec-params')?.click();
+    if (await ate(janela)) {
       const mais = q('settings-advanced-toggle');
       if (mais && mais.ariaExpanded !== 'true') { mais.click(); await ate(() => mais.ariaExpanded === 'true', 500); }
       // Duas voltas: uma opção pode mexer em outra.
@@ -757,7 +902,8 @@
           await ate(() => contexto()?.[k] === v, 800);
         }
       }
-      if (q('settings-popover')) { q('spec-params')?.click(); await ate(() => !q('settings-popover'), 800); }
+      if (naFolha) await escolherQuantidade(cfg.quantidade);
+      if (janela()) { (naFolha ? janela() : q('spec-params'))?.click(); await ate(() => !janela(), 1200); }
     }
   };
   const escolherQuantidade = async (n) => {
@@ -785,7 +931,8 @@
     const dados = new DataTransfer();
     dados.setData('text/plain', junta ? liga + texto : texto);
     if (texto) campo.dispatchEvent(new ClipboardEvent('paste', { clipboardData: dados, bubbles: true, cancelable: true }));
-    else document.execCommand('delete');
+    // O editor do site (Lexical) apaga por este aviso, e o recusa para o navegador não repetir. O comando antigo ele ignora.
+    else if (campo.dispatchEvent(new InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true }))) document.execCommand('delete');
     const quero = semEspaco(junta ? havia + liga + texto : texto);
     if (!(await ate(() => semEspaco(contexto()?.prompt || '') === quero, 1500))) throw 'texto';
   };
@@ -813,8 +960,10 @@
     aplicando = true; interrompido = false;
     try { montarFileira(); } catch { /* só o sinal de espera */ }
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, semJanelas];
+    let subiu = false;
     try {
       const faltam = [];
+      if (celular) subiu = await abrirPrompt();
       if (perfil) {
         if (!(await ate(() => q('mode-tab-image')))) throw 'campo';
         if (modoAtual() !== 'image') { q('mode-tab-image').click(); if (!(await ate(() => modoAtual() === 'image' && contexto(), 5000))) throw 'campo'; await pausa(150); }
@@ -835,6 +984,9 @@
       if (!silencio || e === 'modelo') aviso(t(c) ? c : 'aplicar_campo', 'erro', { nome: perfil?.modelo_nome || perfil?.modelo || '' });
     } finally {
       document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== semJanelas);
+      // Sem isto o teclado do celular subiria sozinho. Ao abrir o app, a folha volta a ficar recolhida.
+      if (celular) q('prompt-editor')?.blur();
+      if (subiu && silencio) await fecharPrompt();
       aplicando = false;
       const p = proximo;
       proximo = null;
@@ -876,7 +1028,7 @@
     }
   };
   const acompanhar = () => {
-    if (!q('prompt-bar-v2') || !tabela) return;
+    if (!barraDoSite() || !tabela) return;
     if (fase === 'parado') { comecar(); return; }
     if (fase !== 'pronto' || aplicando) return;
     const cfg = lerConfig();
@@ -899,15 +1051,15 @@
   const usarPerfil = (p) => aplicar({ perfil: p });
   const abrirLateral = (aba) => invocar('lateral', { aba }).catch(erro);
   const montarFileira = () => {
-    const barra = q('prompt-bar-v2');
+    const barra = barraDoSite();
     if (!barra || !tabela || fase === 'parado' || modoAtual() !== 'image') { fileira?.h.remove(); fileira = null; return; }
     if (!fileira?.h.isConnected) {
       const [h, r] = caixa();
-      const f = el('div', 'fileira');
+      const f = el('div', celular ? 'fileira toque' : 'fileira');
       r.append(f);
       h.style.cssText = `display:block;width:100%;font-family:${getComputedStyle(document.body).fontFamily}`;
       for (const tipo of ['pointerdown', 'mousedown', 'click']) h.addEventListener(tipo, (e) => e.stopPropagation());
-      barra.prepend(h);
+      if (q('prompt-bar-v2')) barra.prepend(h); else barra.before(h);
       fileira = { h, f }; fileiraDesenhada = '';
     }
     fileira.h.toggleAttribute('claro', siteClaro());
@@ -926,14 +1078,14 @@
     const lista = el('div', 'lista', ...dados.perfis.map((x, i) => {
       const resumo = [x.modelo_nome || x.modelo, ...Object.entries(x.opcoes).filter(([k, v]) => k !== 'task' || v !== 'auto').map(([, v]) => v)].join(' · ');
       // O botão tem o tamanho do nome. Sem espaço, só os nomes longos encolhem, com "…".
-      const b = botao(x.nome.length > 16 ? 'ficha perfil longo' : 'ficha perfil', `${x.nome}: ${resumo}${i < 9 ? ` (Alt+${i + 1})` : ''}`, () => usarPerfil(x), x.nome);
+      const b = botao(x.nome.length > 16 ? 'ficha perfil longo' : 'ficha perfil', `${x.nome}: ${resumo}${!celular && i < 9 ? ` (Alt+${i + 1})` : ''}`, () => usarPerfil(x), x.nome);
       b.setAttribute('aria-pressed', String(x.id === ativo));
       return b;
     }));
     const extras = aplicando ? [el('span', 'alterado', estrelas(true))] : alterado ? [el('span', 'alterado', t('alterado')),
       botao('ficha', t('atualizarDica', { nome: p.nome }), () => { const c = lerConfig(); if (c) invocar('perfil_atualizar', { id: p.id, config: c }).then(() => aviso('perfilAtualizado', 'ok', { nome: p.nome }), erro); }, t('atualizar')),
       botao('ficha', t('voltarPerfilDica', { nome: p.nome }), () => usarPerfil(p), t('voltarPerfil'))] : [];
-    fileira.f.replaceChildren(lista, ...extras,
+    fileira.f.replaceChildren(lista, ...(celular && extras.length ? [el('div', 'resto', ...extras)] : extras),
       botao('ficha so', t('salvarAtual'), () => abrirLateral('novo-perfil'), icone('salvar')),
       botao('ficha', t('promptsDica'), () => abrirLateral('prompts'), icone('prompts'), t('prompts')));
     lista.scrollLeft = rolagem;
@@ -974,36 +1126,62 @@
     if (cfg && texto && semEspaco(texto) && ultimaIdentidade && !aplicando) invocar('geracao_feita', { config: cfg, texto }).catch(() => {});
   };
   let gerouEm = 0;
-  document.addEventListener('click', (e) => { const b = e.isTrusted && e.target.closest?.('[data-testid="generate-button"]'); if (b && !b.disabled) { gerouEm = Date.now(); anotar(); } }, true);
+  document.addEventListener('click', (e) => { const b = e.isTrusted && e.target.closest?.('[data-testid=generate-button],[data-testid=generate-btn],[data-testid=generate-cta]'); if (b && !b.disabled) { gerouEm = Date.now(); anotar(); } }, true);
   // Conta com texto, imagem anexada, geração recente ou busca em curso não é fechada sozinha.
   const ocupada = () => {
     const texto = contexto()?.prompt ?? q('prompt-editor')?.textContent ?? '';
     const andando = [...document.querySelectorAll('[data-testid=progress-container],[data-testid=progress-circular]')].some((x) => x.getClientRects().length);
     return !!semEspaco(texto) || andando || vivas.size > 0 || !!escolhida || buscas.size > 0 || ocupado || Date.now() - gerouEm < 30 * 60000
-      || !!q('prompt-bar-v2')?.querySelector('img[src^="blob:"],img[src*="cloud-storage"]');
+      || !!(q('prompt-bar-v2') || q('prompt-panel-shell'))?.querySelector('img[src^="blob:"],img[src*="cloud-storage"]');
   };
 
   // ---------- Etiquetas ----------
   const CORES = ['#24C7C2', '#FFB340', '#FF6B6B', '#42C6FF', '#A78BFA', '#FF47FF', '#8BD450', '#B3B3B3'];
   const etiquetasDe = (a) => dados.marcas?.[semParametros(a.url)] || [];
-  // Na grade, uma faixa fina com as cores embaixo da foto. É só estilo: nenhuma peça entra no meio das do site.
+  // Na grade, uma faixa fina com as cores embaixo da foto. É só estilo, na moldura que o site já tem: nenhuma peça nova e nada muda de tamanho.
+  const MARCA = 'data-mp-etiquetas';
   const faixas = new CSSStyleSheet();
   let pintadas = '', haMarcas = false;
+  const vistasPeloReact = new WeakMap(); // imagem -> [endereço, original]: procurar no React a cada passada sairia caro
+  const daGrade = (img, porUrl) => {
+    const base = semParametros(img.currentSrc || img.src);
+    const achado = originais.get(base) || porUrl.get(base);
+    if (achado || !base || !doPicsart(base)) return achado;
+    const [antes, visto] = vistasPeloReact.get(img) || [];
+    if (antes === base) return visto;
+    const a = peloReact(img, base);
+    if (a) vistasPeloReact.set(img, [base, a]);
+    return a;
+  };
+  /** A moldura do tamanho da foto, já posicionada pelo site. Sem ela, a foto fica sem faixa. */
+  const moldura = (img) => {
+    const r = img.getBoundingClientRect();
+    if (r.width < 64) return null; // miniatura de pasta
+    for (let e = img.parentElement, n = 0; e && n < 3; e = e.parentElement, n++) {
+      const m = e.getBoundingClientRect();
+      if (Math.abs(m.width - r.width) > 12 || Math.abs(m.height - r.height) > 12) return null;
+      if (getComputedStyle(e).position !== 'static') return e;
+    }
+    return null;
+  };
   const pintarFaixas = () => {
     const ha = Object.keys(dados.marcas || {}).length > 0;
     if (!ha && !haMarcas) return;
     haMarcas = ha;
     const cor = new Map((dados.etiquetas || []).map((e) => [e.id, CORES[e.cor]]));
-    const usadas = new Set();
+    const porUrl = new Map([...originais.values()].map((a) => [semParametros(a.url), a]));
+    const agora = new Map();
     for (const img of document.images) {
-      const a = originais.get(semParametros(img.currentSrc || img.src));
+      const a = daGrade(img, porUrl);
       const ids = a && !img.closest('[data-testid=file-preview-root]') ? etiquetasDe(a).filter((i) => cor.has(i)).join('-') : '';
-      if (ids) usadas.add(ids);
-      if (ids !== (img.getAttribute('data-mp-etiquetas') || '')) { if (ids) img.setAttribute('data-mp-etiquetas', ids); else img.removeAttribute('data-mp-etiquetas'); }
+      const m = ids && moldura(img);
+      if (m) agora.set(m, ids);
     }
-    const regras = [...usadas].sort().map((ids) => {
+    for (const m of document.querySelectorAll(`[${MARCA}]`)) if (!agora.has(m)) m.removeAttribute(MARCA);
+    for (const [m, ids] of agora) if (m.getAttribute(MARCA) !== ids) m.setAttribute(MARCA, ids);
+    const regras = [...new Set(agora.values())].sort().map((ids) => {
       const c = ids.split('-').map((i) => cor.get(Number(i)));
-      return `img[data-mp-etiquetas="${ids}"]{box-sizing:border-box!important;padding-bottom:6px!important;background:linear-gradient(90deg,${c.map((x, i) => `${x} ${i * 100 / c.length}% ${(i + 1) * 100 / c.length}%`)}) bottom/100% 6px no-repeat!important}`;
+      return `[${MARCA}="${ids}"]::after{content:""!important;position:absolute!important;inset:auto 0 0 0!important;height:6px!important;z-index:2!important;pointer-events:none!important;background:linear-gradient(90deg,${c.map((x, i) => `${x} ${i * 100 / c.length}% ${(i + 1) * 100 / c.length}%`)})!important}`;
     }).join('');
     if (regras !== pintadas) { pintadas = regras; faixas.replaceSync(regras); }
     if (!document.adoptedStyleSheets.includes(faixas)) document.adoptedStyleSheets = [...document.adoptedStyleSheets, faixas];
@@ -1027,7 +1205,7 @@
     const nova = el('button', '', icone('mais'), t('etiqueta'));
     nova.title = t('etiquetaNova');
     nova.setAttribute('role', 'menuitem');
-    nova.addEventListener('click', (c) => { fecharMenu(); if (c.isTrusted) invocar('foto_marcar', { foto, etiqueta: null, marcada: true }).catch(erro); });
+    nova.addEventListener('click', (c) => { fecharMenu(); fecharFolhaNossa(); if (c.isTrusted) invocar('foto_marcar', { foto, etiqueta: null, marcada: true }).catch(erro); });
     const g = el('div', 'etiquetas', ...fichas, nova);
     g.setAttribute('role', 'group');
     g.setAttribute('aria-label', t('etiquetas'));
@@ -1041,8 +1219,14 @@
   document.addEventListener('contextmenu', (e) => {
     fecharMenu();
     const img = imagemEm(e), a = e.isTrusted && originalDe(img);
-    if (!a) return;
+    // Na grade do celular, segurar o dedo é a seleção do próprio site.
+    if (!a || (celular && !img.closest('[data-testid=file-preview-root]'))) return;
     e.preventDefault(); e.stopPropagation();
+    if (celular) {
+      const acao = (nome) => { const b = el('button', '', icone(nome), nomeDaAcao(nome, a)); b.type = 'button'; b.addEventListener('click', (c) => { fecharFolhaNossa(); if (!c.isTrusted) return; if (nome === 'baixar') folhaDeFormatos(a); else acaoDaFoto(nome, a, img); }); return b; };
+      abrirFolha(t('estaFoto'), () => [...['copiar', 'compartilhar', 'baixar', 'ver', 'comparar'].map(acao), fichasDeEtiqueta(a)]);
+      return;
+    }
     const [h, r] = caixa();
     const item = (nome) => {
       const b = el('button', '', icone(nome), nomeDaAcao(nome, a));
@@ -1063,7 +1247,7 @@
   document.addEventListener('pointerdown', (e) => { if (menu && e.target !== menu) fecharMenu(); }, true);
 
   document.addEventListener('dragstart', (e) => {
-    const a = e.isTrusted && originalDe(imagemEm(e));
+    const a = !celular && e.isTrusted && originalDe(imagemEm(e));
     if (!a) return;
     e.preventDefault(); e.stopPropagation();
     if (prontos.has(a.url)) {
@@ -1097,6 +1281,13 @@
     if (!q('boards-sidebar-show-button')) { e.preventDefault(); e.stopPropagation(); }
   };
   document.addEventListener('click', (e) => { if (foco && e.isTrusted && e.target.closest?.('[data-testid="boards-sidebar-show-button"]')) sairDoFoco(e); }, true);
+  // O site acha que o agente escondido pelo foco está aberto, e o clique o fecharia. Aqui, um clique já mostra.
+  document.addEventListener('click', (e) => {
+    const painel = foco && e.isTrusted && q('agent-panel');
+    if (!painel || !painel.hasAttribute('data-mp-fora') || !e.target.closest?.('[data-testid=agent-mode-switch-workspace],[data-agent-button][aria-pressed=true]')) return;
+    painel.removeAttribute('data-mp-fora');
+    e.preventDefault(); e.stopImmediatePropagation();
+  }, true);
 
   const copiarAtual = () => {
     const img = imagemDoPainel();
@@ -1132,8 +1323,23 @@
       agir([...originais.values()].find((a) => semParametros(a.url) === base) || { url, previa: '', mini: previa, bytes: null, nome, ficha: null }, acao);
     },
     ocupada,
+    /** Botão de voltar do Android: fecha o que estiver aberto, de cima para baixo. `false` deixa o app decidir. */
+    voltar: () => {
+      if (fecharFolhaNossa()) return true;
+      if (escolhida) { largarEscolhida(); return true; }
+      // Algumas folhas do site ficam na página mesmo fechadas: só conta o que está à vista.
+      const aVista = (id) => { const e = q(id), r = e?.getBoundingClientRect(); return r?.width && r.top < innerHeight && r.bottom > 0 && e.checkVisibility({ visibilityProperty: true }) ? e : null; };
+      const janela = document.querySelector('[role=dialog] [data-testid^=settings-option-]')?.closest('[role=dialog]');
+      const alvo = q('models-popup') ? q('models-popup-overlay') : janela
+        || (q('generation-use-menu-popover') && q('generation-use-menu')) || (q('three-dot-dropdown-container') && q('three-dot-button'))
+        || (q('base-bottom-sheet') && q('overlay')) || aVista('phone-sheet-close') || aVista('panel-close') || (!folhaFechada() && !q('prompt-bar-v2') && q('prompt-sheet-scrim'));
+      if (!alvo) return false;
+      alvo.click();
+      return true;
+    },
     lingua: definirLingua,
     linguaMudou,
+    linguaCerta,
     noAffinity: (trocada) => { aviso(trocada ? 'trocadaNoAffinity' : 'aplicadaNoAffinity'); verAffinity(); },
     formatos: (padrao, usado) => { preferido = padrao; ultimo = usado; agendar(); },
     voceEsta: (nome, id) => {

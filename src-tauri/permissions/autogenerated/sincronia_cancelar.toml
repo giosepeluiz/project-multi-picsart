@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-sincronia-cancelar"
+description = "Enables the sincronia_cancelar command without any pre-configured scope."
+commands.allow = ["sincronia_cancelar"]
+
+[[permission]]
+identifier = "deny-sincronia-cancelar"
+description = "Denies the sincronia_cancelar command without any pre-configured scope."
+commands.deny = ["sincronia_cancelar"]

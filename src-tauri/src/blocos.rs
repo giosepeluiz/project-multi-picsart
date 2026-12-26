@@ -47,14 +47,9 @@ pub fn juntar(c: &Connection, blocos: &[Bloco]) -> rusqlite::Result<()> {
     Ok(())
 }
 pub fn fabrica(c: &Connection) -> rusqlite::Result<()> {
-    #[derive(Deserialize)]
-    struct Fabrica {
-        blocos: Vec<Bloco>,
-    }
-    let f: Fabrica = serde_json::from_str(include_str!("../fabrica.json")).expect("fabrica.json é conferido em teste");
-    juntar(c, &f.blocos)
+    juntar(c, &crate::fabrica::atual(c).blocos)
 }
-fn salvar(c: &Connection, b: &Bloco) -> rusqlite::Result<bool> {
+pub fn salvar(c: &Connection, b: &Bloco) -> rusqlite::Result<bool> {
     let Some(id) = b.id else { return juntar(c, std::slice::from_ref(b)).map(|_| true) };
     let n = c.execute("UPDATE OR REPLACE blocos SET grupo=?2, nome=?3, texto=?4 WHERE id=?1", params![id, b.grupo, b.nome, b.texto])?;
     Ok(n > 0)

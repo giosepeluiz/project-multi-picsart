@@ -1,7 +1,7 @@
 // Variáveis nos prompts, explicação dos campos, largura do painel e botões de perfil com nome longo.
 // Uso: node variaveis.mjs <app.exe> <pasta-com-cert-e-imagens> <pasta-de-saida>
 import { ate, dormir, ligar, telas } from './cdp.mjs';
-import { abrir, barra, confere, entrar, falhou, fechar, PORTA, salvar, telaNova, terminar } from './preparar.mjs';
+import { abrir, barra, confere, emPortugues, entrar, falhou, fechar, PORTA, salvar, telaNova, terminar } from './preparar.mjs';
 
 const TEXTO = `CONFIGURATION: set each option
 
@@ -38,7 +38,7 @@ const mudar = async (i, qual, novo) => {
 };
 try {
   await abrir();
-  await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"pt-BR"})');
+  await emPortugues();
   const t = await telaNova();
   await entrar(t, 'conta_um');
   await t.js('document.querySelector("[data-testid=mode-tab-image]").click()');
@@ -185,19 +185,37 @@ try {
   confere('com texto no campo, não recarrega e avisa', (await lingua()) === 'es es mesma' && (await t.sombra()).some((x) => x.texto.startsWith('PicsArt cambiará de idioma')), await lingua());
   await salvar(t, 'p-idioma');
   await barra.js('__TAURI_INTERNALS__.invoke("navegar",{acao:"recarregar"})');
-  // Só pergunta o idioma com a página pronta: a primeira leitura é a que vale como a do site.
   const recarregou = () => ate(() => t.js('!window.marca&&document.readyState==="complete"').catch(() => false), 'recarregar', 10000).then(() => true, () => false);
   await recarregou();
   confere('ao recarregar, o site vem no idioma novo', (await lingua()) === 'es es nova', await lingua());
+  confere('já na primeira linha do site', (await t.js('window.primeiraLingua')) === 'es', await t.js('window.primeiraLingua'));
   await ate(() => t.js('!!ctx.prompt.trim()'), 'texto reposto depois de recarregar', 15000);
   await dormir(1500);
   await t.js('E.innerText="";leu()');
   await t.js('window.marca="mesma"');
   await definir('en');
-  confere('sem nada em andamento, o site já troca', (await recarregou()) && (await lingua()) === 'en en nova', await lingua());
+  confere('sem nada em andamento, o site já troca', (await recarregou()) && (await lingua()) === 'en en nova' && (await t.js('window.primeiraLingua')) === 'en', await lingua() + ' ' + await t.js('window.primeiraLingua'));
+  // Página que abriu no idioma errado: a conferência do fim da abertura recarrega uma vez. A corrida de verdade está em `idioma.mjs`.
+  await t.js('window.marca="mesma";location.href=location.href.split("#")[0]+"?nova=1"').catch(() => {});
+  await ate(() => t.js('!window.marca&&performance.getEntriesByType("navigation")[0].type==="navigate"&&document.readyState==="complete"&&!!window.__multiPicsart&&!document.querySelector("[data-mp-carregando]")'), 'página nova');
+  await dormir(1500);
+  const perdida = async (troca = '') => { await t.js(`window.marca="mesma";${troca}__multiPicsart.linguaCerta()`).catch(() => {}); return ate(() => t.js('!window.marca&&document.readyState==="complete"'), 'recarga', 4000).then(() => true, () => false); };
+  await t.js('E.innerText="";leu()');
+  confere('idioma trocado durante a abertura: o site recarrega', await perdida('__multiPicsart.lingua("es");'), await lingua());
+  await ate(() => t.js('!!window.__multiPicsart&&!document.querySelector("[data-mp-carregando]")'), 'depois da recarga');
+  confere('e, no idioma certo, não recarrega', !(await perdida()), await lingua());
   await definir('sistema');
   await dormir(2500);
   confere('"Automático" volta ao idioma do PC', (await t.js('navigator.language')) === (await barra.js('navigator.language')), await lingua());
+  // Com a conta logada, o site real lê primeiro os cookies dele. O app muda só a leitura.
+  await t.js("document.cookie='language=es; path=/';document.cookie='currentLanguage=es; path=/';document.cookie='outra=language; path=/'");
+  const lidos = () => t.js('document.cookie.split("; ").sort().join(" ")');
+  const guardados = async () => (await t.manda('Network.getCookies')).cookies.map((c) => c.name + '=' + c.value).sort().join(' ');
+  confere('"Automático" deixa o idioma da conta', (await lidos()).includes('currentLanguage=es language=es outra=language'), await lidos());
+  await barra.js('__TAURI_INTERNALS__.invoke("definir",{chave:"idioma",valor:"pt-PT"})');
+  await ate(async () => (await t.js('navigator.language')) === 'pt-PT', 'pt-PT');
+  confere('com a conta em outro idioma, o site lê o do app', (await lidos()).includes('currentLanguage=pt language=pt outra=language'), await lidos());
+  confere('e nenhum cookie do site é gravado', (await guardados()).includes('currentLanguage=es language=es outra=language'), await guardados());
   // Sobre, com os avisos.
   await definir('pt-BR');
   await barra.clicar('#abrir-config');

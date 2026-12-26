@@ -1,0 +1,34 @@
+# Android v1.0.0 – O PicsArt que cabe na mão
+
+A primeira versão para Android. O site abre no formato de celular, e as suas contas, prompts e etiquetas ficam a um toque. Ainda é **beta**.
+
+## ✨ Novidades
+
+- 👥 **Até 5 contas** logadas ao mesmo tempo, na faixa de cima.
+- 📝 **Prompts com campos**, blocos, perfis, fotos com etiqueta e histórico numa folha que sobe com o dedo.
+- 📋 **Copiar, baixar e compartilhar o original**, não a prévia. Baixar vai direto para a galeria.
+- 🔍 **Ver em 100% e comparar** duas fotos, com zoom de dois dedos.
+- 🔄 **Sincronizar com o PC** pelo seu Wi-Fi: leia o QR code uma vez.
+- 📐 Celular pequeno, deitado, dobrável ou tablet: as telas se ajeitam.
+
+## ⬇️ Instalar
+
+1. Baixe o `Multi-PicsArt-1.0.0-Android.apk` no celular e toque nele.
+2. Na primeira vez, o Android pede para **permitir a instalação de apps desta fonte**. Permita e volte.
+3. Entre com **e-mail e senha**. A entrada com Google não funciona dentro de um app.
+
+Precisa do **Android 10 ou mais novo**. O que muda em relação ao PC está no [guia do Android](https://github.com/giosepeluiz/project-multi-picsart/blob/main/android/README.md).
+
+## 🔐 Verificação
+
+Compare o SHA-256 do arquivo com o do `checksums.sha256`:
+
+```powershell
+Get-FileHash .\Multi-PicsArt-1.0.0-Android.apk
+```
+
+---
+
+O app não coleta nada, não tem anúncios e não dá créditos grátis. Valem as regras do PicsArt. Projeto independente, sem vínculo com eles.
+
+📜 [CHANGELOG](https://github.com/giosepeluiz/project-multi-picsart/blob/main/CHANGELOG.md) · 🖥️ [Versão para PC](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.0.0)

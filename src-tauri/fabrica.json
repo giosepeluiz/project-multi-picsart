@@ -1,43 +1,43 @@
 {
+  "etiquetas": [
+    ["Aprovada", "Aprovada", "Approved", "Aprobada"],
+    ["Refazer", "Refazer", "Redo", "Rehacer"]
+  ],
   "perfis": [
-    { "id": 1, "nome": "Padrão", "modelo": "gemini-nano-banana-3", "modelo_nome": "Nano Banana 3", "quantidade": 1,
-      "opcoes": { "resolution": "4K", "aspectRatio": "auto", "thinkingLevel": "high", "task": "auto", "background": "opaque" } },
-    { "id": 2, "nome": "Máxima 8K", "modelo": "gemini-nano-banana-3", "modelo_nome": "Nano Banana 3", "quantidade": 1,
-      "opcoes": { "resolution": "8K", "aspectRatio": "auto", "thinkingLevel": "high", "task": "auto", "background": "opaque" } },
-    { "id": 3, "nome": "Rápido", "modelo": "gemini-3.1-flash-image", "modelo_nome": "Nano Banana 2", "quantidade": 1,
-      "opcoes": { "resolution": "1K", "aspectRatio": "1:1", "thinkingLevel": "minimal" } },
-    { "id": 4, "nome": "Sem fundo", "modelo": "gemini-nano-banana-3", "modelo_nome": "Nano Banana 3", "quantidade": 1,
-      "opcoes": { "resolution": "4K", "aspectRatio": "3:4", "thinkingLevel": "high", "task": "auto", "background": "transparent" } }
+    {"id": 1, "nome": ["Padrão", "Padrão", "Default", "Predeterminado"], "modelo": "gemini-nano-banana-3", "modelo_nome": "Nano Banana 3", "quantidade": 1, "opcoes": {"resolution": "4K", "aspectRatio": "auto", "thinkingLevel": "high", "task": "auto", "background": "opaque"}},
+    {"id": 2, "nome": ["Máxima 8K", "Máxima 8K", "Maximum 8K", "Máxima 8K"], "modelo": "gemini-nano-banana-3", "modelo_nome": "Nano Banana 3", "quantidade": 1, "opcoes": {"resolution": "8K", "aspectRatio": "auto", "thinkingLevel": "high", "task": "auto", "background": "opaque"}},
+    {"id": 3, "nome": ["Rápido", "Rápido", "Fast", "Rápido"], "modelo": "gemini-3.1-flash-image", "modelo_nome": "Nano Banana 2", "quantidade": 1, "opcoes": {"resolution": "1K", "aspectRatio": "1:1", "thinkingLevel": "minimal"}},
+    {"id": 4, "nome": ["Sem fundo", "Sem fundo", "No background", "Sin fondo"], "modelo": "gemini-nano-banana-3", "modelo_nome": "Nano Banana 3", "quantidade": 1, "opcoes": {"resolution": "4K", "aspectRatio": "3:4", "thinkingLevel": "high", "task": "auto", "background": "transparent"}}
   ],
   "prompts": [
-    { "titulo": "Bancada realista", "perfil_id": 1, "texto": "Bancada em [material], luz [hora do dia], foto realista com texturas nítidas" },
-    { "titulo": "Personagem corpo inteiro", "perfil_id": 4, "texto": "[personagem] de pé, corpo inteiro, vista [ângulo]" },
-    { "titulo": "Folha de adesivos", "perfil_id": 1, "texto": "Folha de adesivos de [tema], contorno branco" }
+    {"titulo": ["Bancada realista", "Bancada realista", "Realistic countertop", "Encimera realista"], "perfil_id": 1, "texto": ["Bancada em [material], luz [hora do dia], foto realista com texturas nítidas", "Bancada em [material], luz [hora do dia], fotografia realista com texturas nítidas", "Countertop in [material], [time of day] light, realistic photo with sharp textures", "Encimera de [material], luz de [momento del día], foto realista con texturas nítidas"]},
+    {"titulo": ["Personagem corpo inteiro", "Personagem de corpo inteiro", "Full body character", "Personaje de cuerpo entero"], "perfil_id": 4, "texto": ["[personagem] de pé, corpo inteiro, vista [ângulo]", "[personagem] de pé, corpo inteiro, vista [ângulo]", "[character] standing, full body, [angle] view", "[personaje] de pie, cuerpo entero, vista [ángulo]"]},
+    {"titulo": ["Folha de adesivos", "Folha de autocolantes", "Sticker sheet", "Hoja de pegatinas"], "perfil_id": 1, "texto": ["Folha de adesivos de [tema], contorno branco", "Folha de autocolantes de [tema], contorno branco", "Sticker sheet of [theme], white outline", "Hoja de pegatinas de [tema], contorno blanco"]}
   ],
   "blocos": [
-    { "grupo": "estilo", "nome": "Fotorrealista", "texto": "foto realista com texturas nítidas" },
-    { "grupo": "estilo", "nome": "Produto", "texto": "foto de produto em fundo limpo" },
-    { "grupo": "estilo", "nome": "Editorial", "texto": "estilo de revista, composição editorial" },
-    { "grupo": "estilo", "nome": "Cinema", "texto": "aparência de cinema, cores de filme" },
-    { "grupo": "estilo", "nome": "Minimalista", "texto": "composição minimalista, poucos elementos" },
-    { "grupo": "estilo", "nome": "Aquarela", "texto": "aquarela em papel texturizado" },
-    { "grupo": "estilo", "nome": "Ilustração", "texto": "ilustração vetorial de formas simples" },
-    { "grupo": "estilo", "nome": "3D", "texto": "render 3D com materiais realistas" },
-    { "grupo": "luz", "nome": "Manhã", "texto": "luz suave da manhã" },
-    { "grupo": "luz", "nome": "Fim de tarde", "texto": "luz dourada de fim de tarde" },
-    { "grupo": "luz", "nome": "Janela", "texto": "luz natural de janela lateral" },
-    { "grupo": "luz", "nome": "Estúdio", "texto": "luz de estúdio com softbox" },
-    { "grupo": "luz", "nome": "Dramática", "texto": "luz dramática com sombras marcadas" },
-    { "grupo": "luz", "nome": "Contraluz", "texto": "contraluz com contorno brilhante" },
-    { "grupo": "luz", "nome": "Nublado", "texto": "luz difusa de dia nublado" },
-    { "grupo": "luz", "nome": "Neon", "texto": "luz neon colorida" },
-    { "grupo": "camera", "nome": "Close", "texto": "close nos detalhes" },
-    { "grupo": "camera", "nome": "Macro", "texto": "macro com lente de 100 mm" },
-    { "grupo": "camera", "nome": "Retrato", "texto": "lente de 85 mm com fundo desfocado" },
-    { "grupo": "camera", "nome": "Grande angular", "texto": "grande angular de 24 mm" },
-    { "grupo": "camera", "nome": "De cima", "texto": "vista de cima em 90 graus" },
-    { "grupo": "camera", "nome": "Altura dos olhos", "texto": "câmera na altura dos olhos" },
-    { "grupo": "camera", "nome": "Três quartos", "texto": "vista em três quartos" },
-    { "grupo": "camera", "nome": "Tudo em foco", "texto": "tudo em foco, da frente ao fundo" }
+    {"grupo": "estilo", "nome": ["Fotorrealista", "Fotorrealista", "Photorealistic", "Fotorrealista"], "texto": ["foto realista com texturas nítidas", "fotografia realista com texturas nítidas", "realistic photo with sharp textures", "foto realista con texturas nítidas"]},
+    {"grupo": "estilo", "nome": ["Produto", "Produto", "Product", "Producto"], "texto": ["foto de produto em fundo limpo", "fotografia de produto em fundo limpo", "product photo on a clean background", "foto de producto sobre fondo limpio"]},
+    {"grupo": "estilo", "nome": ["Editorial", "Editorial", "Editorial", "Editorial"], "texto": ["estilo de revista, composição editorial", "estilo de revista, composição editorial", "magazine style, editorial composition", "estilo de revista, composición editorial"]},
+    {"grupo": "estilo", "nome": ["Cinema", "Cinema", "Cinematic", "Cine"], "texto": ["aparência de cinema, cores de filme", "aspeto de cinema, cores de filme", "cinematic look, film colors", "aspecto de cine, colores de película"]},
+    {"grupo": "estilo", "nome": ["Minimalista", "Minimalista", "Minimalist", "Minimalista"], "texto": ["composição minimalista, poucos elementos", "composição minimalista, poucos elementos", "minimalist composition, few elements", "composición minimalista, pocos elementos"]},
+    {"grupo": "estilo", "nome": ["Aquarela", "Aguarela", "Watercolor", "Acuarela"], "texto": ["aquarela em papel texturizado", "aguarela em papel texturado", "watercolor on textured paper", "acuarela sobre papel texturizado"]},
+    {"grupo": "estilo", "nome": ["Ilustração", "Ilustração", "Illustration", "Ilustración"], "texto": ["ilustração vetorial de formas simples", "ilustração vetorial de formas simples", "vector illustration with simple shapes", "ilustración vectorial de formas simples"]},
+    {"grupo": "estilo", "nome": ["3D", "3D", "3D", "3D"], "texto": ["render 3D com materiais realistas", "render 3D com materiais realistas", "3D render with realistic materials", "render 3D con materiales realistas"]},
+    {"grupo": "luz", "nome": ["Manhã", "Manhã", "Morning", "Mañana"], "texto": ["luz suave da manhã", "luz suave da manhã", "soft morning light", "luz suave de la mañana"]},
+    {"grupo": "luz", "nome": ["Fim de tarde", "Fim de tarde", "Golden hour", "Atardecer"], "texto": ["luz dourada de fim de tarde", "luz dourada de fim de tarde", "golden late afternoon light", "luz dorada del atardecer"]},
+    {"grupo": "luz", "nome": ["Janela", "Janela", "Window", "Ventana"], "texto": ["luz natural de janela lateral", "luz natural de janela lateral", "natural light from a side window", "luz natural de ventana lateral"]},
+    {"grupo": "luz", "nome": ["Estúdio", "Estúdio", "Studio", "Estudio"], "texto": ["luz de estúdio com softbox", "luz de estúdio com softbox", "studio light with softbox", "luz de estudio con softbox"]},
+    {"grupo": "luz", "nome": ["Dramática", "Dramática", "Dramatic", "Dramática"], "texto": ["luz dramática com sombras marcadas", "luz dramática com sombras marcadas", "dramatic light with strong shadows", "luz dramática con sombras marcadas"]},
+    {"grupo": "luz", "nome": ["Contraluz", "Contraluz", "Backlight", "Contraluz"], "texto": ["contraluz com contorno brilhante", "contraluz com contorno brilhante", "backlight with a glowing outline", "contraluz con contorno brillante"]},
+    {"grupo": "luz", "nome": ["Nublado", "Nublado", "Overcast", "Nublado"], "texto": ["luz difusa de dia nublado", "luz difusa de dia nublado", "diffuse light of an overcast day", "luz difusa de día nublado"]},
+    {"grupo": "luz", "nome": ["Neon", "Néon", "Neon", "Neón"], "texto": ["luz neon colorida", "luz néon colorida", "colorful neon light", "luz de neón colorida"]},
+    {"grupo": "camera", "nome": ["Close", "Grande plano", "Close-up", "Primer plano"], "texto": ["close nos detalhes", "grande plano dos detalhes", "close-up of the details", "primer plano de los detalles"]},
+    {"grupo": "camera", "nome": ["Macro", "Macro", "Macro", "Macro"], "texto": ["macro com lente de 100 mm", "macro com lente de 100 mm", "macro with a 100 mm lens", "macro con lente de 100 mm"]},
+    {"grupo": "camera", "nome": ["Retrato", "Retrato", "Portrait", "Retrato"], "texto": ["lente de 85 mm com fundo desfocado", "lente de 85 mm com fundo desfocado", "85 mm lens with a blurred background", "lente de 85 mm con fondo desenfocado"]},
+    {"grupo": "camera", "nome": ["Grande angular", "Grande angular", "Wide angle", "Gran angular"], "texto": ["grande angular de 24 mm", "grande angular de 24 mm", "24 mm wide angle", "gran angular de 24 mm"]},
+    {"grupo": "camera", "nome": ["De cima", "De cima", "From above", "Desde arriba"], "texto": ["vista de cima em 90 graus", "vista de cima a 90 graus", "top view at 90 degrees", "vista desde arriba a 90 grados"]},
+    {"grupo": "camera", "nome": ["Altura dos olhos", "Altura dos olhos", "Eye level", "Altura de los ojos"], "texto": ["câmera na altura dos olhos", "câmara à altura dos olhos", "eye-level camera", "cámara a la altura de los ojos"]},
+    {"grupo": "camera", "nome": ["Três quartos", "Três quartos", "Three-quarter", "Tres cuartos"], "texto": ["vista em três quartos", "vista a três quartos", "three-quarter view", "vista en tres cuartos"]},
+    {"grupo": "camera", "nome": ["Tudo em foco", "Tudo focado", "All in focus", "Todo enfocado"], "texto": ["tudo em foco, da frente ao fundo", "tudo focado, da frente ao fundo", "everything in focus, front to back", "todo enfocado, de adelante hacia atrás"]}
   ]
 }

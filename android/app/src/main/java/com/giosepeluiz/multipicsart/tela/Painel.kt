@@ -1,0 +1,406 @@
+package com.giosepeluiz.multipicsart.tela
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRowDefaults
+import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import com.giosepeluiz.multipicsart.Central
+import com.giosepeluiz.multipicsart.R
+import com.giosepeluiz.multipicsart.Recado
+import com.giosepeluiz.multipicsart.Tela
+import com.giosepeluiz.multipicsart.dados.BlocoLinha
+import com.giosepeluiz.multipicsart.dados.Etiqueta
+import com.giosepeluiz.multipicsart.dados.Feito
+import com.giosepeluiz.multipicsart.dados.FotoMarcada
+import com.giosepeluiz.multipicsart.dados.GRUPOS
+import com.giosepeluiz.multipicsart.dados.NOME_PERFIL
+import com.giosepeluiz.multipicsart.dados.Perfil
+import com.giosepeluiz.multipicsart.dados.Prompt
+import com.giosepeluiz.multipicsart.dados.TITULO
+import com.giosepeluiz.multipicsart.dados.Tipo
+import com.giosepeluiz.multipicsart.dados.cortar
+import com.giosepeluiz.multipicsart.texto.Textos
+import com.giosepeluiz.multipicsart.texto.lerCampos
+import com.giosepeluiz.multipicsart.texto.t
+import com.giosepeluiz.multipicsart.texto.temBloco
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.text.Collator
+import java.text.DateFormat
+import java.util.Date
+import java.util.Locale
+
+enum class Aba(val chave: String, @DrawableRes val icone: Int) {
+    PROMPTS("prompts", R.drawable.ic_prompts), BLOCOS("blocos", R.drawable.ic_blocos), PERFIS("perfis", R.drawable.ic_perfis),
+    FOTOS("fotos", R.drawable.ic_fotos), HISTORICO("historico", R.drawable.ic_historico),
+}
+
+private val margem = PaddingValues(16.dp, 12.dp, 16.dp, 32.dp)
+fun quando(em: Long): String = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.forLanguageTag(Textos.idioma)).format(Date(em))
+private fun String.semCaixa() = lowercase(Locale.ROOT)
+
+/** Prompts, blocos, perfis, fotos e histórico da conta em uso. */
+@Composable
+fun Painel(central: Central, modifier: Modifier = Modifier) = Column(modifier) {
+    val conta by central.ativa.collectAsState()
+    ScrollableTabRow(
+        central.aba.ordinal, edgePadding = 8.dp, containerColor = Color.Transparent, divider = {},
+        indicator = { TabRowDefaults.SecondaryIndicator(Modifier.tabIndicatorOffset(it[central.aba.ordinal]), color = Destaque) },
+    ) {
+        for (a in Aba.entries) {
+            val cor = if (a == central.aba) MaterialTheme.colorScheme.onSurface else cinza
+            Tab(a == central.aba, { central.aba = a; if (central.painel != null) central.painel = a }, Modifier.heightIn(min = 52.dp)) {
+                Row(Modifier.padding(horizontal = 12.dp), Arrangement.spacedBy(8.dp), Alignment.CenterVertically) {
+                    Icone(a.icone, tamanho = 20.dp, cor = cor)
+                    Text(t(a.chave), color = cor, style = MaterialTheme.typography.labelLarge)
+                }
+            }
+        }
+    }
+    key(conta) {
+        Box(Modifier.weight(1f).navigationBarsPadding()) {
+            when (central.aba) {
+                Aba.PROMPTS -> Prompts(central)
+                Aba.BLOCOS -> Blocos(central)
+                Aba.PERFIS -> Perfis(central)
+                Aba.FOTOS -> Fotos(central)
+                Aba.HISTORICO -> Historico(central, conta)
+            }
+        }
+    }
+}
+
+@Composable
+private fun Busca(valor: String, aoMudar: (String) -> Unit, modifier: Modifier = Modifier) = Campo(valor, aoMudar, modifier, dica = t("buscar"), icone = R.drawable.ic_buscar, limpar = true, acao = ImeAction.Search)
+
+private fun LazyListScope.vazio(texto: String) = item { Text(texto, Modifier.fillMaxWidth().padding(24.dp), cinza, textAlign = TextAlign.Center) }
+
+/** Ordenar, duplicar, copiar para outra conta e excluir, com Desfazer. */
+@Composable
+private fun acoesDoItem(central: Central, tipo: Tipo, id: Long, nome: String, ids: List<Long>, repor: suspend (Long) -> Unit, duplicar: suspend (Long) -> Unit, editar: () -> Unit): List<Item> {
+    val conta by central.ativa.collectAsState()
+    val contas by central.contas.collectAsState()
+    val i = ids.indexOf(id)
+    fun mover(para: Int) = central.fazer { central.biblioteca.ordenar(conta, tipo, ids.toMutableList().apply { removeAt(i); add(para, id) }) }
+    return buildList {
+        add(Item(t("editar"), R.drawable.ic_editar, aoTocar = editar))
+        add(Item(t("duplicar"), R.drawable.ic_duplicar) { central.fazer { duplicar(conta) } })
+        if (i > 0) add(Item(t("subir"), R.drawable.ic_subir) { mover(i - 1) })
+        if (i >= 0 && i < ids.lastIndex) add(Item(t("descer"), R.drawable.ic_descer) { mover(i + 1) })
+        for (c in contas) if (c.id != conta) add(Item(t("copiarParaConta", "nome" to central.nomeDe(c)), R.drawable.ic_adicionar_conta) {
+            central.fazer { central.biblioteca.copiarItem(conta, tipo, id, c.id); central.recado("copiadoPara", "nome" to central.nomeDe(c)) }
+        })
+        add(Item(t("excluir"), R.drawable.ic_excluir, perigo = true) {
+            central.fazer {
+                central.biblioteca.excluir(conta, tipo, id)
+                central.recado(Recado(t("excluido", "nome" to nome), acao = t("desfazer")) { central.fazer { repor(conta) } })
+            }
+        })
+    }
+}
+
+// ---------- Prompts ----------
+@Composable
+private fun Prompts(central: Central) {
+    val todos by central.prompts.collectAsState()
+    val perfis by central.perfis.collectAsState()
+    val ultima by central.ultima.collectAsState()
+    var busca by rememberSaveable { mutableStateOf("") }
+    var categoria by rememberSaveable { mutableStateOf<String?>(null) }
+    val categorias = todos.mapNotNull { it.categoria }.distinct().sortedWith(Collator.getInstance(Locale.forLanguageTag(Textos.idioma)))
+    val qual = categoria.takeIf { it in categorias }
+    val lista = todos.filter { p -> (qual == null || p.categoria == qual) && (busca.isBlank() || busca.trim().semCaixa() in "${p.titulo} ${p.texto} ${p.categoria.orEmpty()}".semCaixa()) }
+    LazyColumn(contentPadding = margem, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Busca(busca, { busca = it }) }
+        if (categorias.isNotEmpty()) item {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item { Ficha(t("todas"), qual == null) { categoria = null } }
+                items(categorias) { c -> Ficha(c, c == qual) { categoria = if (c == qual) null else c } }
+            }
+        }
+        item {
+            Pilula(t("novoPrompt"), Modifier.fillMaxWidth(), R.drawable.ic_adicionar_conta) {
+                val u = ultima?.takeIf { it.config.modo == "image" }
+                val igual = u?.let { x -> perfis.firstOrNull { it.config == x.config } }
+                val texto = u?.texto.orEmpty()
+                central.abrir(Tela.EditarPrompt(Prompt(null, texto.replace(Regex("\\s+"), " ").trim().cortar(40), texto, igual?.id), u?.config?.takeIf { igual == null }))
+            }
+        }
+        if (lista.isEmpty()) vazio(t(if (todos.isEmpty()) "vazioPrompts" else "vazioBusca"))
+        items(lista, { it.id!! }) { p -> CartaoDePrompt(central, p, perfis.firstOrNull { it.id == p.perfilId }?.nome, todos, ultima?.texto?.isNotBlank() == true) }
+    }
+}
+
+@Composable
+private fun CartaoDePrompt(central: Central, p: Prompt, perfil: String?, todos: List<Prompt>, temTexto: Boolean) {
+    val conta by central.ativa.collectAsState()
+    val acoes = acoesDoItem(
+        central, Tipo.PROMPTS, p.id!!, p.titulo, todos.map { it.id!! },
+        repor = { central.biblioteca.salvarPrompt(it, p.copy(id = null)) },
+        duplicar = { central.biblioteca.salvarPrompt(it, p.copy(id = null, titulo = t("copia", "nome" to p.titulo).cortar(TITULO), favorito = false)) },
+    ) { central.abrir(Tela.EditarPrompt(p)) }
+    Cartao(aoTocar = { if (lerCampos(p.texto).campos.isEmpty() && !temTexto) central.usarPrompt(p, p.texto, emptyMap(), false) else central.abrir(Tela.UsarPrompt(p)) }) {
+        Row(Modifier.padding(start = 16.dp, top = 6.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(p.titulo, Modifier.weight(1f), style = MaterialTheme.typography.titleSmall, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            BotaoIcone(R.drawable.ic_estrela, t(if (p.favorito) "desfavoritar" else "favoritar"), cor = if (p.favorito) MaterialTheme.colorScheme.primary else cinza) {
+                central.fazer { central.biblioteca.salvarPrompt(conta, p.copy(favorito = !p.favorito)) }
+            }
+            Menu(t("opcoesDe", "nome" to p.titulo), acoes, cor = cinza)
+        }
+        Text(comCampos(p.texto), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp), cinza, style = MaterialTheme.typography.bodySmall, maxLines = 3, overflow = TextOverflow.Ellipsis)
+        listOfNotNull(perfil, p.categoria).takeIf { it.isNotEmpty() }?.let { Explicacao(it.joinToString(" · "), Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) }
+    }
+}
+
+/** Texto com os campos realçados. */
+@Composable
+fun comCampos(texto: String) = buildAnnotatedString {
+    var i = 0
+    val cor = MaterialTheme.colorScheme.secondary
+    for (p in lerCampos(texto).partes) {
+        append(texto.substring(i, p.ini))
+        withStyle(SpanStyle(cor, fontWeight = FontWeight.SemiBold)) { append(texto.substring(p.ini, p.fim)) }
+        i = p.fim
+    }
+    append(texto.substring(i))
+}
+
+// ---------- Blocos ----------
+@Composable
+private fun Blocos(central: Central) {
+    val blocos by central.blocos.collectAsState()
+    val ultima by central.ultima.collectAsState()
+    var editando by rememberSaveable { mutableStateOf(false) }
+    val texto = ultima?.texto.orEmpty()
+    LazyColumn(contentPadding = margem, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Explicacao(t(if (editando) "blocosEditarDica" else "blocosDica"), Modifier.weight(1f).padding(end = 8.dp))
+                Pilula(t(if (editando) "concluir" else "editar")) { editando = !editando }
+            }
+        }
+        if (blocos.isEmpty()) vazio(t("vazioBlocos"))
+        for (g in GRUPOS) {
+            val doGrupo = blocos.filter { it.grupo == g }
+            if (doGrupo.isEmpty()) continue
+            item { Titulo(t("grupo_$g")) }
+            item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { doGrupo.forEach { b -> Ficha(b.nome, !editando && temBloco(texto, b.texto)) { if (editando) central.abrir(Tela.EditarBloco(b)) else central.usarBloco(b) } } } }
+        }
+        item {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Pilula(t("blocoNovo"), icone = R.drawable.ic_adicionar_conta) { central.abrir(Tela.EditarBloco(BlocoLinha(0, "estilo", "", ""))) }
+                if (editando) Pilula(t("blocosRepor")) { central.fazer { central.biblioteca.reporBlocos() } }
+            }
+        }
+    }
+}
+
+// ---------- Perfis ----------
+@Composable
+private fun Perfis(central: Central) {
+    val conta by central.ativa.collectAsState()
+    val perfis by central.perfis.collectAsState()
+    val ultima by central.ultima.collectAsState()
+    val inicio by central.inicio.collectAsState()
+    LazyColumn(contentPadding = margem, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Pilula(t("salvarAtual"), Modifier.fillMaxWidth(), R.drawable.ic_salvar_atual) { central.novoPerfil() } }
+        if (perfis.isEmpty()) vazio(t("vazioPerfis"))
+        items(perfis, { it.id!! }) { p ->
+            val acoes = acoesDoItem(
+                central, Tipo.PERFIS, p.id!!, p.nome, perfis.map { it.id!! },
+                repor = { central.biblioteca.salvarPerfil(it, p.copy(id = null)) },
+                duplicar = { central.biblioteca.salvarPerfil(it, p.copy(id = null, nome = t("copia", "nome" to p.nome).cortar(NOME_PERFIL))) },
+            ) { central.abrir(Tela.EditarPerfil(p)) }
+            Cartao(marcado = p.id == ultima?.perfilId, aoTocar = { central.usarPerfil(p) }) {
+                Row(Modifier.padding(start = 16.dp, top = 8.dp, end = 4.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Column(Modifier.weight(1f), Arrangement.spacedBy(2.dp)) {
+                        Text(p.nome, style = MaterialTheme.typography.titleSmall)
+                        Explicacao(p.config.resumo())
+                    }
+                    Menu(t("opcoesDe", "nome" to p.nome), acoes, cor = cinza)
+                }
+            }
+        }
+        if (perfis.isNotEmpty()) item {
+            Lista(t("aoAbrir"), listOf<Pair<Long?, String>>(null to t("ultimaUsada")) + perfis.map { it.id to t("semprePerfil", "nome" to it.nome) }, inicio, Modifier.padding(top = 8.dp)) {
+                central.fazer { central.biblioteca.definirInicio(conta, it) }
+            }
+        }
+        item { Pilula(t("reporFabrica")) { central.fazer { central.biblioteca.reporExemplos(conta) } } }
+    }
+}
+
+// ---------- Fotos ----------
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun Fotos(central: Central) {
+    val fotos by central.fotos.collectAsState()
+    val etiquetas by central.etiquetas.collectAsState()
+    val prontas by central.imagens.prontas.collectAsState()
+    var filtro by rememberSaveable { mutableStateOf<Long?>(null) }
+    var aberta by remember { mutableStateOf<Long?>(null) }
+    val copias = prontas.filter { it.copiada != null }.sortedByDescending { it.copiada }
+    val qual = filtro.takeIf { f -> etiquetas.any { it.id == f } }
+    val lista = fotos.filter { qual == null || qual in it.etiquetas }
+    val inteira: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+    LazyVerticalGrid(GridCells.Adaptive(136.dp), contentPadding = margem, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (copias.isNotEmpty()) item(span = inteira) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Titulo(t("copias"), Modifier.weight(1f))
+                    Pilula(t("copiasLimpar")) { central.imagens.esvaziarCopias() }
+                }
+                Row(Modifier.horizontalScroll(rememberScrollState()), Arrangement.spacedBy(8.dp)) {
+                    for (o in copias) Miniatura(
+                        o.arquivo, t("copiarDeNovo", "nome" to o.nome, "largura" to o.largura, "altura" to o.altura),
+                        Modifier.size(84.dp).clip(MaterialTheme.shapes.small).clickable { central.fazer { central.imagens.copiar(o, o.previa); central.recado("copiadaDeNovo", "largura" to o.largura, "altura" to o.altura) } }, 200,
+                    )
+                }
+                Explicacao(t("copiasDica"))
+            }
+        }
+        item(span = inteira) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Ficha("${t("todas")} ${fotos.size}", qual == null) { filtro = null }
+                for (e in etiquetas) Ficha("${e.nome} ${fotos.count { e.id in it.etiquetas }}", qual == e.id, ponto = CoresDasEtiquetas[e.cor]) { filtro = if (qual == e.id) null else e.id }
+                Row {
+                    BotaoIcone(R.drawable.ic_adicionar_conta, t("etiquetaNova")) { central.abrir(Tela.EditarEtiqueta(Etiqueta(0, "", etiquetas.size % 8))) }
+                    etiquetas.firstOrNull { it.id == qual }?.let { e -> BotaoIcone(R.drawable.ic_editar, t("etiquetaEditar", "nome" to e.nome)) { central.abrir(Tela.EditarEtiqueta(e)) } }
+                }
+            }
+        }
+        if (lista.isEmpty()) item(span = inteira) { Text(t(if (fotos.isEmpty()) "vazioFotos" else "vazioEtiqueta"), Modifier.padding(24.dp), cinza, textAlign = TextAlign.Center) }
+        items(lista, { it.id }) { f ->
+            Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.small).clickable { aberta = f.id }.semantics { contentDescription = descrever(f, etiquetas) }) {
+                Miniatura(f.foto.previa ?: f.foto.url, null, Modifier.matchParentSize()) { Icone(R.drawable.ic_fotos, cor = cinza) }
+                Row(Modifier.align(Alignment.BottomStart).padding(8.dp), Arrangement.spacedBy(4.dp)) { Pontos(etiquetas.filter { it.id in f.etiquetas }) }
+            }
+        }
+    }
+    fotos.firstOrNull { it.id == aberta }?.let { f ->
+        ModalBottomSheet({ aberta = null }, sheetState = rememberModalBottomSheetState(true), containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) { UmaFoto(central, f, etiquetas) { aberta = null } }
+    }
+}
+
+private fun descrever(f: FotoMarcada, etiquetas: List<Etiqueta>) = (listOf(f.foto.nome.ifEmpty { t("fotos") }) + etiquetas.filter { it.id in f.etiquetas }.map { it.nome }).joinToString(", ")
+
+@Composable
+private fun Pontos(etiquetas: List<Etiqueta>) = etiquetas.forEach { e ->
+    androidx.compose.foundation.Canvas(Modifier.size(14.dp)) { drawCircle(Color.Black.copy(alpha = .7f)); drawCircle(CoresDasEtiquetas[e.cor], size.minDimension / 2 - 2.dp.toPx()) }
+}
+
+@Composable
+private fun UmaFoto(central: Central, f: FotoMarcada, etiquetas: List<Etiqueta>, aoFechar: () -> Unit) = Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 24.dp), Arrangement.spacedBy(12.dp)) {
+    val conta by central.ativa.collectAsState()
+    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        Miniatura(f.foto.previa ?: f.foto.url, null, Modifier.size(84.dp).clip(MaterialTheme.shapes.small))
+        Column(Modifier.weight(1f)) {
+            Text(f.foto.nome, maxLines = 2, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.titleSmall)
+            Explicacao(t("etiquetadaEm", "data" to quando(f.criadoEm)))
+        }
+    }
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Pilula(t("acao_copiar"), icone = R.drawable.ic_copiar, destaque = true) { aoFechar(); central.fotoAcao(f.foto, "copiar") }
+        Pilula(t("acao_ver"), icone = R.drawable.ic_buscar) { aoFechar(); central.fotoAcao(f.foto, "ver") }
+        Pilula(t("acao_baixar"), icone = R.drawable.ic_baixar) { aoFechar(); central.fotoAcao(f.foto, "baixar") }
+    }
+    Titulo(t("etiquetas"))
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        for (e in etiquetas) {
+            val tem = e.id in f.etiquetas
+            Ficha(e.nome, tem, ponto = CoresDasEtiquetas[e.cor]) {
+                central.fazer { central.biblioteca.marcar(conta, f.foto, e.id, !tem); if (tem && f.etiquetas.size == 1) central.recado("fotoSaiu") }
+            }
+        }
+    }
+}
+
+// ---------- Histórico ----------
+@Composable
+private fun Historico(central: Central, conta: Long) {
+    val b = central.biblioteca
+    var busca by rememberSaveable { mutableStateOf("") }
+    val mudou by remember(conta) { b.mudouHistorico(conta) }.collectAsState(null)
+    var lista by remember { mutableStateOf(emptyList<Feito>()) }
+    var temMais by remember { mutableStateOf(false) }
+    var limpar by remember { mutableStateOf(false) }
+    val escopo = rememberCoroutineScope()
+    LaunchedEffect(busca, mudou) {
+        if (busca.isNotEmpty()) delay(200)
+        val novos = b.historico(conta, busca)
+        lista = novos; temMais = novos.size == 100
+    }
+    LazyColumn(contentPadding = margem, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        item { Busca(busca, { busca = it }) }
+        if (lista.isEmpty()) vazio(t(if (busca.isBlank()) "vazioHistorico" else "vazioBusca"))
+        itemsIndexed(lista, { _, f -> f.id }) { i, f ->
+            // Perto do fim, a página seguinte entra sozinha.
+            if (i == lista.lastIndex && temMais) LaunchedEffect(f.id) {
+                escopo.launch { b.historico(conta, busca, f.id).let { lista += it; temMais = it.size == 100 } }
+            }
+            Cartao(aoTocar = { central.usarHistorico(f) }) {
+                Row(Modifier.padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Explicacao("${quando(f.criadoEm)} · ${f.config.resumo()}", Modifier.weight(1f).padding(vertical = 8.dp))
+                    Menu(t("maisOpcoes"), listOf(Item(t("salvarPrompt"), R.drawable.ic_prompts) { central.salvarDaFoto(conta, f.texto, f.config) }), cor = cinza)
+                }
+                Text(f.texto, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp), maxLines = 4, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
+            }
+        }
+        if (lista.isNotEmpty() && busca.isBlank()) item { Pilula(t("limparHistorico"), icone = R.drawable.ic_excluir) { limpar = true } }
+    }
+    if (limpar) Confirmar(t("limparHistorico"), t("confirmaLimpar"), t("limpar"), { limpar = false }) { central.fazer { b.limparHistorico(conta) } }
+}

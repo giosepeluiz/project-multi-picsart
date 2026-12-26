@@ -5,7 +5,9 @@ use crate::{
     comandos::{conta_de, falha, Medidas, R},
     geracao::{avisar, avisar_painel, ler, mudar},
     imagem::{validar_url, Original},
-    navegador, App,
+    navegador,
+    tudo::FotoDe,
+    App,
 };
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -32,13 +34,13 @@ pub struct Foto {
     pub nome: String,
 }
 impl Foto {
-    fn limpa(self) -> R<Self> {
+    pub fn limpa(self) -> R<Self> {
         validar_url(&self.url)?;
         let nome = limpar_nome(&self.nome, 200).unwrap_or_default();
         Ok(Foto { previa: self.previa.filter(|p| validar_url(p).is_ok()), nome, ..self })
     }
     /// O endereço sem parâmetros: eles mudam a cada visita, a foto é a mesma.
-    fn chave(&self) -> R<String> {
+    pub fn chave(&self) -> R<String> {
         let mut u = validar_url(&self.url)?;
         u.set_query(None);
         u.set_fragment(None);
@@ -61,7 +63,7 @@ pub fn marcas(c: &Connection, conta: i64) -> Sql<Map<String, Value>> {
         .query_map([conta], |r| Ok((r.get(0)?, lista(r.get(1)?))))?
         .collect()
 }
-fn salvar_etiqueta(c: &Connection, e: &Etiqueta) -> Sql<Option<i64>> {
+pub fn salvar_etiqueta(c: &Connection, e: &Etiqueta) -> Sql<Option<i64>> {
     match e.id {
         Some(id) => Ok((c.execute("UPDATE etiquetas SET nome=?2, cor=?3 WHERE id=?1", params![id, e.nome, e.cor])? > 0).then_some(id)),
         None => {
@@ -91,6 +93,35 @@ fn marcar(c: &mut Connection, conta: i64, chave: &str, f: &Foto, etiqueta: i64, 
     }
     t.commit()?;
     Ok(true)
+}
+/// Todas as fotos de uma conta, da mais antiga à mais nova, com as etiquetas de cada uma.
+pub fn todas(c: &Connection, conta: i64) -> Sql<Vec<FotoDe>> {
+    c.prepare_cached("SELECT url, previa, nome, criado_em, (SELECT json_group_array(etiqueta_id) FROM (SELECT etiqueta_id FROM marcas WHERE foto_id = id ORDER BY etiqueta_id)) FROM fotos WHERE conta_id=?1 ORDER BY id")?
+        .query_map([conta], |r| {
+            let foto = Foto { url: r.get(0)?, previa: r.get(1)?, nome: r.get(2)? };
+            Ok(FotoDe { foto, criado_em: r.get(3)?, etiquetas: serde_json::from_str(&r.get::<_, String>(4)?).unwrap_or_default() })
+        })?
+        .collect()
+}
+/// Põe as etiquetas na foto. Com `so_estas`, tira as outras; foto que fica sem nenhuma sai do banco.
+pub fn guardar(c: &Connection, conta: i64, f: &FotoDe, etiquetas: impl Iterator<Item = i64>, so_estas: bool) -> Sql<()> {
+    let Ok(chave) = f.foto.chave() else { return Ok(()) };
+    let quais: Vec<i64> = etiquetas.collect();
+    if !quais.is_empty() {
+        c.execute(
+            "INSERT INTO fotos (conta_id, chave, url, previa, nome, criado_em) VALUES (?1,?2,?3,?4,?5,?6) ON CONFLICT(conta_id, chave) DO NOTHING",
+            params![conta, chave, f.foto.url, f.foto.previa, f.foto.nome, f.criado_em],
+        )?;
+    }
+    for e in &quais {
+        let q = "INSERT OR IGNORE INTO marcas SELECT f.id, e.id FROM fotos f, etiquetas e WHERE f.conta_id=?1 AND f.chave=?2 AND e.id=?3";
+        c.execute(q, params![conta, chave, e])?;
+    }
+    if so_estas {
+        let q = "DELETE FROM marcas WHERE foto_id=(SELECT id FROM fotos WHERE conta_id=?1 AND chave=?2) AND etiqueta_id NOT IN (SELECT value FROM json_each(?3))";
+        c.execute(q, params![conta, chave, json!(quais).to_string()])?;
+    }
+    Ok(())
 }
 fn foto(c: &Connection, conta: i64, id: i64) -> Sql<Option<Foto>> {
     c.query_row("SELECT url, previa, nome FROM fotos WHERE id=?1 AND conta_id=?2", [id, conta], |r| {
@@ -166,8 +197,7 @@ pub fn copia_repetir(app: AppHandle, s: State<App>, id: u32) -> R<Medidas> {
         let c = m.lista.iter().find(|c| c.id == id).ok_or("sumiu")?;
         (c.conta, c.original.clone(), c.previa.clone())
     };
-    let dono = navegador::janela(&app).and_then(|j| j.hwnd().ok()).ok_or("interno")?;
-    area::copiar(&o, dono.0 as isize)?;
+    area::copiar(&app, &o)?;
     s.copias.lock().unwrap().guardar(conta, o.clone(), previa);
     avisar_painel(&app);
     Ok(Medidas::from(&*o))
@@ -214,7 +244,7 @@ fn mudou(app: &AppHandle, conta: i64) {
     }
 }
 /// Etiquetas valem para todas as contas: cada página aberta precisa saber.
-fn mudaram_etiquetas(app: &AppHandle) {
+pub fn mudaram_etiquetas(app: &AppHandle) {
     for nome in app.webviews().keys() {
         if let Some(id) = nome.strip_prefix("conta-").and_then(|n| n.parse().ok()) {
             avisar(app, id);

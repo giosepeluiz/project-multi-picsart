@@ -103,8 +103,9 @@ pub struct Ultima {
     pub texto: String,
 }
 
-#[derive(Serialize, Clone, Debug)]
+#[derive(Serialize, Deserialize, Clone, Debug)]
 pub struct Feito {
+    #[serde(default)]
     pub id: i64,
     pub texto: String,
     #[serde(flatten)]
@@ -176,16 +177,28 @@ pub fn excluir(c: &Connection, conta: i64, tipo: Tipo, id: i64) -> Sql<()> {
 
 pub fn ordenar(c: &mut Connection, conta: i64, tipo: Tipo, ids: &[i64]) -> Sql<()> {
     let t = c.transaction()?;
-    for (i, id) in ids.iter().enumerate() {
-        t.execute(&format!("UPDATE {} SET ordem=?3 WHERE id=?1 AND conta_id=?2", tipo.tabela()), params![id, conta, i as i64 + 1])?;
-    }
+    ordenar_em(&t, conta, tipo, ids)?;
     t.commit()
+}
+pub fn ordenar_em(c: &Connection, conta: i64, tipo: Tipo, ids: &[i64]) -> Sql<()> {
+    for (i, id) in ids.iter().enumerate() {
+        c.execute(&format!("UPDATE {} SET ordem=?3 WHERE id=?1 AND conta_id=?2", tipo.tabela()), params![id, conta, i as i64 + 1])?;
+    }
+    Ok(())
 }
 
 // ---------- Prompts ----------
+/// Favoritos primeiro, como na tela.
 pub fn prompts(c: &Connection, conta: i64) -> Sql<Vec<Prompt>> {
+    listar_prompts(c, conta, "favorito DESC, ordem, id")
+}
+/// Só a ordem escolhida pela pessoa, sem separar os favoritos.
+pub fn prompts_em_ordem(c: &Connection, conta: i64) -> Sql<Vec<Prompt>> {
+    listar_prompts(c, conta, "ordem, id")
+}
+fn listar_prompts(c: &Connection, conta: i64, ordem: &str) -> Sql<Vec<Prompt>> {
     let mut lista: Vec<Prompt> = c
-        .prepare_cached("SELECT id, titulo, texto, perfil_id, categoria, favorito FROM prompts WHERE conta_id=?1 ORDER BY favorito DESC, ordem, id")?
+        .prepare_cached(&format!("SELECT id, titulo, texto, perfil_id, categoria, favorito FROM prompts WHERE conta_id=?1 ORDER BY {ordem}"))?
         .query_map([conta], |r| {
             Ok(Prompt { id: r.get(0)?, titulo: r.get(1)?, texto: r.get(2)?, perfil_id: r.get(3)?, categoria: r.get(4)?, favorito: r.get(5)?, valores: Map::new() })
         })?
@@ -294,24 +307,35 @@ pub fn definir_inicio(c: &Connection, conta: i64, perfil: Option<i64>) -> Sql<()
 
 // ---------- Histórico ----------
 pub fn registrar(c: &Connection, conta: i64, texto: &str, g: &Config) -> Sql<()> {
+    registrar_em(c, conta, &Feito { id: 0, texto: texto.into(), config: g.clone(), criado_em: agora() }).map(|_| ())
+}
+/// Registra com a hora original. Devolve o número que a linha ganhou.
+pub fn registrar_em(c: &Connection, conta: i64, f: &Feito) -> Sql<i64> {
+    let g = &f.config;
     c.execute(
         "INSERT INTO historico (conta_id, texto, modo, modelo, modelo_nome, opcoes, quantidade, criado_em) VALUES (?1,?2,?3,?4,?5,?6,?7,?8)",
-        params![conta, texto, g.modo, g.modelo, g.modelo_nome, g.json(), g.quantidade, agora()],
-    )
-    .map(|_| ())
+        params![conta, f.texto, g.modo, g.modelo, g.modelo_nome, g.json(), g.quantidade, f.criado_em],
+    )?;
+    Ok(c.last_insert_rowid())
+}
+/// Do mais antigo ao mais novo, sem páginas.
+pub fn historico_inteiro(c: &Connection, conta: i64) -> Sql<Vec<Feito>> {
+    c.prepare_cached(&format!("SELECT id, texto, {CFG}, criado_em FROM historico WHERE conta_id=?1 ORDER BY id"))?.query_map([conta], feito)?.collect()
+}
+fn feito(r: &Row) -> Sql<Feito> {
+    Ok(Feito { id: r.get(0)?, texto: r.get(1)?, config: Config::ler(r, 2)?, criado_em: r.get(7)? })
 }
 /// Mais novos primeiro. `antes` é o último id já mostrado.
 pub fn historico(c: &Connection, conta: i64, busca: &str, antes: Option<i64>) -> Sql<Vec<Feito>> {
     c.prepare_cached(&format!(
-        "SELECT id, texto, {CFG}, criado_em FROM historico WHERE conta_id=?1 AND id < ?2 AND instr(lower(texto), lower(?3)) > 0 ORDER BY id DESC LIMIT {PAGINA}"
+        "SELECT id, texto, {CFG}, criado_em FROM historico WHERE conta_id=?1 AND (?2 IS NULL OR (criado_em, id) < (SELECT criado_em, id FROM historico WHERE id=?2))
+         AND instr(lower(texto), lower(?3)) > 0 ORDER BY criado_em DESC, id DESC LIMIT {PAGINA}"
     ))?
-    .query_map(params![conta, antes.unwrap_or(i64::MAX), busca], |r| {
-        Ok(Feito { id: r.get(0)?, texto: r.get(1)?, config: Config::ler(r, 2)?, criado_em: r.get(7)? })
-    })?
+    .query_map(params![conta, antes, busca], feito)?
     .collect()
 }
 pub fn do_historico(c: &Connection, conta: i64, id: i64) -> Sql<Option<Feito>> {
-    Ok(historico(c, conta, "", Some(id.saturating_add(1)))?.into_iter().next().filter(|f| f.id == id))
+    c.query_row(&format!("SELECT id, texto, {CFG}, criado_em FROM historico WHERE id=?1 AND conta_id=?2"), [id, conta], feito).optional()
 }
 pub fn limpar_historico(c: &Connection, conta: i64) -> Sql<()> {
     c.execute("DELETE FROM historico WHERE conta_id=?1", [conta]).map(|_| ())
@@ -319,7 +343,7 @@ pub fn limpar_historico(c: &Connection, conta: i64) -> Sql<()> {
 
 // ---------- Fábrica, cópia entre contas e arquivo ----------
 pub fn fabrica(c: &mut Connection, conta: i64) -> Sql<()> {
-    let p: Pacote = serde_json::from_str(include_str!("../fabrica.json")).expect("fabrica.json é conferido em teste");
+    let p = crate::fabrica::atual(c).pacote;
     juntar(c, conta, &p)
 }
 
@@ -347,13 +371,18 @@ pub fn recorte(mut p: Pacote, tipo: Tipo, ids: &[i64]) -> Pacote {
 /// Acrescenta à conta sem apagar nada. Item idêntico a um que já existe não é duplicado.
 pub fn juntar(c: &mut Connection, conta: i64, p: &Pacote) -> Sql<()> {
     let t = c.transaction()?;
-    let (tem_perfis, tem_prompts) = (perfis(&t, conta)?, prompts(&t, conta)?);
+    juntar_em(&t, conta, p)?;
+    t.commit()
+}
+/// O mesmo, dentro de uma mudança maior. Devolve em que perfil daqui cada perfil de lá virou.
+pub fn juntar_em(t: &Connection, conta: i64, p: &Pacote) -> Sql<std::collections::HashMap<i64, i64>> {
+    let (tem_perfis, tem_prompts) = (perfis(t, conta)?, prompts(t, conta)?);
     let mut novos = std::collections::HashMap::new();
     for x in &p.perfis {
         let igual = tem_perfis.iter().find(|y| y.nome == x.nome && y.config == x.config).and_then(|y| y.id);
         let id = match igual {
             Some(id) => Some(id),
-            None => salvar_perfil(&t, conta, &Perfil { id: None, ..x.clone() })?,
+            None => salvar_perfil(t, conta, &Perfil { id: None, ..x.clone() })?,
         };
         if let (Some(de), Some(para)) = (x.id, id) {
             novos.insert(de, para);
@@ -364,9 +393,9 @@ pub fn juntar(c: &mut Connection, conta: i64, p: &Pacote) -> Sql<()> {
         if tem_prompts.iter().any(|y| y.titulo == x.titulo && y.texto == x.texto) {
             continue;
         }
-        salvar_prompt(&t, conta, &Prompt { id: None, perfil_id, ..x.clone() })?;
+        salvar_prompt(t, conta, &Prompt { id: None, perfil_id, ..x.clone() })?;
     }
-    t.commit()
+    Ok(novos)
 }
 
 /// Limpa o que veio de um arquivo. `None` se algo não tem a forma esperada.
