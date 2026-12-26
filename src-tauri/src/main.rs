@@ -27,6 +27,8 @@ pub struct Tela {
     pub ativa: i64,
     pub modal: bool,
     pub lateral: bool,
+    /// Parte da janela que o painel lateral ocupa, quando a pessoa escolheu.
+    pub parte: Option<f64>,
     /// Contas criadas cuja página ainda não começou a chegar: a barra mostra o carregamento no lugar.
     pub abrindo: Vec<String>,
 }
@@ -90,11 +92,12 @@ fn iniciar(app: &tauri::App) -> Result<(), Box<dyn std::error::Error>> {
     let contas = banco::contas(&banco)?;
     let ultima = banco::preferencia(&banco, "ativa")?.and_then(|v| v.parse().ok());
     let conta = contas.iter().find(|c| Some(c.id) == ultima).unwrap_or(&contas[0]).clone();
+    let parte = banco::preferencia(&banco, "painel")?.and_then(|v| v.parse::<f64>().ok()).filter(|p| (0.0..1.0).contains(p));
     let estado = App {
         dados,
         portatil,
         banco: Mutex::new(banco),
-        tela: Mutex::new(Tela { ativa: conta.id, ..Default::default() }),
+        tela: Mutex::new(Tela { ativa: conta.id, parte, ..Default::default() }),
         entregas: Default::default(),
         saidas: Default::default(),
         troca: Default::default(),
@@ -136,7 +139,7 @@ fn main() {
             tecnicas, identidade, atalho_conta, entrega_inicio, entrega_parte, entrega_fim, entrega_cancelar, copiar,
             baixar, arrastar, geracao_ler, geracao_ultima, geracao_modo, geracao_feita, perfil_atualizar, lateral, painel,
             perfil_salvar, prompt_salvar, item_excluir, item_ordenar, item_copiar, inicio_definir, repor_fabrica, perfil_usar,
-            prompt_usar, historico, historico_usar, historico_limpar, exportar, importar, painel_conta, liberar,
+            prompt_usar, historico, historico_usar, historico_limpar, exportar, importar, painel_conta, painel_largura, liberar,
             foto_salvar, foto_pendente, affinity_ver, affinity_abrir, affinity_forma, affinity_previa, affinity_aplicar,
             affinity_selecionado, affinity_enviar, geracao_andamento, visor_abrir, visor_dados, visor_imagem,
             creditos, foco, bloco_usar, bloco_salvar, bloco_excluir, blocos_repor, foto_marcar, fotos::fotos, etiqueta_salvar,

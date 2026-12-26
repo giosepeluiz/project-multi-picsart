@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-painel-largura"
+description = "Enables the painel_largura command without any pre-configured scope."
+commands.allow = ["painel_largura"]
+
+[[permission]]
+identifier = "deny-painel-largura"
+description = "Denies the painel_largura command without any pre-configured scope."
+commands.deny = ["painel_largura"]

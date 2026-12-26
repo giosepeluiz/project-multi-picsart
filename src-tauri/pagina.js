@@ -6,6 +6,21 @@
   const invocar = window.__TAURI_INTERNALS__?.invoke;
   if (!invocar) return;
 
+  // ---------- Idioma do site ----------
+  // O site escolhe o idioma pelo do navegador, uma vez, ao abrir. Aqui ele passa a ser o do app; "Automático" deixa o do PC.
+  const linguasDoPC = Object.freeze([...(navigator.languages?.length ? navigator.languages : [navigator.language || 'en'])]);
+  let linguas = linguasDoPC, aberta = null;
+  for (const [nome, ler] of [['language', () => { aberta ??= linguas[0]; return linguas[0]; }], ['languages', () => linguas]]) {
+    Object.defineProperty(Navigator.prototype, nome, { configurable: true, enumerable: true, get: ler });
+  }
+  const definirLingua = (escolha) => { linguas = !escolha || escolha === 'sistema' ? linguasDoPC : Object.freeze([escolha]); };
+  /** O idioma mudou nas configurações: recarrega o site, menos quando há texto, anexo ou geração que se perderia. */
+  const linguaMudou = () => {
+    const curta = (l) => l.split('-')[0];
+    if (!aberta || curta(aberta) === curta(linguas[0])) return;
+    if (ocupada()) aviso('idiomaDepois'); else location.reload();
+  };
+
   // ---------- Textos ----------
   let tabela = null;
   let idioma = 'pt-BR';
@@ -221,8 +236,10 @@
     .menu .etiquetas svg{width:16px;height:16px}
     .fileira{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 12px}
     .lista{display:flex;flex:1 1 260px;gap:8px;min-width:0;padding:3px;margin:-3px;overflow-x:auto;scrollbar-width:none;position:relative}
-    .ficha{flex:none;width:auto;height:32px;max-width:220px;padding:0 12px;border:1px solid var(--borda);border-radius:10px;font-size:13px;white-space:nowrap}
+    .ficha{flex:none;width:auto;height:32px;max-width:100%;padding:0 12px;border:1px solid var(--borda);border-radius:10px;font-size:13px;white-space:nowrap}
     .ficha.so{padding:0 7px}
+    .perfil{display:block;overflow:hidden;text-overflow:ellipsis}
+    .perfil.longo{flex:0 1 auto;min-width:min(140px,100%)}
     .ficha[aria-pressed=true]{border-color:#FF47FF;box-shadow:0 0 0 1px #FF47FF}
     .ficha svg{width:18px;height:18px}
     .alterado{flex:none;font-size:12px;color:var(--t2)}
@@ -443,6 +460,10 @@
 
   // Publicidade do próprio PicsArt. O aviso de cookies fica: é uma escolha da pessoa.
   arranjo.insertRule('[data-testid=generation-download-popover]:has([data-mp-formatos]) :not([data-mp-formatos]):not(:has([data-mp-formatos])){display:none!important}');
+  // O site trava a caixa de geração em 960 px e cinco linhas. Em janela grande ela cresce junto.
+  // Com a altura arrastada pela pessoa o site tira o limite dele, e esta regra deixa de valer.
+  arranjo.insertRule('@media(min-width:640px){[data-testid=prompt-panel-shell]{max-width:clamp(960px,62%,1800px)!important}}');
+  arranjo.insertRule('[data-testid=prompt-editor][class*="max-h-[160px]"]{height:auto!important;max-height:max(160px,22vh)!important}');
   const semAnuncios = new CSSStyleSheet();
   semAnuncios.replaceSync(`
     [data-testid=banner-content]:has([data-testid^=promo-top-banner]),#pnWrapper,[data-testid=special-offer-popup],#app-promo-banner,[data-testid=app-promo-banner-test],[data-testid=app-smart-banner-test],
@@ -904,7 +925,8 @@
     const rolagem = fileira.f.firstChild?.scrollLeft || 0;
     const lista = el('div', 'lista', ...dados.perfis.map((x, i) => {
       const resumo = [x.modelo_nome || x.modelo, ...Object.entries(x.opcoes).filter(([k, v]) => k !== 'task' || v !== 'auto').map(([, v]) => v)].join(' · ');
-      const b = botao('ficha', `${x.nome}: ${resumo}${i < 9 ? ` (Alt+${i + 1})` : ''}`, () => usarPerfil(x), x.nome);
+      // O botão tem o tamanho do nome. Sem espaço, só os nomes longos encolhem, com "…".
+      const b = botao(x.nome.length > 16 ? 'ficha perfil longo' : 'ficha perfil', `${x.nome}: ${resumo}${i < 9 ? ` (Alt+${i + 1})` : ''}`, () => usarPerfil(x), x.nome);
       b.setAttribute('aria-pressed', String(x.id === ativo));
       return b;
     }));
@@ -1110,6 +1132,8 @@
       agir([...originais.values()].find((a) => semParametros(a.url) === base) || { url, previa: '', mini: previa, bytes: null, nome, ficha: null }, acao);
     },
     ocupada,
+    lingua: definirLingua,
+    linguaMudou,
     noAffinity: (trocada) => { aviso(trocada ? 'trocadaNoAffinity' : 'aplicadaNoAffinity'); verAffinity(); },
     formatos: (padrao, usado) => { preferido = padrao; ultimo = usado; agendar(); },
     voceEsta: (nome, id) => {
@@ -1117,7 +1141,8 @@
     },
     textos: (nova, escolha) => {
       tabela = nova;
-      const s = navigator.language;
+      const s = linguasDoPC[0];
+      definirLingua(escolha);
       idioma = escolha !== 'sistema' ? escolha : nova[s] ? s : s.startsWith('pt') ? 'pt-PT' : s.startsWith('es') ? 'es' : 'en';
       grupo?.remove(); grupo = null; largarEscolhida(); agendar();
     },

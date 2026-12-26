@@ -6,7 +6,9 @@ use tauri::{
 };
 
 pub const ALTURA_BARRA: f64 = 60.0;
-const LARGURA_PAINEL: f64 = 360.0;
+const PAINEL_MINIMO: f64 = 360.0;
+/// Abaixo disto o site troca para o desenho de celular.
+const SITE_MINIMO: f64 = 640.0;
 const INICIO: &str = "https://picsart.com/ai-playground/app";
 
 pub fn rotulo(id: i64) -> String {
@@ -35,19 +37,28 @@ pub fn criar_janela(app: &AppHandle) -> tauri::Result<()> {
     Ok(())
 }
 
+/// Tamanho de dentro da janela. Nada quando ela está minimizada.
+pub fn tamanho(j: &Window) -> Option<LogicalSize<f64>> {
+    let t = j.inner_size().ok()?;
+    (t.width > 0 && t.height > 0).then_some(t.to_logical(j.scale_factor().ok()?))
+}
+
+/// Largura do painel: a parte da janela que a pessoa escolheu ou, sem escolha, pouco mais de um quinto dela.
+pub fn largura_painel(janela: f64, parte: Option<f64>) -> f64 {
+    let quer = parte.map_or((janela * 0.21).min(720.0), |p| janela * p);
+    quer.clamp(PAINEL_MINIMO, (janela - SITE_MINIMO).max(PAINEL_MINIMO)).round()
+}
+
 /// Reposiciona tudo. Com um painel aberto, a barra ocupa a janela e o site fica escondido.
 pub fn arrumar(app: &AppHandle) {
     let Some(j) = janela(app) else { return };
-    let (Ok(t), Ok(escala)) = (j.inner_size(), j.scale_factor()) else { return };
-    if t.width == 0 || t.height == 0 {
-        return; // minimizada
-    }
-    let t = t.to_logical::<f64>(escala);
-    let crate::Tela { ativa, modal, lateral, abrindo } = app.state::<App>().tela.lock().unwrap().clone();
+    let Some(t) = tamanho(&j) else { return };
+    let crate::Tela { ativa, modal, lateral, abrindo, parte } = app.state::<App>().tela.lock().unwrap().clone();
     // Com um painel aberto, ou a conta ainda abrindo, a barra ocupa a janela inteira.
     let modal = modal || abrindo.contains(&rotulo(ativa));
     let altura = (t.height - ALTURA_BARRA).max(1.0);
-    let largura = if lateral { t.width - LARGURA_PAINEL } else { t.width };
+    let painel = largura_painel(t.width, parte);
+    let largura = if lateral { t.width - painel } else { t.width };
     for w in j.webviews() {
         if w.label() == "barra" {
             let _ = w.set_size(LogicalSize::new(t.width, if modal { t.height } else { ALTURA_BARRA }));
@@ -55,7 +66,7 @@ pub fn arrumar(app: &AppHandle) {
         }
         if w.label() == "painel" {
             let _ = w.set_position(LogicalPosition::new(largura, ALTURA_BARRA));
-            let _ = w.set_size(LogicalSize::new(LARGURA_PAINEL, altura));
+            let _ = w.set_size(LogicalSize::new(painel, altura));
             let _ = if lateral && !modal { w.show() } else { w.hide() };
             continue;
         }
@@ -87,7 +98,7 @@ pub fn abrir_painel(app: &AppHandle, aba: &str) -> tauri::Result<()> {
         let b = WebviewBuilder::new("painel", WebviewUrl::App(format!("painel.html#{aba}").into()))
             .data_directory(app.state::<App>().dados.join("navegador"))
             .disable_drag_drop_handler();
-        j.add_child(b, LogicalPosition::new(0.0, ALTURA_BARRA), LogicalSize::new(LARGURA_PAINEL, 600.0))?;
+        j.add_child(b, LogicalPosition::new(0.0, ALTURA_BARRA), LogicalSize::new(PAINEL_MINIMO, 600.0))?;
     }
     arrumar(app);
     if let Some(w) = app.get_webview("painel") {
@@ -130,6 +141,11 @@ pub fn script_textos(idioma: &str) -> String {
         include_str!("../../ui/textos.json"),
         serde_json::to_string(idioma).unwrap_or_else(|_| "\"sistema\"".into())
     )
+}
+
+/// Idioma que o site lê ao abrir: o mesmo do app.
+fn script_lingua(idioma: &str) -> String {
+    format!("window.__multiPicsart?.lingua({});", serde_json::to_string(idioma).unwrap_or_else(|_| "\"sistema\"".into()))
 }
 
 /// Código que roda dentro do site: o desenho do carregamento e os textos já vão junto, para nada aparecer sem frase.
@@ -204,7 +220,9 @@ pub fn abrir_conta(app: &AppHandle, conta: &Conta) -> tauri::Result<()> {
                 // Fora desta chamada: mexer nas telas de dentro dela pode travar no Windows.
                 let (app, nome) = (app.clone(), w.label().to_string());
                 std::thread::spawn(move || revelar(&app, &nome));
-                let _ = w.eval(script_foco(&s)); // antes de o site desenhar os menus
+                // Antes de o site desenhar os menus.
+                let _ = w.eval(script_lingua(&s.preferencia("idioma")));
+                let _ = w.eval(script_foco(&s));
             } else {
                 let _ = w.eval(script_textos(&s.preferencia("idioma")));
                 let _ = w.eval(script_formatos(&s));
@@ -231,6 +249,12 @@ fn abrir_fora(app: &AppHandle, conta: &str, u: &Url) {
 
 #[cfg(test)]
 mod testes {
+    #[test]
+    fn painel_cresce_com_a_janela_e_deixa_lugar_para_o_site() {
+        let l = super::largura_painel;
+        assert_eq!([l(860.0, None), l(1280.0, None), l(2800.0, None), l(5120.0, None)], [360.0, 360.0, 588.0, 720.0]);
+        assert_eq!([l(1280.0, Some(0.9)), l(5120.0, Some(0.3)), l(2000.0, Some(0.01))], [640.0, 1536.0, 360.0]);
+    }
     #[test]
     fn a_pagina_leva_as_estrelas_e_os_textos() {
         let s = super::script_pagina("pt-BR");

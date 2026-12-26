@@ -51,4 +51,5 @@ put(PolyCurveNodeDefinition.create(pc,null,null,null,null),'curva');
 const ab=PolyCurve.create();ab.addCurve(Curve.createLineXY(100,2500,900,2700));put(PolyCurveNodeDefinition.create(ab,null,null,null,null),'aberta');
 forma(ShapeType.Rectangle,1300,2300,300,300,'bloqueada');d.executeCommand(C.createSetEditable(Selection.create(d,no('bloqueada')),false));return 1`);
 };
-export const fecharCena = () => af('d.closeAsync(()=>{});return 1');
+/** Fecha só o documento do teste, mesmo com outro à frente: pode haver trabalho da pessoa aberto. */
+export const fecharCena = () => af(`const x=[...app.documents.all].find(k=>k.sessionUuid==='${sessao}');if(x)x.closeAsync(()=>{});return !!x`, true);

@@ -198,7 +198,7 @@ pub fn definir(app: AppHandle, s: State<App>, chave: String, valor: String) -> R
     }
     banco::definir(&s.banco.lock().unwrap(), &chave, &valor).map_err(falha)?;
     match chave.as_str() {
-        "idioma" => nas_contas(&app, &navegador::script_textos(&valor)),
+        "idioma" => nas_contas(&app, &format!("{}window.__multiPicsart?.linguaMudou();", navegador::script_textos(&valor))),
         "formato" => nas_contas(&app, &navegador::script_formatos(&s)),
         _ => {}
     }
@@ -212,6 +212,20 @@ pub fn foco(app: AppHandle, s: State<App>, ligado: bool) -> R<()> {
     banco::definir(&s.banco.lock().unwrap(), "foco", if ligado { "sim" } else { "nao" }).map_err(falha)?;
     nas_contas(&app, &navegador::script_foco(&s));
     avisar_barra(&app);
+    Ok(())
+}
+
+/// Largura do painel lateral, pela borda dele. Fica guardada como parte da janela, para crescer junto com ela.
+/// Sem largura, volta à automática.
+#[tauri::command]
+pub fn painel_largura(app: AppHandle, s: State<App>, largura: Option<f64>, gravar: bool) -> R<()> {
+    let total = navegador::janela(&app).and_then(|j| navegador::tamanho(&j)).ok_or("interno")?.width;
+    let parte = largura.filter(|l| l.is_finite()).map(|l| navegador::largura_painel(total, Some(l / total)) / total);
+    s.tela.lock().unwrap().parte = parte;
+    if gravar {
+        banco::definir(&s.banco.lock().unwrap(), "painel", &parte.map_or(String::new(), |p| format!("{p:.4}"))).map_err(falha)?;
+    }
+    navegador::arrumar(&app);
     Ok(())
 }
 

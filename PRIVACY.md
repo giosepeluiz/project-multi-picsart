@@ -1,6 +1,6 @@
 # Política de privacidade
 
-Versão de 25/12/2026. Responsável: Giosepe Luiz dos Santos, contato@arqueirover.de.
+Versão de 26/12/2026. Responsável: Giosepe Luiz dos Santos, contato@arqueirover.de.
 
 - **O que o app não coleta:** nada. Sem estatísticas, anúncios ou rastreamento.
 - **O que fica no seu PC:** a sessão de cada conta, o @nome e a foto vistos no site, os apelidos, as preferências, os perfis, prompts e blocos, o saldo de créditos visto no site, a última configuração com o texto do campo, o histórico do que você gerou (texto e opções, sem as imagens) e as etiquetas, com o endereço e o nome das fotos marcadas. Esses dados não são criptografados. O app não vê nem guarda a sua senha.

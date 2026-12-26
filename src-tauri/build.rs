@@ -10,7 +10,7 @@ fn main() {
         "geracao_ler", "geracao_ultima", "geracao_modo", "geracao_feita", "perfil_atualizar", "lateral",
         "painel", "perfil_salvar", "prompt_salvar", "item_excluir", "item_ordenar", "item_copiar", "inicio_definir",
         "repor_fabrica", "perfil_usar", "prompt_usar", "historico", "historico_usar", "historico_limpar",
-        "exportar", "importar", "painel_conta", "liberar",
+        "exportar", "importar", "painel_conta", "painel_largura", "liberar",
         "foto_salvar", "foto_pendente", "affinity_ver", "affinity_abrir", "affinity_forma", "affinity_previa", "affinity_aplicar",
         "affinity_selecionado", "affinity_enviar", "geracao_andamento", "visor_abrir", "visor_dados", "visor_imagem",
         "creditos", "foco", "bloco_usar", "bloco_salvar", "bloco_excluir", "blocos_repor", "foto_marcar", "fotos", "etiqueta_salvar",

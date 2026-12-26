@@ -151,7 +151,10 @@ const TELAS = {
       corpo.replaceChildren(
         el('div', { className: 'app' }, el('img', { src: 'icones/app.svg', width: 56, height: 56, alt: '' }),
           el('div', {}, el('strong', {}, 'Multi PicsArt'), el('span', { className: 'beta' }, 'BETA'), el('p', { className: 'cinza' }, t('versao', { v: versao })))),
-        el('p', {}, t('descricao')), el('p', { className: 'cinza' }, t('independente')),
+        el('p', {}, t('descricao')),
+        el('h2', {}, t('importante')),
+        el('div', { className: 'avisos' }, ...[['pc', 'Dados'], ['creditos', 'Creditos'], ['regras', 'Regras']].map(([desenho, k]) => el('div', {}, icone(desenho), el('div', {}, el('b', {}, t('sobre' + k)), el('p', {}, t(`sobre${k}Texto`)))))),
+        el('p', { className: 'cinza' }, t('independente')),
         el('h2', {}, t('autoria')), el('p', {}, t('autor')),
         el('div', { className: 'contatos' },
           contato('instagram', 'instagram', 'Instagram', '@giosepeluiz'), contato('github', 'github', 'GitHub', 'giosepeluiz'),

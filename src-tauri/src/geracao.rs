@@ -275,40 +275,23 @@ pub enum Como {
     Juntar,
 }
 
+/// O texto já vem com os campos trocados: quem os lê é `ui/campos.js`. Os valores são só para lembrar.
 #[tauri::command]
-pub fn prompt_usar(app: AppHandle, s: State<App>, conta: i64, id: i64, valores: Vec<(String, String)>, como: Como) -> R<()> {
+pub fn prompt_usar(app: AppHandle, s: State<App>, conta: i64, id: i64, texto: String, valores: Vec<(String, String)>, como: Como) -> R<()> {
+    let texto = bib::limpar_texto(&texto);
+    if texto.trim().is_empty() {
+        return Err("sem_texto");
+    }
     let valores: Vec<_> = valores
         .into_iter()
-        .take(50)
+        .take(200)
         .filter_map(|(k, v)| Some((bib::limpar_nome(&k, 60)?, bib::limpar_nome(&v, 500)?)))
         .collect();
     let p = mudar(&s, |c| bib::usar_prompt(c, conta, id, &valores))?.ok_or("sumiu")?;
     let perfil = ler(&s, |c| bib::perfis(c, conta))?.into_iter().find(|x| x.id.is_some() && x.id == p.perfil_id);
-    aplicar(&app, conta, json!({ "perfil": perfil, "texto": preencher(&p.texto, &valores), "como": como }))?;
+    aplicar(&app, conta, json!({ "perfil": perfil, "texto": texto, "como": como }))?;
     avisar_painel(&app);
     Ok(())
-}
-
-/// Troca `[campo]` pelo valor, numa passada só: colchetes dentro de um valor não viram campo.
-fn preencher(texto: &str, valores: &[(String, String)]) -> String {
-    let mut saida = String::with_capacity(texto.len());
-    let mut resto = texto;
-    while let Some(i) = resto.find('[') {
-        saida.push_str(&resto[..i]);
-        resto = &resto[i..];
-        let campo = resto[1..].find(']').map(|f| &resto[1..=f]);
-        match campo.and_then(|c| valores.iter().find(|(k, _)| k == c.trim()).map(|(_, v)| (c.len() + 2, v))) {
-            Some((n, v)) => {
-                saida.push_str(v);
-                resto = &resto[n..];
-            }
-            None => {
-                saida.push('[');
-                resto = &resto[1..];
-            }
-        }
-    }
-    saida + resto
 }
 
 #[tauri::command]
@@ -415,14 +398,6 @@ pub async fn painel_conta(app: AppHandle, id: i64) -> R<()> {
 #[cfg(test)]
 mod testes {
     use super::*;
-    #[test]
-    fn preenche_campos_numa_passada() {
-        let v = |k: &str, x: &str| (k.to_string(), x.to_string());
-        let vals = [v("material", "[hora]"), v("hora", "tarde ção")];
-        assert_eq!(preencher("Em [material], [hora]. [outro] [ fim", &vals), "Em [hora], tarde ção. [outro] [ fim");
-        assert_eq!(preencher("[ material ][[hora]]", &vals), "[hora][tarde ção]");
-        assert_eq!(preencher("é]ç[", &vals), "é]ç[");
-    }
     #[test]
     fn arquivo_ruim_e_recusado_inteiro() {
         let cfg = r#"{"nome":"a","modelo":"m","opcoes":{},"quantidade":1}"#;

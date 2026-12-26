@@ -75,6 +75,9 @@ h2 { margin: 24px 0 8px; color: var(--texto-2); font-size: calc(12px * var(--esc
 .app { display: flex; align-items: center; gap: 16px; }
 .app strong { font-size: calc(20px * var(--escala)); }
 .beta { margin-left: 8px; padding: 2px 8px; border: 1px solid var(--borda); border-radius: 8px; background: var(--aba); font-size: calc(11px * var(--escala)); font-weight: 700; }
+.avisos { display: grid; gap: 14px; margin-bottom: 14px; padding: 16px; border-radius: 12px; background: var(--botao); }
+.avisos > div { display: flex; gap: 14px; }
+.avisos p { margin: 4px 0 0; color: var(--texto-2); }
 .contatos { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .contatos button { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 12px; border: 1px solid var(--borda); border-radius: 12px; background: transparent; text-align: left; }
 .contatos button:hover { background: var(--botao); }
@@ -181,6 +184,10 @@ dt { color: var(--texto-2); } dd { margin: 0; font-weight: 700; text-align: righ
 
 /* Painel lateral */
 .lateral { display: flex; flex-direction: column; border-left: 1px solid var(--borda); }
+#borda { position: fixed; z-index: 5; inset: 0 auto 0 0; width: 8px; cursor: ew-resize; touch-action: none; }
+#borda::after { content: ''; position: absolute; inset: 0 auto 0 0; width: 3px; background: var(--destaque); opacity: 0; transition: opacity .15s; }
+#borda:is(:hover, :active, :focus-visible)::after { opacity: 1; }
+#borda:focus-visible { outline: none; }
 .lateral header { display: flex; align-items: center; gap: 4px; flex: none; padding: 10px 8px 10px 12px; border-bottom: 1px solid var(--borda); }
 #abas { display: flex; flex: 1; gap: 2px; min-width: 0; }
 #abas button { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: center; gap: 3px; min-width: 0; min-height: 50px; padding: 4px 0; border-radius: 8px; background: transparent; }
@@ -210,12 +217,42 @@ textarea { padding: 10px 12px; border: 1px solid var(--borda); border-radius: 8p
 .lado [aria-pressed=true] i { background: var(--destaque); }
 /* Campos para completar dentro de um prompt */
 .trecho mark { padding: 0 4px; border-radius: 5px; background: color-mix(in srgb, var(--destaque) 24%, transparent); color: var(--texto); }
-.criar-campo { align-self: flex-start; }
-.do-campo { display: grid; grid-template-columns: 1fr 1fr auto; gap: 6px; align-items: end; padding: 10px; border-radius: 12px; background: var(--aba); }
-.do-campo .campo > span { overflow: hidden; font-size: calc(12px * var(--escala)); text-overflow: ellipsis; white-space: nowrap; }
+.texto-prompt { height: 38vh; min-height: 190px; }
+.criar-campo { display: flex; align-items: center; gap: 6px; }
+.criar-campo [aria-expanded=true] { background: var(--botao-hover); }
+.campos { display: flex; flex-direction: column; gap: 6px; padding: 10px; border-radius: 12px; background: var(--aba); }
+.do-campo { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr) 36px; gap: 6px; align-items: center; }
+.do-campo.titulos { font-size: calc(12px * var(--escala)); font-weight: 650; }
 .do-campo input { background: var(--fundo); }
-.do-campo .icone { height: 40px; }
+.do-campo .icone { width: 36px; height: 36px; }
+/* Painel estreito: o nome da variável ocupa a linha inteira, sem cortar. */
+#lista { container-type: inline-size; }
+@container (max-width: 460px) {
+  .do-campo.titulos { display: none; }
+  .do-campo { grid-template-columns: minmax(0, 1fr) 36px; row-gap: 0; }
+  .do-campo .nome { grid-column: 1 / -1; height: 30px; padding-inline: 4px; border-color: transparent; background: none; font-size: calc(12px * var(--escala)); font-weight: 650; }
+}
+.do-grupo { margin: 8px 0 0; color: var(--texto-2); font-size: calc(12px * var(--escala)); font-weight: 650; }
+/* Variável com poucas escolhas: nome de um lado, botões do outro. */
+.escolha { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px; }
+.escolha > span { flex: 1 1 130px; min-width: 0; font-weight: 650; overflow-wrap: anywhere; }
+.escolha .ficha { background: var(--fundo); }
+.escolha .ficha[aria-pressed=true] { background: color-mix(in srgb, var(--destaque) 22%, var(--fundo)); }
+/* Explicação dos campos */
+.ajuda { display: flex; flex-direction: column; gap: 14px; padding: 16px; border: 1px solid var(--borda); border-radius: 14px; background: var(--painel); user-select: text; }
+.ajuda :is(p, h3, ul) { margin: 0; }
+.ajuda p, .ajuda li { color: var(--texto-2); }
+.ajuda h3 { font-size: calc(14px * var(--escala)); font-weight: 700; }
+.ajuda ul { display: grid; gap: 6px; padding-left: 18px; }
+.ajudas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 270px), 1fr)); gap: 18px 20px; }
+.ajudas article { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ajudas small { color: var(--texto-2); font-size: calc(12px * var(--escala)); }
+.exemplo { margin: 0; padding: 10px 12px; border-radius: 10px; background: var(--botao); font: 500 calc(13px * var(--escala))/1.6 ui-monospace, "Cascadia Mono", Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+.exemplo.sai { background: color-mix(in srgb, var(--destaque) 12%, var(--painel)); }
+.exemplo mark { padding: 1px 3px; border-radius: 5px; background: color-mix(in srgb, var(--destaque) 30%, transparent); color: var(--texto); font-weight: 700; }
 .uso-aberto { grid-column: 1 / -1; padding: 0 12px 12px; }
+/* Muitos campos: os botões de usar ficam sempre à vista. */
+.uso-aberto > .acoes { position: sticky; bottom: -14px; margin: 0 -12px -12px; padding: 12px; border-radius: 0 0 12px 12px; background: var(--aba); }
 .uso-aberto input { background: var(--fundo); }
 .acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .acoes select { flex: 1 1 140px; width: auto; }

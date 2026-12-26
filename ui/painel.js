@@ -1,6 +1,9 @@
 // Painel lateral: prompts, blocos, perfis, fotos e histórico da conta aberta.
 import { $, aoMudarSistema, aparencia, el, icone, idiomaEmUso, invocar, traduzir } from './comum.js';
+import { desfazerCampo, lembrados, lerCampos, limparNome, limparValor, mudarCampo, preencher, sugerido, VALOR_MAXIMO, variaveisEm } from './campos.js';
+import { ajudaCampos } from './painel-ajuda.js';
 import { abaBlocos } from './painel-blocos.js';
+import { ligarBorda } from './painel-borda.js';
 import { abaFotos } from './painel-fotos.js';
 
 const ABAS = ['prompts', 'blocos', 'perfis', 'fotos', 'historico'];
@@ -30,10 +33,14 @@ const resumo = (c) => [c.modelo_nome || c.modelo, ...Object.entries(c.opcoes).fi
 const nomeConta = (c) => c.apelido || c.nome || t('conta', { n: c.id });
 const contem = (s) => s.toLowerCase().includes(busca.trim().toLowerCase());
 const vazio = (chave) => el('p', { className: 'cinza vazio' }, t(chave));
-/** Texto com os campos `[assim]` marcados. */
-const comCampos = (texto) => texto.split(/(\[[^[\]\n]{1,60}\])/).map((p, i) => (i % 2 && p.slice(1, -1).trim() ? el('mark', {}, p.slice(1, -1).trim()) : p));
-const nomeDeCampo = (s) => s.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 60).trim();
-const camposDe = (texto) => [...new Set([...texto.matchAll(/\[([^[\]\n]{1,60})\]/g)].map((m) => m[1].trim()).filter(Boolean))];
+/** Texto com o conteúdo dos campos marcado. */
+const comCampos = (texto) => {
+  let i = 0;
+  const pedacos = lerCampos(texto).partes.flatMap((p) => { const r = [texto.slice(i, p.ini), el('mark', {}, texto.slice(p.ini + 1, p.fim - 1).trim())]; i = p.fim; return r; });
+  return [...pedacos, texto.slice(i)];
+};
+/** Um desenho por campo, com o título do grupo antes do primeiro. */
+const porGrupo = (campos, desenho) => { let g = ''; return campos.flatMap((c, i) => { const novo = c.grupo && c.grupo !== g; g = c.grupo; return [...(novo ? [el('h3', { className: 'do-grupo' }, c.grupo)] : []), desenho(c, i)]; }); };
 
 const caixaBusca = () => el('input', { id: 'busca', type: 'search', placeholder: t('buscar'), ariaLabel: t('buscar'), value: busca, oninput: (e) => { busca = e.target.value; if (aba === 'historico') carregar(); else desenharItens(); } });
 const abrirForm = (f) => { formulario = f; usando = null; recado(); desenhar(); $('#lista').scrollTop = 0; $('#lista input, #lista textarea')?.focus(); };
@@ -82,88 +89,128 @@ const copiarPara = (tipo, ids, outras) => el('select', { ariaLabel: t('copiarPar
 } }, el('option', { value: '' }, t('copiarPara')), ...outras.map((c) => el('option', { value: c.id }, nomeConta(c))));
 
 // ---------- Prompts ----------
-const aplicarPrompt = async (p, valores, como) => { if (await chamar('prompt_usar', { id: p.id, valores, como }) !== undefined) { usando = null; desenharItens(); } };
+const aplicarPrompt = async (p, respostas, como) => {
+  const valores = Object.entries(respostas).filter(([, v]) => v);
+  if (await chamar('prompt_usar', { id: p.id, texto: preencher(p.texto, respostas), valores, como }) !== undefined) { usando = null; desenharItens(); }
+};
 const usarPrompt = (p) => {
-  const campos = camposDe(p.texto);
+  const { campos } = lerCampos(p.texto);
   const temTexto = !!d.ultima?.texto.trim();
-  if (!campos.length && !temTexto) { aplicarPrompt(p, [], 'substituir'); return; }
-  usando = usando?.id === p.id ? null : { id: p.id, campos, temTexto };
+  if (!campos.length && !temTexto) { aplicarPrompt(p, {}, 'substituir'); return; }
+  usando = usando?.id === p.id ? null : { id: p.id, campos, temTexto, respostas: Object.fromEntries(campos.map((c) => [c.nome, sugerido(p.valores, c)])) };
   desenharItens();
   $('.uso-aberto input, .uso-aberto button')?.focus();
 };
 const pedirValores = (p) => {
   let como = 'substituir';
-  const entradas = usando.campos.map((c, i) => {
-    const antes = p.valores[c] || [];
-    return [c, el('input', { value: antes[0] || '', placeholder: c, maxLength: 500, onfocus: (e) => e.target.select(), list: 'v' + i, autocomplete: 'off' }), el('datalist', { id: 'v' + i }, ...antes.map((v) => el('option', { value: v })))];
-  });
+  const { campos, respostas } = usando;
+  const entrada = (c, i) => {
+    if (c.opcoes.length) {
+      const botoes = c.opcoes.map((o) => el('button', { type: 'button', className: 'ficha', ariaPressed: String(o === respostas[c.nome]), onclick: () => {
+        respostas[c.nome] = o;
+        botoes.forEach((b, j) => { b.ariaPressed = String(c.opcoes[j] === o); });
+      } }, o));
+      return el('div', { className: 'escolha', role: 'group', ariaLabel: c.rotulo }, el('span', { title: c.rotulo }, ...quebravel(c.rotulo)), el('div', { className: 'fichas' }, ...botoes));
+    }
+    const antes = [...new Set([...lembrados(p.valores, c), c.inicial].filter(Boolean))];
+    return campo(c.rotulo, el('span', { className: 'com-lista' },
+      el('input', { value: respostas[c.nome], placeholder: c.inicial || c.rotulo, maxLength: VALOR_MAXIMO, onfocus: (e) => e.target.select(), oninput: (e) => { respostas[c.nome] = e.target.value.trim(); }, list: 'v' + i, autocomplete: 'off' }),
+      el('datalist', { id: 'v' + i }, ...antes.map((v) => el('option', { value: v })))));
+  };
+  const comInicial = campos.filter((c) => c.inicial);
   const enviar = (texto, modo, classe) => el('button', { type: 'submit', className: 'pilula ' + classe, onclick: () => { como = modo; } }, texto);
   return el('form', { className: 'uso-aberto', onsubmit: (e) => {
     e.preventDefault();
-    aplicarPrompt(p, entradas.map(([c, i]) => [c, i.value.trim()]).filter(([, v]) => v), como);
+    aplicarPrompt(p, respostas, como);
   } },
-    ...entradas.map(([c, i, lista]) => campo(c, el('span', { className: 'com-lista' }, i, lista))),
+    ...porGrupo(campos, entrada),
     ...(usando.temTexto ? [el('p', { className: 'cinza' }, t('temTexto'))] : []),
     el('div', { className: 'acoes' },
       ...(usando.temTexto ? [enviar(t('substituir'), 'substituir', 'destaque'), enviar(t('juntar'), 'juntar', '')] : [enviar(t('usar'), 'substituir', 'destaque')]),
+      ...(comInicial.length ? [pilula(t('valoresDoTexto'), () => { for (const c of comInicial) respostas[c.nome] = c.inicial; desenharItens(); })] : []),
       pilula(t('cancelar'), () => { usando = null; desenharItens(); })));
 };
+/** Nome de variável longo quebra depois de um `_`. */
+const quebravel = (nome) => nome.split(/(?<=_)/).flatMap((s, i) => (i ? [el('wbr'), s] : [s]));
 const umaLinha = (s) => s.replace(/\s+/g, ' ').trim().slice(0, 40);
 /** `config` vem de uma foto: vira um perfil novo junto com o prompt, se nenhum salvo for igual. */
 const editarPrompt = (p, config = null) => abrirForm(() => {
   const titulo = el('input', { value: p.titulo || '', maxLength: 80, required: true });
-  const texto = el('textarea', { value: p.texto || '', rows: 9, maxLength: 20000, required: true });
-  // Campos para completar: qualquer trecho vira `[campo]`, e o texto que estava lá fica como valor inicial.
+  const texto = el('textarea', { className: 'texto-prompt', value: p.texto || '', maxLength: 20000, required: true });
+  // O valor inicial de uma variável mora no texto. O de um campo sem valor no texto, em `valores`.
   const valores = structuredClone(p.valores || {});
-  const campos = el('div', { className: 'topo' });
-  const escrever = (ini, fim, novo) => { texto.focus(); texto.setSelectionRange(ini, fim); document.execCommand('insertText', false, novo); }; // aceita Ctrl+Z
-  /** Troca um campo em todo o texto: por outro nome ou de volta para texto comum. */
-  const trocar = (nome, novo) => {
-    const s = texto.value.replace(/\[([^[\]\n]{1,60})\]/g, (tudo, c) => (c.trim() === nome ? novo : tudo));
-    if (s !== texto.value) escrever(0, texto.value.length, s);
-    desenharCampos(true);
+  const antes = new Map(lerCampos(texto.value).campos.map((c) => [c.nome, c.valor]));
+  const quadro = el('div', { className: 'campos' });
+  let campos = [], desenhado = null, linhas = [], escrevendo = false;
+  /** Escreve no texto aceitando Ctrl+Z, sem tirar a pessoa do lugar em que está. */
+  const escrever = (trocas) => {
+    const foco = document.activeElement, marca = [foco?.selectionStart, foco?.selectionEnd], lista = $('#lista'), rolagem = [texto.scrollTop, lista.scrollTop];
+    escrevendo = true;
+    texto.focus({ preventScroll: true });
+    for (const [ini, fim, novo] of [...trocas].sort((x, y) => y[0] - x[0])) { texto.setSelectionRange(ini, fim); document.execCommand('insertText', false, novo); }
+    escrevendo = false;
+    if (foco !== texto && foco?.isConnected) { foco.focus({ preventScroll: true }); if (marca[0] != null) foco.setSelectionRange(...marca); }
+    [texto.scrollTop, lista.scrollTop] = rolagem;
+    desenharCampos();
   };
+  const primeiroValor = (c) => c.valor || lembrados(valores, c)[0] || '';
   const criarCampo = () => {
+    recado();
     const [ini, fim] = [texto.selectionStart, texto.selectionEnd], parte = texto.value.slice(ini, fim);
-    const nome = nomeDeCampo(parte);
-    if (!nome) { // nada selecionado: entra um campo novo, com o nome pronto para trocar
-      const modelo = t('campoNovo');
-      escrever(ini, fim, `[${modelo}]`);
-      desenharCampos(true);
-      campos.querySelector('.do-campo:last-child input')?.select();
+    const variaveis = variaveisEm(parte);
+    if (variaveis) { escrever([[ini, fim, variaveis]]); return; }
+    const cheio = parte.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim();
+    if (cheio.length > VALOR_MAXIMO) { recado(t('campoLongo', { n: VALOR_MAXIMO })); return; }
+    // Sem nada selecionado entra um campo novo, com o nome pronto para trocar. Os espaços das pontas ficam fora do campo.
+    const nome = cheio.slice(0, 60).trim() || t('campoNovo');
+    if (cheio) valores[nome] = [cheio, ...(valores[nome] || []).filter((v) => v !== cheio)].slice(0, 10);
+    escrever([[ini, fim, parte.match(/^\s*/)[0] + `[${nome}]` + (cheio ? parte.match(/\s*$/)[0] : '')]]);
+    linhas[campos.findIndex((c) => c.partes.some((x) => x.ini >= ini && x.ini <= fim))]?.nome.select();
+  };
+  // A troca no texto espera o foco chegar onde a pessoa clicou.
+  const mudar = (i, o) => setTimeout(() => {
+    const c = campos[i], velhos = lembrados(valores, c);
+    if (o.nome) { delete valores[c.nome]; }
+    escrever(mudarCampo(texto.value, c, o));
+    if (o.nome && campos[i] && velhos.length) valores[campos[i].nome] ??= velhos;
+    desenharCampos(true);
+  });
+  const linhaDeCampo = (c, i) => {
+    const semEnviar = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
+    const nome = el('input', { className: 'nome', value: c.rotulo, title: c.rotulo, maxLength: 60, ariaLabel: t('campoNome'), onkeydown: semEnviar, onchange: (e) => {
+      const novo = limparNome(e.target.value);
+      if (!novo || novo === campos[i].rotulo) e.target.value = campos[i].rotulo; else mudar(i, { nome: novo });
+    } });
+    const valor = el('input', { value: primeiroValor(c), placeholder: t('campoVazio'), maxLength: VALOR_MAXIMO, ariaLabel: `${t('campoInicial')}: ${c.rotulo}`, onkeydown: semEnviar, onchange: (e) => {
+      const v = limparValor(e.target.value), x = campos[i];
+      if (x.partes.every((q) => q.forma === 'nome')) valores[x.nome] = v ? [v, ...lembrados(p.valores, x).filter((y) => y !== v)].slice(0, 10) : [];
+      else if (v !== x.valor) mudar(i, { valor: v });
+    } });
+    const raiz = el('div', { className: 'do-campo' }, nome, valor, soIcone('fechar', t('campoDesfazer'), () => escrever(desfazerCampo(campos[i], primeiroValor(campos[i])))));
+    linhas[i] = { nome, valor };
+    return raiz;
+  };
+  const desenharCampos = (forcar) => {
+    if (escrevendo) return;
+    campos = lerCampos(texto.value).campos;
+    const forma = JSON.stringify(campos.map((c) => [c.nome, c.valor, c.grupo]));
+    if (!forcar && forma === desenhado) return;
+    // Mesmos lugares: só os textos mudam, e quem está digitando ou clicando não perde o lugar.
+    const mesmos = desenhado && JSON.parse(desenhado).map((c) => c[2]).join('\n') === campos.map((c) => c.grupo).join('\n') && linhas.length === campos.length;
+    desenhado = forma;
+    if (mesmos) {
+      campos.forEach((c, i) => { for (const [e, v] of [[linhas[i].nome, c.rotulo], [linhas[i].valor, primeiroValor(c)]]) if (e.value !== v && (forcar || e !== document.activeElement)) e.value = v; linhas[i].nome.title = c.rotulo; });
       return;
     }
-    // Os espaços das pontas ficam fora do campo.
-    escrever(ini, fim, parte.match(/^\s*/)[0] + `[${nome}]` + parte.match(/\s*$/)[0]);
-    const antes = parte.replace(/[[\]]/g, '').replace(/\s+/g, ' ').trim().slice(0, 500);
-    valores[nome] = [antes, ...(valores[nome] || []).filter((v) => v !== antes)].slice(0, 10);
-    desenharCampos(true);
-    [...campos.children].find((x) => x.dataset?.nome === nome)?.querySelector('input').select();
-  };
-  let desenhados = null;
-  const desenharCampos = (forcar) => {
-    const nomes = camposDe(texto.value);
-    if (!forcar && JSON.stringify(nomes) === desenhados) return;
-    desenhados = JSON.stringify(nomes);
-    campos.hidden = !nomes.length;
-    campos.replaceChildren(...nomes.map((nome) => {
-      const semEnviar = (e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); } };
-      const rotulo = el('input', { value: nome, maxLength: 60, onkeydown: semEnviar, onchange: (e) => {
-        const novo = nomeDeCampo(e.target.value);
-        if (!novo || novo === nome) { e.target.value = nome; return; }
-        valores[novo] ??= valores[nome]; delete valores[nome];
-        trocar(nome, `[${novo}]`);
-      } });
-      const inicial = el('input', { value: valores[nome]?.[0] || '', placeholder: t('campoVazio'), maxLength: 500, onkeydown: semEnviar, oninput: (e) => {
-        const v = e.target.value.trim(), resto = (p.valores?.[nome] || []).filter((x) => x !== v);
-        valores[nome] = v ? [v, ...resto].slice(0, 10) : [];
-      } });
-      return el('div', { className: 'do-campo', 'data-nome': nome }, campo(t('campoNome'), rotulo), campo(t('campoInicial'), inicial),
-        soIcone('fechar', t('campoDesfazer'), () => trocar(nome, valores[nome]?.[0] || nome)));
-    }));
+    linhas = [];
+    quadro.hidden = !campos.length;
+    quadro.replaceChildren(...(campos.length ? [el('div', { className: 'do-campo titulos', ariaHidden: 'true' }, el('span', {}, t('campoNome')), el('span', {}, t('campoInicial')))] : []), ...porGrupo(campos, linhaDeCampo));
   };
   texto.addEventListener('input', () => desenharCampos());
-  const criar = el('button', { type: 'button', className: 'pilula criar-campo', onmousedown: (e) => e.preventDefault(), onclick: criarCampo }, icone('campo'), t('campoCriar'));
+  const ajuda = ajudaCampos(t);
+  const info = soIcone('info', t('ajuda'), () => { ajuda.hidden = !ajuda.hidden; info.ariaExpanded = String(!ajuda.hidden); }, { ariaExpanded: 'false', 'aria-controls': 'ajuda-campos' });
+  const criar = el('div', { className: 'criar-campo' },
+    el('button', { type: 'button', className: 'pilula', onmousedown: (e) => e.preventDefault(), onclick: criarCampo }, icone('campo'), t('campoCriar')), info);
   desenharCampos();
   const perfil = el('select', {}, ...(config ? [el('option', { value: 'novo', selected: true }, t('perfilNovo', { nome: resumo(config) }))] : []), el('option', { value: '' }, t('semPerfil')), ...d.perfis.map((x) => el('option', { value: x.id, selected: x.id === p.perfil_id }, x.nome)));
   const cat = el('input', { value: p.categoria || '', maxLength: 40, list: 'lista-categorias' });
@@ -176,11 +223,15 @@ const editarPrompt = (p, config = null) => abrirForm(() => {
       p = { ...p, perfil_id: id }; config = null; // se o prompt falhar, não cria o perfil de novo
       perfil.options[0].value = id;
     }
-    const usados = camposDe(texto.value);
-    const prompt = { ...p, valores: Object.fromEntries(Object.entries(valores).filter(([k, v]) => usados.includes(k) && v?.length)), titulo: titulo.value, texto: texto.value, perfil_id: Number(perfil.value) || null, categoria: cat.value || null };
+    // Quem mudou o valor no texto quer ver esse valor ao usar, e não o último usado.
+    const guardar = lerCampos(texto.value).campos.map((c) => {
+      const l = lembrados(valores, c);
+      return [c.nome, c.inicial && antes.get(c.nome) !== c.valor ? [c.inicial, ...l.filter((v) => v !== c.inicial)].slice(0, 10) : l];
+    });
+    const prompt = { ...p, valores: Object.fromEntries(guardar.filter(([, v]) => v.length)), titulo: titulo.value, texto: texto.value, perfil_id: Number(perfil.value) || null, categoria: cat.value || null };
     if (await chamar('prompt_salvar', { prompt }) !== undefined) { aba = 'prompts'; fecharForm(); }
   } },
-    campo(t('nome'), titulo), campo(t('texto'), texto, t('textoDica')), criar, campos, campo(t('perfilLigado'), perfil), campo(t('categoria'), el('span', { className: 'com-lista' }, cat, lista)),
+    campo(t('nome'), titulo), campo(t('texto'), texto), criar, ajuda, quadro, campo(t('perfilLigado'), perfil), campo(t('categoria'), el('span', { className: 'com-lista' }, cat, lista)),
     el('div', { className: 'acoes' }, el('button', { type: 'submit', className: 'pilula destaque' }, t('salvar')), pilula(t('cancelar'), fecharForm))),
   ...(p.id ? [el('hr'), acoes('prompts', p, p.titulo)] : [])];
 });
@@ -281,6 +332,7 @@ const desenharItens = () => {
 const desenhar = () => {
   aparencia(d);
   $('#fechar').title = $('#fechar').ariaLabel = t('fechar');
+  $('#borda').title = $('#borda').ariaLabel = t('borda');
   $('#abas').replaceChildren(...ABAS.map((a) => el('button', { role: 'tab', ariaSelected: String(a === aba), onclick: () => irPara(a) }, icone(a), el('span', {}, t(a)))));
   if (formulario) { $('#lista').replaceChildren(...formulario()); return; }
   $('#lista').replaceChildren(el('div', { className: 'topo' }, ...topo[aba]()), el('div', { id: 'itens' }), el('div', { id: 'pe', className: 'acoes' }));
@@ -327,6 +379,7 @@ window.atualizar = (novo) => {
 
 const fechar = async () => { await confirmarPendente(); usando = null; formulario = null; await chamar('lateral', { aba: null }); };
 $('#fechar').onclick = fechar;
+ligarBorda();
 document.querySelectorAll('[data-icone]').forEach((i) => i.style.setProperty('--i', `url(icones/${i.dataset.icone}.svg)`));
 aoMudarSistema(() => aparencia(d));
 document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); });

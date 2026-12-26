@@ -1,5 +1,23 @@
 # Histórico de versões
 
+## 0.7.0 (2026-12-26)
+
+### Novo
+- **Variáveis nos prompts:** `DOOR_NUMBER: [false]` e `[DOOR_NUMBER: false]` viram um campo com o nome da variável, e a linha inteira vai para o prompt. Valores como true e false, ou opções separadas por `|`, aparecem como botões. Títulos com `#` separam os campos em grupos.
+- **Várias variáveis de uma vez:** selecione as linhas e clique em Transformar em campo.
+- **Explicação dos campos:** um "i" ao lado de Transformar em campo, com exemplos do que se escreve e do que sai no prompt.
+- **Painel lateral com largura ajustável:** arraste a borda esquerda. Clique duplo volta ao automático.
+- **PicsArt no idioma do app:** trocar o idioma nas configurações troca também o do site. Se houver texto ou geração em andamento, a troca espera a próxima recarga.
+
+### Mudou
+- O painel lateral e a caixa de geração crescem junto com a janela, e a caixa mostra mais linhas do prompt.
+- A frase embaixo do campo Texto saiu: a explicação agora está no "i".
+- O Sobre explica o que fica no PC, que o app não dá créditos nem burla o PicsArt, e que valem as regras do site.
+
+### Corrigido
+- Três variáveis com o mesmo valor apareciam como um campo só, sem nome.
+- O nome comprido de um perfil passava da borda do botão. Agora termina em "…", com o nome completo na dica.
+
 ## 0.6.0 (2026-12-25)
 
 ### Novo
