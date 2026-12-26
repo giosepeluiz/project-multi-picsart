@@ -2,6 +2,8 @@
 
 O Multi PicsArt chegou ao celular, e os dois conversam: o prompt que você salva no PC aparece no Android, e o contrário também. É a primeira versão publicada, e ela ainda é **beta**: se algo sair do lugar, abra uma [issue](https://github.com/giosepeluiz/project-multi-picsart/issues).
 
+> **É um complemento e depende de uma conta PicsArt.** O app não gera imagens sozinho: ele abre o site do PicsArt com a sua conta, e cada geração usa os créditos dela.
+
 ## ✨ Novidades
 
 - 📱 **App para Android**, com o PicsArt no formato de celular e telas feitas para o toque. Está na [release do Android](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/android-v1.0.0).
@@ -16,6 +18,7 @@ O Multi PicsArt chegou ao celular, e os dois conversam: o prompt que você salva
 
 - 🌍 Os exemplos de prompts e perfis vêm no idioma do app: português do Brasil e de Portugal, inglês ou espanhol.
 - 🗣️ O PicsArt acompanha o idioma do app também com a conta logada.
+- 🐌 Com a internet lenta, a foto aberta não perde mais o botão de salvar o prompt nem o arrastar.
 
 ## ⬇️ Downloads
 

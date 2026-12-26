@@ -9,7 +9,7 @@ Nada foi enviado ainda. Estes são os passos.
    git tag
    ```
 
-2. Se o repositório ainda não existe, crie `project-multi-picsart` no GitHub, público e vazio, e ligue a pasta a ele:
+2. Se o repositório ainda não existe, crie `project-multi-picsart` no GitHub, público e vazio. Na descrição, use: *Complemento gratuito para o PicsArt AI Playground: várias contas, prompts e a imagem original. Requer conta PicsArt.* Depois ligue a pasta a ele:
 
    ```powershell
    git remote add origin https://github.com/giosepeluiz/project-multi-picsart.git

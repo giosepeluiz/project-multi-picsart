@@ -6,6 +6,8 @@
 
 ### Suas contas do PicsArt AI Playground lado a lado, e a imagem original direto no seu programa.
 
+**Um complemento para quem usa o PicsArt. Precisa de uma conta PicsArt para funcionar.**
+
 [![Versão](https://img.shields.io/badge/versão-1.0.0_beta-FF47FF?style=for-the-badge)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.0.0)
 [![Windows](https://img.shields.io/badge/Windows-11-0078d4?style=for-the-badge)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.0.0)
 [![Linux](https://img.shields.io/badge/Linux-AppImage-fcc624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.0.0)
@@ -18,15 +20,31 @@
 
 </div>
 
-> 🇬🇧 **English summary:** *Multi PicsArt* is a free browser made for the PicsArt AI Playground, for Windows, Linux, Mac and Android. Keep up to 5 accounts signed in side by side, reuse prompts with fill-in fields and generation profiles, and copy, save or drag the full-resolution original instead of the preview. On Windows it can place the image straight into an Affinity shape. PC and phone sync over your own Wi-Fi. No tracking, no ads, no free credits: it is a better browser, not a way around PicsArt. In Portuguese, English and Spanish. MIT license. Not affiliated with PicsArt.
+> 🇬🇧 **English summary:** *Multi PicsArt* is a free companion app for the PicsArt AI Playground, for Windows, Linux, Mac and Android. **It requires your own PicsArt account** and does not generate images by itself. Keep up to 5 accounts signed in side by side, reuse prompts with fill-in fields and generation profiles, and copy, save or drag the full-resolution original instead of the preview. On Windows it can place the image straight into an Affinity shape. PC and phone sync over your own Wi-Fi. No tracking, no ads, no free credits: it is a better browser, not a way around PicsArt. In Portuguese, English and Spanish. MIT license. Not affiliated with PicsArt.
+
+> [!IMPORTANT]
+> **O Multi PicsArt depende de uma conta PicsArt.** Sozinho, ele não gera imagens: abre o site do PicsArt AI Playground e acrescenta o que falta. A conta é criada no [site do PicsArt](https://picsart.com), e cada geração usa os créditos dela. Se o PicsArt sair do ar ou mudar o site, o app sente junto.
 
 ---
 
-## 👋 Olá!
+## 👋 Por que eu criei este app
 
-Eu uso o PicsArt AI Playground com mais de uma conta, e três coisas me atrasavam. Copiar a imagem da tela traz só a prévia, não a imagem de verdade. Baixar obriga a passar pela pasta Downloads. E trocar de conta exige sair e entrar de novo.
+Eu gosto do PicsArt AI Playground e uso bastante. O que me cansava era o caminho entre a imagem pronta na tela e a imagem no meu trabalho:
 
-O app oficial aceita uma conta por vez, não põe a imagem no Affinity e não deixa arrastar para outro programa. Então o **Multi PicsArt** faz isso: ele abre o próprio site do PicsArt, com as contas lado a lado, e acrescenta os botões que faltavam.
+- **Copiar trazia a imagem errada.** O copiar do navegador leva só a prévia. Num teste, ela tinha 1260 × 840 px, e a imagem que eu tinha gerado, 9984 × 6656 px.
+- **Baixar era uma volta.** Salvar na pasta Downloads, procurar o arquivo, abrir no outro programa. Isso a cada imagem.
+- **Trocar de conta era sair e entrar de novo**, com e-mail e senha toda vez.
+- **Eu refazia o mesmo pedido.** O prompt era quase igual, mudando uma ou outra palavra, e era preciso escolher de novo o modelo, a resolução e a proporção.
+- **O Affinity ficava longe.** Colocar a foto dentro de uma forma, no tamanho e no ângulo certos, era trabalho manual.
+- **No celular eu começava do zero**, sem os prompts que já estavam prontos no PC.
+
+O app oficial não resolvia: aceita uma conta por vez, o caminho até copiar é longo, não põe a imagem no Affinity e não deixa arrastar para outro programa.
+
+Então fiz o **Multi PicsArt**. Ele abre o próprio site do PicsArt, com as contas lado a lado, e acrescenta os botões que faltavam. Três regras valem desde o começo:
+
+1. **O que dá para guardar no seu aparelho fica no seu aparelho.** Não há servidor nem cadastro no app.
+2. **É um complemento, não um atalho.** Quem gera é o PicsArt, com a sua conta e os seus créditos.
+3. **Quem decide é você.** O app nunca aperta Generate, nunca baixa sozinho e, se não achar o original, avisa em vez de copiar a prévia.
 
 ## ✨ O que ele faz
 
@@ -52,8 +70,6 @@ O app oficial aceita uma conta por vez, não põe a imagem no Affinity e não de
 | 🔳 **Modo foco** | Esconde os menus laterais do site |
 | 🎨 **Do seu jeito** | Tema claro ou escuro, quatro tamanhos de texto, painel com largura ajustável, e português, inglês ou espanhol, que valem também no site |
 
-O app **nunca aperta Generate** nem baixa imagens sozinho.
-
 ## ⚠️ Importante
 
 - **Tudo fica com você.** Contas, prompts, perfis, etiquetas e histórico ficam só no seu PC ou celular. O app não registra informações pessoais e não envia nada para o autor nem para terceiros. A internet serve para abrir o PicsArt, buscar nele as suas imagens e ver se há versão nova.
@@ -61,6 +77,8 @@ O app **nunca aperta Generate** nem baixa imagens sozinho.
 - **Valem as regras do PicsArt.** O que você cria segue os termos e as políticas de geração de imagem do próprio PicsArt, que é marca registrada dos seus donos.
 
 ## ⬇️ Download
+
+**Antes de baixar:** tenha uma conta PicsArt com e-mail e senha, porque a entrada com Google não funciona dentro de um app.
 
 Tudo está na página da **[versão 1.0.0](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.0.0)**:
 
@@ -105,7 +123,7 @@ A comparação completa e o passo a passo estão no **[guia do Android](android/
 
 ### 1. Entrar e acrescentar contas
 
-Entre com **e-mail e senha**. A entrada com Google não funciona dentro de um app. Para outra conta, clique no **+**. `Ctrl+1` a `Ctrl+5` trocam de uma para a outra, e a página de uma conta parada é fechada para devolver memória, sem sair do login.
+Entre com o **e-mail e a senha da sua conta PicsArt**, como no site. Para outra conta, clique no **+**. `Ctrl+1` a `Ctrl+5` trocam de uma para a outra, e a página de uma conta parada é fechada para devolver memória, sem sair do login.
 
 ### 2. Levar a imagem original
 

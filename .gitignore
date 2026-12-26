@@ -11,6 +11,7 @@ releases/*
 
 # Dados do usuário e segredos
 dados/
+!android/app/src/main/java/**/dados/
 *.db
 *.db-*
 *.pem
@@ -50,5 +51,6 @@ local.properties
 *.apk
 *.aab
 *.jks
+*.p12
 *.keystore
 *.so

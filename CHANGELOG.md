@@ -18,6 +18,7 @@
 
 ### Corrigido
 - Trocar o idioma enquanto o PicsArt ainda abria podia deixar o site no idioma antigo até fechar a conta.
+- Com a internet lenta, a foto às vezes abria sem o botão de salvar o prompt e sem poder ser arrastada.
 
 ## 0.7.0 (2026-12-26)
 

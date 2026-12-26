@@ -2,6 +2,8 @@
 
 A primeira versão para Android. O site abre no formato de celular, e as suas contas, prompts e etiquetas ficam a um toque. Ainda é **beta**.
 
+> **É um complemento e depende de uma conta PicsArt.** O app não gera imagens sozinho: ele abre o site do PicsArt com a sua conta, e cada geração usa os créditos dela.
+
 ## ✨ Novidades
 
 - 👥 **Até 5 contas** logadas ao mesmo tempo, na faixa de cima.
@@ -15,7 +17,7 @@ A primeira versão para Android. O site abre no formato de celular, e as suas co
 
 1. Baixe o `Multi-PicsArt-1.0.0-Android.apk` no celular e toque nele.
 2. Na primeira vez, o Android pede para **permitir a instalação de apps desta fonte**. Permita e volte.
-3. Entre com **e-mail e senha**. A entrada com Google não funciona dentro de um app.
+3. Entre com o **e-mail e a senha da sua conta PicsArt**. A entrada com Google não funciona dentro de um app.
 
 Precisa do **Android 10 ou mais novo**. O que muda em relação ao PC está no [guia do Android](https://github.com/giosepeluiz/project-multi-picsart/blob/main/android/README.md).
 

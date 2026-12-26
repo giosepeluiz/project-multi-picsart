@@ -5,7 +5,8 @@ import crypto from 'node:crypto';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { ONDE } from './onde.mjs';
+import { comCaminho, semCaminhos, semCaminhosEmC } from './caminhos.mjs';
+import { ANDROID, ONDE } from './onde.mjs';
 import { sbom } from './sbom.mjs';
 
 const raiz = path.join(import.meta.dirname, '..'), em = (...p) => path.join(raiz, ...p), linux = process.argv[2];
@@ -16,6 +17,11 @@ if (process.platform !== 'win32' || !alvo) throw Error('rode no Windows, com CAR
 for (const p of [pasta, movel]) if (fs.existsSync(p)) throw Error(p + ' já existe');
 if (linux && !fs.existsSync(linux)) throw Error('não achei ' + linux);
 const rodar = (cmd, args, extra = {}) => execFileSync(cmd, args, { stdio: 'inherit', ...extra });
+// Nada do que vai para a internet pode levar o nome de usuário deste computador.
+const limpo = (f) => {
+  const achei = comCaminho(f);
+  if (achei.length) throw Error(`caminho pessoal em ${f}: ${achei.slice(0, 5).join(' | ')}`);
+};
 const sha = (f) => crypto.createHash('sha256').update(fs.readFileSync(f)).digest('hex');
 
 // O que o app mostra no Sobre e nas novidades precisa existir antes de compilar.
@@ -23,19 +29,22 @@ const mudancas = fs.readFileSync(em('CHANGELOG.md'), 'utf8').replace(/\r\n/g, '\
 if (!mudancas) throw Error('sem novidades da versão no CHANGELOG.md');
 for (const n of [`NOTAS-${versao}.md`, `NOTAS-android-${versao}.md`]) if (!fs.existsSync(em('docs/publicar', n))) throw Error(`falta docs/publicar/${n}`);
 
-const env = { ...process.env, MP_PUBLICADA: '1' };
+const env = { ...process.env, ...semCaminhosEmC(), MP_PUBLICADA: '1' };
 delete env.MP_TESTE;
+const cargo = ['build', '--release', '--locked', ...semCaminhos('x86_64-pc-windows-msvc')];
 const app = path.join(alvo, 'entrega'), exe = path.join(app, 'release', 'multi-picsart.exe');
-rodar('cargo', ['build', '--release', '--locked'], { cwd: em('src-tauri'), env: { ...env, CARGO_TARGET_DIR: app } });
+rodar('cargo', cargo, { cwd: em('src-tauri'), env: { ...env, CARGO_TARGET_DIR: app } });
+limpo(exe);
 
 fs.mkdirSync(em('installer/payload'), { recursive: true });
 fs.copyFileSync(exe, em('installer/payload/multi-picsart.exe'));
 fs.writeFileSync(em('installer/payload/multi-picsart.exe.sha256'), sha(exe));
 for (const f of ['LICENSE', 'THIRD-PARTY-LICENSES.md']) fs.copyFileSync(em(f), em('installer/payload', f));
-rodar('cargo', ['build', '--release', '--locked'], { cwd: em('installer'), env: { ...env, CARGO_TARGET_DIR: app } });
+rodar('cargo', cargo, { cwd: em('installer'), env: { ...env, CARGO_TARGET_DIR: app } });
 
 fs.mkdirSync(pasta, { recursive: true });
 fs.copyFileSync(path.join(app, 'release', 'multi-picsart-installer.exe'), nome('Windows-Setup.exe'));
+limpo(nome('Windows-Setup.exe'));
 
 const portatil = path.join(app, 'portatil-' + versao), dentro = path.join(portatil, 'Multi PicsArt');
 fs.rmSync(portatil, { recursive: true, force: true });
@@ -61,7 +70,9 @@ rodar(process.execPath, [em('android/compilar.mjs')], { env });
 fs.mkdirSync(movel, { recursive: true });
 fs.copyFileSync(path.join(doAndroid, 'gradle/app/outputs/apk/release/app-release.apk'), path.join(movel, `Multi-PicsArt-${versao}-Android.apk`));
 fs.copyFileSync(em('docs/publicar', `NOTAS-android-${versao}.md`), path.join(movel, 'NOTAS.md'));
-if (!fs.existsSync(path.join(os.homedir(), '.multi-picsart', 'android.properties'))) console.log('ATENÇÃO: APK com a chave de teste. Não publique este arquivo.');
+if (!fs.existsSync(ANDROID)) console.log('ATENÇÃO: APK com a chave de teste. Não publique este arquivo.');
+
+for (const a of ['arm64-v8a', 'x86_64']) limpo(path.join(doAndroid, 'jni', a, 'libmultipicsart.so'));
 
 const passos = fs.readFileSync(em('ferramentas/modelos/PUBLICAR.md'), 'utf8').replaceAll('{versao}', versao);
 for (const p of [pasta, movel]) {

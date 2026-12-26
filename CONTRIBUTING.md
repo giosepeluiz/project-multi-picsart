@@ -46,6 +46,6 @@ Mais no [guia do Android](android/README.md).
 3. No Linux, em `src-tauri`: `MP_PUBLICADA=1 npx @tauri-apps/cli build --bundles appimage`.
 4. No Windows: `node ferramentas/empacotar.mjs caminho/do/arquivo.AppImage`. Ele monta `releases/vX.Y.Z/` com instalador, versão portátil, Linux, lista de componentes e checksums, e `releases/android-vX.Y.Z/` com o APK. O passo a passo da publicação fica no `PUBLICAR.md` da pasta.
 
-A atualização automática só existe quando o programa é compilado com `MP_PUBLICADA` e há uma chave pública em `src-tauri/atualizacao.pub`. A chave privada nasce com `node ferramentas/chave.mjs`, fora do projeto, e nunca vai para o Git. Quem publica uma versão própria cria a sua chave.
+A atualização automática só existe quando o programa é compilado com `MP_PUBLICADA` e há uma chave pública em `src-tauri/atualizacao.pub`. A chave privada nasce, junto com a do APK, com `node ferramentas/chave.mjs`, fora do projeto, e nunca vai para o Git. Quem publica uma versão própria cria a sua chave.
 
 Commits em português, no formato `tipo: descrição`. O app nunca deve gerar nem baixar sozinho.

@@ -43,8 +43,7 @@
         });
         await ponteAndroid('entrega_parte', { id, dados });
       }
-      await ponteAndroid('arquivo_fim', { id, tipo: blob.type });
-      window.__multiPicsart?.aviso('salvo', 'ok');
+      window.__multiPicsart?.aviso(await ponteAndroid('arquivo_fim', { id, tipo: blob.type }), 'ok');
     } catch (e) {
       if (id) ponteAndroid('entrega_cancelar', { id }).catch(() => {});
       window.__multiPicsart?.falhou(String(e));

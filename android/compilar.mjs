@@ -5,6 +5,7 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { semCaminhos } from '../ferramentas/caminhos.mjs';
 
 const DAQUI = import.meta.dirname, windows = process.platform === 'win32';
 const casa = process.env.MP_PASTA_ANDROID || path.join(os.homedir(), '.cargo-target', 'multi-picsart-android');
@@ -24,10 +25,10 @@ const rodar = (programa, args, cwd, env) => {
 
 if (!process.env.MP_SEM_NATIVO) for (const [alvo, abi] of [['aarch64-linux-android', 'arm64-v8a'], ['x86_64-linux-android', 'x86_64']]) {
   const u = alvo.replaceAll('-', '_'), clang = barra(path.join(bin, 'clang' + exe)), onde = `--target=${alvo}29`;
-  rodar('cargo', ['build', '--release', '--target', alvo], path.join(DAQUI, 'nativo'), {
+  rodar('cargo', ['build', '--release', '--target', alvo, ...semCaminhos(alvo, `-Clink-arg=${onde}`)], path.join(DAQUI, 'nativo'), {
     CARGO_TARGET_DIR: casa, ANDROID_NDK: barra(ndk), ANDROID_NDK_ROOT: barra(ndk), ANDROID_NDK_HOME: barra(ndk), CMAKE_GENERATOR: process.env.CMAKE_GENERATOR || 'Ninja',
     [`CC_${u}`]: clang, [`CXX_${u}`]: barra(path.join(bin, 'clang++' + exe)), [`AR_${u}`]: barra(path.join(bin, 'llvm-ar' + exe)),
-    [`CFLAGS_${u}`]: onde, [`CXXFLAGS_${u}`]: onde, [`CARGO_TARGET_${u.toUpperCase()}_LINKER`]: clang, [`CARGO_TARGET_${u.toUpperCase()}_RUSTFLAGS`]: `-Clink-arg=${onde}`,
+    [`CFLAGS_${u}`]: onde, [`CXXFLAGS_${u}`]: onde, [`CARGO_TARGET_${u.toUpperCase()}_LINKER`]: clang,
   });
   const destino = path.join(casa, 'jni', abi);
   fs.mkdirSync(destino, { recursive: true });

@@ -133,11 +133,7 @@ class Paginas(private val atividade: ComponentActivity, private val central: Cen
     /** O código da página já leva os textos e o idioma em uso. */
     private fun abertura() = pagina + "\nif (window.top === window) { ${textos()} }"
     private fun porNaAbertura(w: WebView) = WebViewCompat.addDocumentStartJavaScript(w, abertura(), ORIGENS)
-    private fun textos() = "window.__multiPicsart?.textos(${Textos.bruto.let(::soDaPagina)}, ${JSONObject.quote(central.escolha("idioma"))});"
-    private fun soDaPagina(bruto: String): String {
-        val j = JSONObject(bruto)
-        return JSONObject().also { o -> Textos.LINGUAS.forEach { l -> o.put(l, j.getJSONObject(l).getJSONObject("pagina")) } }.toString()
-    }
+    private fun textos() = "window.__multiPicsart?.textos(${Textos.daPagina()}, ${JSONObject.quote(central.escolha("idioma"))});"
 
     override fun mudouIdioma() {
         for (a in abertas.values) {

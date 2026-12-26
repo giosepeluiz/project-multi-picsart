@@ -22,9 +22,10 @@ const empacotar = (marca) => {
   return fs.readFileSync(zip);
 };
 const pacotes = { UM: empacotar('UM'), DOIS: empacotar('DOIS') };
-let resposta = null, pedidos = [];
+let resposta = null, caiu = false, pedidos = [];
 const loja = http.createServer((req, res) => {
   pedidos.push(req.url);
+  if (caiu) return req.socket.destroy();
   const p = pacotes[req.url.slice(1, -4)];
   if (p) res.writeHead(200, { 'content-length': p.length }).end(p);
   else if (req.url === '/latest.json' && resposta) res.writeHead(200, { 'content-type': 'application/json' }).end(JSON.stringify(resposta));
@@ -63,7 +64,11 @@ try {
   await foto('falhou');
   await tentar('recusa versão antiga anunciada como nova', versao('9.9.9', { assinada: '0.5.0' }));
   await tentar('recusa arquivo de outro endereço', versao('9.9.9', { url: `http://localhost:${LOJA}/UM.zip` }));
-  await tentar('servidor sem resposta não atrapalha', null);
+  caiu = true;
+  await tentar('internet fora do ar não atrapalha', null);
+  caiu = false;
+  await barra.clicar('#botao-versao');
+  confere('sem nenhuma versão publicada, está em dia', await espera('emDia'));
 
   resposta = { ...versao('9.9.9'), platforms: {} };
   await barra.clicar('#botao-versao');

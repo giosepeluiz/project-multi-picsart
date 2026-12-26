@@ -26,8 +26,12 @@ try {
   for (const versao of ['current', 'rail']) {
     await t.js("document.querySelector('#fundo')?.remove()");
     await t.js(`versao='${versao}'`);
+    // Com a internet lenta, o painel abre antes da foto: os botões têm de vir assim mesmo.
+    await t.manda('Network.enable');
+    await t.manda('Network.emulateNetworkConditions', { offline: false, latency: 1200, downloadThroughput: -1, uploadThroughput: -1 });
     await t.clicar('#g-grande');
     const b = await ate(salvarFoto, 'botão de salvar');
+    await t.manda('Network.emulateNetworkConditions', { offline: false, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
     const copia = await t.js('(()=>{const r=document.querySelector("[data-testid=prompt-copy]").getBoundingClientRect();return {x:r.x,y:r.y+r.height/2}})()');
     confere(`${versao}: ao lado do copiar prompt`, copia.x - (b.x + b.l) >= 0 && copia.x - (b.x + b.l) < 16 && Math.abs(copia.y - b.centro[1]) < 10, JSON.stringify([b, copia]));
     await dormir(300);

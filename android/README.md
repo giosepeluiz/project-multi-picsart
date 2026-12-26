@@ -14,7 +14,10 @@
 
 </div>
 
-> 🇬🇧 **English summary:** the Android version of *Multi PicsArt*. It opens the mobile layout of the PicsArt AI Playground, keeps up to 5 accounts signed in, and brings your prompts, profiles and tags to screens made for touch. It syncs with the PC app over your own Wi-Fi. No ads, no tracking, no Google services required. Not affiliated with PicsArt.
+> [!IMPORTANT]
+> **É um complemento e depende de uma conta PicsArt.** O app não gera imagens sozinho: ele abre o site do PicsArt com a sua conta, e cada geração usa os créditos dela.
+
+> 🇬🇧 **English summary:** the Android version of *Multi PicsArt*, an add-on that needs your own PicsArt account. It opens the mobile layout of the PicsArt AI Playground, keeps up to 5 accounts signed in, and brings your prompts, profiles and tags to screens made for touch. It syncs with the PC app over your own Wi-Fi. No ads, no tracking, no Google services required. Not affiliated with PicsArt.
 
 ## 👋 O que muda em relação ao PC?
 
@@ -38,7 +41,7 @@ O celular não mostra o PicsArt de PC encolhido: ele abre a versão do site feit
 
 1. Baixe o `Multi-PicsArt-1.0.0-Android.apk` no celular.
 2. Toque nele. Na primeira vez, o Android pede para **permitir a instalação de apps desta fonte**: permita e volte.
-3. Abra e entre com **e-mail e senha**. A entrada com Google não funciona dentro de um app.
+3. Abra e entre com o **e-mail e a senha da sua conta PicsArt**. Ainda não tem uma? Crie no [site do PicsArt](https://picsart.com). A entrada com Google não funciona dentro de um app.
 
 Precisa do **Android 10 ou mais novo**, com o Android System WebView atualizado. Em WebView antigo, o app abre uma conta só.
 
@@ -81,7 +84,9 @@ Precisa do Android SDK 35 com NDK, do JDK 17, do Rust com `aarch64-linux-android
 
 `TelasTest` abre todas as telas em cinco tamanhos, de um celular pequeno com letra muito grande a um tablet, e recusa texto cortado, botão sem nome ou menor que um dedo. Com `MP_FOTOS=<pasta>` ele guarda as capturas.
 
-A chave de assinatura fica fora do projeto, em `~/.multi-picsart/android.properties` (`arquivo`, `nome` e `senha`). Sem ela, o APK sai com a chave de teste do SDK. O Android só atualiza um app assinado com a mesma chave.
+**Num aparelho de verdade ou no emulador**, com o site simulado: `ADB=<caminho do adb> node testes/simulado/celular.mjs <app-debug.apk> <pasta com o certificado e as imagens> <pasta de saída>`. Ele confere os textos, a cópia e os downloads do original, as contas separadas, a tela deitada e a de dobrável. Precisa de um Android de testes, como o do emulador, porque troca o endereço do site. Rode com o adb sem root (`adb unroot`): apagado pelo root, um arquivo continua no índice da galeria e o app não consegue gravar outro com o mesmo nome.
+
+A chave de assinatura nasce com `node ferramentas/chave.mjs` e fica fora do projeto, em `~/.multi-picsart/android.properties` (`arquivo`, `nome` e `senha`). Sem ela, o APK sai com a chave de teste do SDK. O Android só atualiza um app assinado com a mesma chave.
 
 | Pasta | O que tem |
 |---|---|

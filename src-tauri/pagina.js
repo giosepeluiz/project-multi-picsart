@@ -1304,7 +1304,10 @@
     // Antes de pintar, para nada pular na tela.
     try { if (!grupo?.isConnected && q('generation-download')) montar(); verCargaFoto(); completarMenus(); } catch { /* o site mudou nesta parte */ }
     agendar();
-  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['src', 'aria-pressed', 'aria-selected'] }); agendar(); };
+  }).observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['src', 'aria-pressed', 'aria-selected'] });
+    // A foto só ganha tamanho quando termina de chegar, e isso não muda nada na página.
+    document.addEventListener('load', (e) => { if (e.target instanceof HTMLImageElement) agendar(); }, true);
+    agendar(); };
   const nascer = () => { vestir(); try { mostrarCarregando(); } catch { /* sem a tela de carregamento, o site abre como sempre */ } observar(); };
   if (document.documentElement) nascer();
   else new MutationObserver((_, o) => { if (document.documentElement) { o.disconnect(); nascer(); } }).observe(document, { childList: true });

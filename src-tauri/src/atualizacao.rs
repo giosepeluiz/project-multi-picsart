@@ -170,6 +170,8 @@ async fn achar(app: &AppHandle, o: &Origem) -> Result<Option<Update>, String> {
         Ok(Some(u)) if !u.download_url.as_str().starts_with(&o.arquivos) => Err(format!("arquivo de outro endereço: {}", u.download_url)),
         // Há versão nova, mas não para esta plataforma ou este tipo de cópia.
         Err(Error::TargetNotFound(_) | Error::TargetsNotFound(_)) => Ok(None),
+        // Nenhuma versão publicada ainda, ou só pré-lançamentos: o endereço não existe.
+        Err(Error::ReleaseNotFound) => Ok(None),
         r => r.map_err(texto),
     }
 }

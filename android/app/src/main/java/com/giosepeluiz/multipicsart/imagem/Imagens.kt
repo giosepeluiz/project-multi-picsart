@@ -145,21 +145,21 @@ class Imagens(private val contexto: Context, private val motor: Motor) {
     /** Salva na galeria, ou em Downloads quando a galeria não mostra o formato. Devolve o aviso para a pessoa. */
     suspend fun baixar(o: Original, formato: String): String = withContext(Dispatchers.IO) {
         if (formato !in FORMATOS) falha("acao")
-        if (formato == "original") { salvar(o.arquivo, o.nome, o.tipo); return@withContext "salvo" }
+        if (formato == "original") return@withContext salvar(o.arquivo, o.nome, o.tipo)
         val saida = File(pasta, "conversao-" + System.nanoTime().toString(36))
         try {
             val r = responder(motor.converter(o.arquivo.path, saida.path, formato))
             val original = r.getBoolean("original")
             val extensao = r.getString("extensao")
-            salvar(if (original) o.arquivo else saida, "${o.nome.substringBeforeLast('.')}.$extensao", tipoDe(extensao))
-            r.getString("aviso")
+            val onde = salvar(if (original) o.arquivo else saida, "${o.nome.substringBeforeLast('.')}.$extensao", tipoDe(extensao))
+            r.getString("aviso").let { if (it == "salvo") onde else it }
         } finally {
             saida.delete()
         }
     }
 
     /** Arquivo montado pelo site: vídeo e imagem vão para a galeria, o resto para Downloads. */
-    suspend fun salvarArquivo(conta: Long, id: Int, tipo: String) = withContext(Dispatchers.IO) {
+    suspend fun salvarArquivo(conta: Long, id: Int, tipo: String): String = withContext(Dispatchers.IO) {
         val e = aberta(conta, id)
         synchronized(this@Imagens) { abertas.remove(id) }
         try {
@@ -170,7 +170,8 @@ class Imagens(private val contexto: Context, private val motor: Motor) {
         }
     }
 
-    private fun salvar(f: File, nome: String, tipo: String) {
+    /** Devolve o aviso que diz onde o arquivo ficou. */
+    private fun salvar(f: File, nome: String, tipo: String): String {
         val (colecao, casa) = when {
             tipo == "image/jxl" -> MediaStore.Downloads.EXTERNAL_CONTENT_URI to Environment.DIRECTORY_DOWNLOADS
             tipo.startsWith("image/") -> MediaStore.Images.Media.EXTERNAL_CONTENT_URI to Environment.DIRECTORY_PICTURES
@@ -194,5 +195,6 @@ class Imagens(private val contexto: Context, private val motor: Motor) {
             uri?.let { r.delete(it, null, null) }
             falha("gravar")
         }
+        return if (casa == Environment.DIRECTORY_DOWNLOADS) "salvoDownloads" else "salvo"
     }
 }
