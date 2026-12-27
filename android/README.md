@@ -6,7 +6,7 @@
 
 ### O PicsArt no formato do celular, com as suas contas, os seus prompts e a imagem original.
 
-![Versão](https://img.shields.io/badge/versão-1.0.0_beta-FF47FF?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-1.1.0_beta-FF47FF?style=for-the-badge)
 ![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white)
 [![Licença MIT](https://img.shields.io/badge/licença-MIT-24C7C2?style=for-the-badge)](../LICENSE)
 
@@ -41,7 +41,7 @@ O celular não mostra o PicsArt de PC encolhido: ele abre a versão do site feit
 
 ## ⬇️ Instalar
 
-1. Baixe o `Multi-PicsArt-1.0.0-Android.apk` no celular.
+1. Baixe o `Multi-PicsArt-1.1.0-Android.apk` no celular.
 2. Toque nele. Na primeira vez, o Android pede para **permitir a instalação de apps desta fonte**: permita e volte.
 3. Abra e entre com o **e-mail e a senha da sua conta PicsArt**. Ainda não tem uma? Crie no [site do PicsArt](https://picsart.com). A entrada com Google não funciona dentro de um app.
 

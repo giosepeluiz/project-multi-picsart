@@ -1,7 +1,7 @@
 [package]
 name = "multi-picsart"
 # Fonte única da versão: tudo (Sobre, metadados do .exe, nome dos arquivos) lê daqui.
-version = "1.0.0"
+version = "1.1.0"
 description = "Navegador para o PicsArt AI Playground com várias contas e imagem original"
 authors = ["Giosepe Luiz dos Santos"]
 license = "MIT"

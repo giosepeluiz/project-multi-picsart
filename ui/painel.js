@@ -245,7 +245,7 @@ const editarPrompt = (p, config = null) => abrirForm(() => {
     const prompt = { ...p, valores: Object.fromEntries(lembrar.filter(([, v]) => v.length)), titulo: titulo.value, texto: texto.value, perfil_id: (comConfig && Number(perfil.value)) || null, categoria: cat.value || null };
     if (await chamar('prompt_salvar', { prompt }) !== undefined) { aba = 'prompts'; fecharForm(); }
   } },
-    campo(t('nome'), titulo), campo(t('texto'), texto), criar, ajuda, quadro, 
+    campo(t('nome'), titulo), campo(t('texto'), texto), criar, ajuda, quadro,
     ...(perfil.options.length ? [el('div', { className: 'campo guardar' }, el('div', { className: 'linha' }, el('b', { id: 'nome-guardar' }, t('guardarConfig')), guardar), dicaGuardar, perfil)] : []),
     campo(t('categoria'), el('span', { className: 'com-lista' }, cat, lista)),
     el('div', { className: 'acoes' }, el('button', { type: 'submit', className: 'pilula destaque' }, t('salvar')), pilula(t('cancelar'), fecharForm))),

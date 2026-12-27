@@ -7,11 +7,8 @@ A primeira versão para Android. O site abre no formato de celular, e as suas co
 ## ✨ Novidades
 
 - 👥 **Até 5 contas** logadas ao mesmo tempo, na faixa de cima.
-- 📝 **Prompts com campos**, perfis, fotos com etiqueta e histórico numa folha que sobe com o dedo. Ao salvar, você escolhe se guarda também o modelo e as configurações.
-- 🧩 **98 blocos de prompt com exemplo**: estilos, luzes, câmeras profissionais, movimentos de câmera, filmes, épocas e preto e branco. Um toque põe no texto, outro tira. Escolha vários: o app junta os textos, conta quantos são e avisa quando dois são do mesmo tipo.
-- 🎬 **Imagem e vídeo**: os perfis, os prompts e os blocos valem nos dois modos. O vídeo original vai para a pasta Downloads.
+- 📝 **Prompts com campos**, blocos, perfis, fotos com etiqueta e histórico numa folha que sobe com o dedo.
 - 📋 **Copiar, baixar e compartilhar o original**, não a prévia. Baixar vai direto para a galeria.
-- 📐 **Copiar e baixar reduzido**: 10%, 25%, 50% ou outro tamanho, com a medida final na tela antes do toque.
 - 🔍 **Ver em 100% e comparar** duas fotos, com zoom de dois dedos.
 - 🔄 **Sincronizar com o PC** pelo seu Wi-Fi: leia o QR code uma vez.
 - 📐 Celular pequeno, deitado, dobrável ou tablet: as telas se ajeitam.
