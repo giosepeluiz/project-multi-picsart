@@ -1,5 +1,6 @@
 package com.giosepeluiz.multipicsart.dados
 
+import com.giosepeluiz.multipicsart.texto.t
 import org.json.JSONArray
 import org.json.JSONObject
 
@@ -20,10 +21,13 @@ fun limparNome(s: String, max: Int) = s.filter { !it.isISOControl() }.cortar(max
 /** Corta sem partir um emoji ao meio. */
 fun String.cortar(max: Int) = if (codePointCount(0, length) <= max) this else substring(0, offsetByCodePoints(0, max))
 
+/** Modos do site que o app acompanha. */
+val MODOS = listOf("image", "video")
+
 /** Tudo o que define uma geração, menos o texto. */
 data class Config(val modelo: String, val modeloNome: String, val opcoes: Map<String, Any>, val quantidade: Int, val modo: String = "image") {
     /** O conteúdo vem do site ou de um arquivo importado: só passa o que tem a forma esperada. */
-    fun valida() = modo == "image" && codigo(modelo, 100) && linhaSegura(modeloNome, 100) && quantidade in 1..50 && opcoes.size <= 40 &&
+    fun valida() = modo in MODOS && codigo(modelo, 100) && linhaSegura(modeloNome, 100) && quantidade in 1..50 && opcoes.size <= 40 &&
         opcoes.all { (k, v) -> codigo(k, 60) && (v !is String || linhaSegura(v, 100)) }
 
     fun opcoesJson() = JSONObject(opcoes).toString()
@@ -32,7 +36,7 @@ data class Config(val modelo: String, val modeloNome: String, val opcoes: Map<St
         .put("opcoes", JSONObject(opcoes)).put("quantidade", quantidade)
 
     /** Uma linha com o modelo e as opções, como nas listas do PC. */
-    fun resumo() = (listOf(modeloNome.ifEmpty { modelo }) + opcoes.filter { (k, v) -> k != "task" || v != "auto" }.map { textoDe(it.value) } +
+    fun resumo() = (listOfNotNull(t("video").takeIf { modo == "video" }, modeloNome.ifEmpty { modelo }) + opcoes.mapNotNull { (k, v) -> textoDe(k, v) } +
         if (quantidade > 1) listOf("×$quantidade") else emptyList()).joinToString(" · ")
 
     companion object {
@@ -53,7 +57,15 @@ data class Config(val modelo: String, val modeloNome: String, val opcoes: Map<St
             })
         }
 
-        fun textoDe(v: Any) = v.toString()
+        /** Como em `ui/opcoes.js`. `null` para o que é só do funcionamento do site. */
+        private fun textoDe(k: String, v: Any): String? = when {
+            k == "duration" -> "$v s"
+            k == "generateAudio" -> t(if (v == true) "comAudio" else "semAudio")
+            k == "draft" -> if (v == true) t("rascunho") else null
+            k == "colorDepth" -> if ("$v".all(Char::isDigit)) "$v bits" else "$v"
+            v is Boolean || k == "promptExpansionMode" || v == "auto" && k.contains("task", true) -> null
+            else -> "$v"
+        }
     }
 }
 
@@ -73,7 +85,10 @@ data class Prompt(
 
 data class Ultima(val perfilId: Long?, val config: Config, val texto: String)
 data class Feito(val id: Long, val texto: String, val config: Config, val criadoEm: Long)
-data class Foto(val url: String, val previa: String?, val nome: String)
+data class Foto(val url: String, val previa: String?, val nome: String) {
+    /** Vídeo só se baixa: não se copia nem abre no visor. */
+    val video get() = url.substringBefore('?').substringBefore('#').lowercase().let { u -> listOf(".mp4", ".m4v", ".mov", ".webm").any(u::endsWith) }
+}
 data class FotoMarcada(val id: Long, val foto: Foto, val criadoEm: Long, val etiquetas: List<Long>)
 data class Pacote(val perfis: List<Perfil> = emptyList(), val prompts: List<Prompt> = emptyList())
 
@@ -81,12 +96,13 @@ const val NOME_PERFIL = 60
 const val TITULO = 80
 const val CATEGORIA = 40
 const val NOME_ETIQUETA = 40
-val GRUPOS = listOf("estilo", "luz", "camera", "outros")
+const val TEXTO_BLOCO = 600
+val GRUPOS = listOf("estilo", "luz", "camera", "equipamento", "filme", "epoca", "pb", "movimento", "outros")
 
 /** Um bloco tem uma linha de nome e uma de texto, num grupo conhecido. Quebra de linha vira espaço: ele entra no meio de uma frase. */
 fun BlocoLinha.limpo(): BlocoLinha {
     if (grupo !in GRUPOS) falha("acao")
-    return copy(nome = limparNome(nome, 40) ?: falha("sem_nome"), texto = limparNome(texto.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" "), 300) ?: falha("sem_texto"))
+    return copy(nome = limparNome(nome, 40) ?: falha("sem_nome"), texto = limparNome(texto.split(Regex("\\s+")).filter { it.isNotEmpty() }.joinToString(" "), TEXTO_BLOCO) ?: falha("sem_texto"))
 }
 
 /** Limpa o que veio de um arquivo. `null` se algo não tem a forma esperada. */

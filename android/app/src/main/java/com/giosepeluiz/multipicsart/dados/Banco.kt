@@ -16,6 +16,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Update
 import androidx.room.Upsert
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 // Mesmas tabelas e regras do PC (`src-tauri/migracoes`). Toda consulta leva o número da conta, para uma nunca alcançar os dados de outra.
@@ -174,13 +176,21 @@ interface Consultas {
         Conta::class, Preferencia::class, PerfilLinha::class, PromptLinha::class, ValorLinha::class, UltimaLinha::class, InicioLinha::class,
         FeitoLinha::class, BlocoLinha::class, Etiqueta::class, FotoLinha::class, MarcaLinha::class,
     ],
-    version = 1,
+    version = 2,
 )
 abstract class Banco : RoomDatabase() {
     abstract fun consultas(): Consultas
 
     companion object {
-        fun abrir(contexto: Context) = Room.databaseBuilder(contexto, Banco::class.java, "multi-picsart.db").build()
+        fun abrir(contexto: Context, nome: String = "multi-picsart.db") = Room.databaseBuilder(contexto, Banco::class.java, nome).addMigrations(BlocosDetalhados(contexto)).build()
         fun naMemoria(contexto: Context) = Room.inMemoryDatabaseBuilder(contexto, Banco::class.java).build()
+    }
+}
+
+/** A mesma mudança do PC: `005.sql` marca os blocos de exemplo que ninguém mudou, e `Biblioteca.preparar` põe o texto detalhado e os novos. As tabelas não mudam. */
+private class BlocosDetalhados(private val contexto: Context) : Migration(1, 2) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        contexto.assets.open("005.sql").bufferedReader().useLines { l -> l.filter { it.startsWith("UPDATE ") }.forEach(db::execSQL) }
+        db.execSQL("INSERT OR REPLACE INTO preferencias (chave, valor) VALUES ('$BLOCOS_NOVOS', 'faltam')")
     }
 }

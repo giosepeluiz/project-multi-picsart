@@ -57,6 +57,7 @@ interface Site {
     fun liberar(conta: Long)
     fun esquecer(conta: Long, perfil: String)
     fun mudouIdioma()
+    fun baixarArquivo(url: String, nome: String, tipo: String?)
     fun voltar(conta: Long, semVolta: () -> Unit)
 }
 
@@ -194,12 +195,17 @@ class Paginas(private val atividade: ComponentActivity, private val central: Cen
         if (url.startsWith("blob:")) {
             rodar(conta, "window.__mpArquivo?.(${JSONObject.quote(url)}, ${JSONObject.quote(if (url.endsWith(nome.substringBeforeLast('.'))) "PicsArt.${nome.substringAfterLast('.')}" else nome)})")
         } else if (doPicsart(url)) {
-            val pedido = DownloadManager.Request(url.toUri()).setTitle(nome).setMimeType(tipo)
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
-                .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Multi PicsArt/$nome")
-            atividade.getSystemService(DownloadManager::class.java).enqueue(pedido)
+            baixarArquivo(url, nome, tipo)
             central.recado("baixandoArquivo", "nome" to nome)
         }
+    }
+
+    /** O próprio Android baixa e avisa quando termina: um vídeo grande continua mesmo com o app fechado. */
+    override fun baixarArquivo(url: String, nome: String, tipo: String?) {
+        val pedido = DownloadManager.Request(url.toUri()).setTitle(nome).setMimeType(tipo)
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+            .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, "Multi PicsArt/$nome")
+        atividade.getSystemService(DownloadManager::class.java).enqueue(pedido)
     }
 
     private inner class Cliente(private val conta: Long) : WebViewClient() {

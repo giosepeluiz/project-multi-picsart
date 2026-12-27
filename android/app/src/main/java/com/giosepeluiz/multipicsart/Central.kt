@@ -27,20 +27,25 @@ import com.giosepeluiz.multipicsart.dados.Falha
 import com.giosepeluiz.multipicsart.dados.Feito
 import com.giosepeluiz.multipicsart.dados.Foto
 import com.giosepeluiz.multipicsart.dados.MAX_ARQUIVO
+import com.giosepeluiz.multipicsart.dados.MODOS
 import com.giosepeluiz.multipicsart.dados.Perfil
 import com.giosepeluiz.multipicsart.dados.Prompt
 import com.giosepeluiz.multipicsart.dados.Tudo
+import com.giosepeluiz.multipicsart.dados.doPicsart
 import com.giosepeluiz.multipicsart.dados.falha
 import com.giosepeluiz.multipicsart.dados.importar
 import com.giosepeluiz.multipicsart.dados.tudo
 import com.giosepeluiz.multipicsart.imagem.FORMATOS
+import com.giosepeluiz.multipicsart.imagem.DoApp
 import com.giosepeluiz.multipicsart.imagem.Imagens
 import com.giosepeluiz.multipicsart.imagem.Original
 import com.giosepeluiz.multipicsart.imagem.lerAte
 import com.giosepeluiz.multipicsart.sincronia.Feita
 import com.giosepeluiz.multipicsart.sincronia.Sincronia
 import com.giosepeluiz.multipicsart.tela.Aba
+import com.giosepeluiz.multipicsart.texto.BlocoCompleto
 import com.giosepeluiz.multipicsart.texto.Textos
+import com.giosepeluiz.multipicsart.texto.frasesDe
 import com.giosepeluiz.multipicsart.texto.t
 import com.giosepeluiz.multipicsart.texto.textoDoErro
 import com.giosepeluiz.multipicsart.web.Site
@@ -59,11 +64,12 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import org.json.JSONArray
 import org.json.JSONObject
 import java.io.File
 
 /** Valores de fábrica das preferências, os mesmos do PC. */
-private val DE_FABRICA = mapOf("tema" to "sistema", "fonte" to "medio", "idioma" to "sistema", "formato" to "original", "ultimoFormato" to "original", "memoria" to "30", "atualizar" to "sim")
+private val DE_FABRICA = mapOf("tema" to "sistema", "fonte" to "medio", "idioma" to "sistema", "formato" to "original", "ultimoFormato" to "original", "memoria" to "30", "atualizar" to "sim", "blocosImagens" to "sim")
 private const val APAGAR = "perfisParaApagar"
 private const val UM_MINUTO = 60_000L
 private const val UM_DIA = 24 * 60 * UM_MINUTO
@@ -124,6 +130,11 @@ class Central(
     val fotos = qual.flatMapLatest(biblioteca::verFotos).guardar(emptyList())
     val blocos = biblioteca.blocos.guardar(emptyList())
     val etiquetas = biblioteca.etiquetas.guardar(emptyList())
+    private val extras = fabrica.extras
+
+    /** A foto de exemplo do bloco. `null` se ele é da pessoa. */
+    fun miniatura(b: BlocoLinha) = extras[b.texto]?.let { DoApp(contexto.assets, "blocos/${it.mini}.webp") }
+    fun completo(b: BlocoLinha) = extras[b.texto].let { BlocoCompleto(b.id, b.grupo, b.texto, it?.tipo, it?.video) }
 
     private val avisos = HashMap<Long, Job>()
     private val usadaEm = HashMap<Long, Long>()
@@ -291,13 +302,17 @@ class Central(
     fun compartilhar(o: Original) = contexto.startActivity(imagens.compartilhar(o).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     fun verImagens(l: List<Original>) = abrir(Tela.Visor(l))
 
-    suspend fun baixar(conta: Long, o: Original, pedido: String?): String {
+    suspend fun baixar(conta: Long, o: Original, pedido: String?, menos: Int): String {
         val formato = pedido ?: escolha("formato").let { if (it == "ultimo") escolha("ultimoFormato") else it }
         if (formato !in FORMATOS) falha("acao")
-        if (formato != "original") avisar(conta, "convertendo", tipo = "espera")
-        val aviso = imagens.baixar(o, formato)
-        definir("ultimoFormato", formato)
+        if (menos > 0) avisar(conta, "reduzindo", tipo = "espera") else if (formato != "original") avisar(conta, "convertendo", tipo = "espera")
+        val aviso = imagens.baixar(o, formato, menos)
+        if (menos == 0) definir("ultimoFormato", formato)
         return aviso
+    }
+    fun baixarVideo(url: String, nome: String) {
+        if (!doPicsart(url)) falha("url")
+        (site ?: falha("interno")).baixarArquivo(url, nome.replace(Regex("[\\\\/:*?\"<>|]"), "_"), null)
     }
     fun mandarFormatos(conta: Long) {
         val padrao = escolha("formato").let { if (it == "ultimo") escolha("ultimoFormato") else it }
@@ -310,7 +325,17 @@ class Central(
         site?.rodar(qual.value, "window.__multiPicsart?.usar($pedido)")
     }
     fun usarPerfil(p: Perfil) = usar(JSONObject().put("perfil", p.json()))
-    fun usarBloco(b: BlocoLinha) { site?.rodar(qual.value, "window.__multiPicsart?.usar({bloco: ${JSONObject.quote(b.texto)}})") }
+    /** Põe o bloco no texto, ou tira se ele já estiver lá. Com `tirar`, só tira: um ou vários de uma vez. */
+    fun usarBlocos(ids: List<Long>, tirar: Boolean = false) {
+        val (lista, resto) = blocos.value.map(::completo).partition { it.id in ids }
+        if (lista.isEmpty()) return
+        // Os que dividem alguma frase com estes: ela não sai do texto se um deles estiver em uso.
+        val minhas = lista.flatMap { it.textos }.flatMap(::frasesDe).toSet()
+        val outros = resto.flatMap { it.textos }.filter { x -> frasesDe(x).any(minhas::contains) }
+        val pedido = JSONObject().put("tirar", tirar).put("outros", JSONArray(outros))
+            .put("blocos", JSONArray(lista.map { JSONObject().put("texto", it.texto).put("video", it.video ?: JSONObject.NULL) }))
+        site?.rodar(qual.value, "window.__multiPicsart?.usar($pedido)")
+    }
     fun usarHistorico(f: Feito) = usar(JSONObject().put("perfil", f.config.json()).put("texto", f.texto).put("como", "substituir"))
     fun usarPrompt(p: Prompt, texto: String, valores: Map<String, String>, juntar: Boolean) = fazer {
         if (texto.isBlank()) falha("sem_texto")
@@ -324,7 +349,7 @@ class Central(
         site?.rodar(qual.value, "window.__multiPicsart?.foto($j, ${JSONObject.quote(acao)})")
     }
     fun novoPerfil() {
-        val c = ultima.value?.config?.takeIf { it.modo == "image" }
+        val c = ultima.value?.config?.takeIf { it.modo in MODOS }
         if (c == null) recado("semAtual") else abrir(Tela.EditarPerfil(Perfil(null, "", c)))
     }
 

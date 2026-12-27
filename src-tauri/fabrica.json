@@ -15,29 +15,649 @@
     {"titulo": ["Folha de adesivos", "Folha de autocolantes", "Sticker sheet", "Hoja de pegatinas"], "perfil_id": 1, "texto": ["Folha de adesivos de [tema], contorno branco", "Folha de autocolantes de [tema], contorno branco", "Sticker sheet of [theme], white outline", "Hoja de pegatinas de [tema], contorno blanco"]}
   ],
   "blocos": [
-    {"grupo": "estilo", "nome": ["Fotorrealista", "Fotorrealista", "Photorealistic", "Fotorrealista"], "texto": ["foto realista com texturas nítidas", "fotografia realista com texturas nítidas", "realistic photo with sharp textures", "foto realista con texturas nítidas"]},
-    {"grupo": "estilo", "nome": ["Produto", "Produto", "Product", "Producto"], "texto": ["foto de produto em fundo limpo", "fotografia de produto em fundo limpo", "product photo on a clean background", "foto de producto sobre fondo limpio"]},
-    {"grupo": "estilo", "nome": ["Editorial", "Editorial", "Editorial", "Editorial"], "texto": ["estilo de revista, composição editorial", "estilo de revista, composição editorial", "magazine style, editorial composition", "estilo de revista, composición editorial"]},
-    {"grupo": "estilo", "nome": ["Cinema", "Cinema", "Cinematic", "Cine"], "texto": ["aparência de cinema, cores de filme", "aspeto de cinema, cores de filme", "cinematic look, film colors", "aspecto de cine, colores de película"]},
-    {"grupo": "estilo", "nome": ["Minimalista", "Minimalista", "Minimalist", "Minimalista"], "texto": ["composição minimalista, poucos elementos", "composição minimalista, poucos elementos", "minimalist composition, few elements", "composición minimalista, pocos elementos"]},
-    {"grupo": "estilo", "nome": ["Aquarela", "Aguarela", "Watercolor", "Acuarela"], "texto": ["aquarela em papel texturizado", "aguarela em papel texturado", "watercolor on textured paper", "acuarela sobre papel texturizado"]},
-    {"grupo": "estilo", "nome": ["Ilustração", "Ilustração", "Illustration", "Ilustración"], "texto": ["ilustração vetorial de formas simples", "ilustração vetorial de formas simples", "vector illustration with simple shapes", "ilustración vectorial de formas simples"]},
-    {"grupo": "estilo", "nome": ["3D", "3D", "3D", "3D"], "texto": ["render 3D com materiais realistas", "render 3D com materiais realistas", "3D render with realistic materials", "render 3D con materiales realistas"]},
-    {"grupo": "luz", "nome": ["Manhã", "Manhã", "Morning", "Mañana"], "texto": ["luz suave da manhã", "luz suave da manhã", "soft morning light", "luz suave de la mañana"]},
-    {"grupo": "luz", "nome": ["Fim de tarde", "Fim de tarde", "Golden hour", "Atardecer"], "texto": ["luz dourada de fim de tarde", "luz dourada de fim de tarde", "golden late afternoon light", "luz dorada del atardecer"]},
-    {"grupo": "luz", "nome": ["Janela", "Janela", "Window", "Ventana"], "texto": ["luz natural de janela lateral", "luz natural de janela lateral", "natural light from a side window", "luz natural de ventana lateral"]},
-    {"grupo": "luz", "nome": ["Estúdio", "Estúdio", "Studio", "Estudio"], "texto": ["luz de estúdio com softbox", "luz de estúdio com softbox", "studio light with softbox", "luz de estudio con softbox"]},
-    {"grupo": "luz", "nome": ["Dramática", "Dramática", "Dramatic", "Dramática"], "texto": ["luz dramática com sombras marcadas", "luz dramática com sombras marcadas", "dramatic light with strong shadows", "luz dramática con sombras marcadas"]},
-    {"grupo": "luz", "nome": ["Contraluz", "Contraluz", "Backlight", "Contraluz"], "texto": ["contraluz com contorno brilhante", "contraluz com contorno brilhante", "backlight with a glowing outline", "contraluz con contorno brillante"]},
-    {"grupo": "luz", "nome": ["Nublado", "Nublado", "Overcast", "Nublado"], "texto": ["luz difusa de dia nublado", "luz difusa de dia nublado", "diffuse light of an overcast day", "luz difusa de día nublado"]},
-    {"grupo": "luz", "nome": ["Neon", "Néon", "Neon", "Neón"], "texto": ["luz neon colorida", "luz néon colorida", "colorful neon light", "luz de neón colorida"]},
-    {"grupo": "camera", "nome": ["Close", "Grande plano", "Close-up", "Primer plano"], "texto": ["close nos detalhes", "grande plano dos detalhes", "close-up of the details", "primer plano de los detalles"]},
-    {"grupo": "camera", "nome": ["Macro", "Macro", "Macro", "Macro"], "texto": ["macro com lente de 100 mm", "macro com lente de 100 mm", "macro with a 100 mm lens", "macro con lente de 100 mm"]},
-    {"grupo": "camera", "nome": ["Retrato", "Retrato", "Portrait", "Retrato"], "texto": ["lente de 85 mm com fundo desfocado", "lente de 85 mm com fundo desfocado", "85 mm lens with a blurred background", "lente de 85 mm con fondo desenfocado"]},
-    {"grupo": "camera", "nome": ["Grande angular", "Grande angular", "Wide angle", "Gran angular"], "texto": ["grande angular de 24 mm", "grande angular de 24 mm", "24 mm wide angle", "gran angular de 24 mm"]},
-    {"grupo": "camera", "nome": ["De cima", "De cima", "From above", "Desde arriba"], "texto": ["vista de cima em 90 graus", "vista de cima a 90 graus", "top view at 90 degrees", "vista desde arriba a 90 grados"]},
-    {"grupo": "camera", "nome": ["Altura dos olhos", "Altura dos olhos", "Eye level", "Altura de los ojos"], "texto": ["câmera na altura dos olhos", "câmara à altura dos olhos", "eye-level camera", "cámara a la altura de los ojos"]},
-    {"grupo": "camera", "nome": ["Três quartos", "Três quartos", "Three-quarter", "Tres cuartos"], "texto": ["vista em três quartos", "vista a três quartos", "three-quarter view", "vista en tres cuartos"]},
-    {"grupo": "camera", "nome": ["Tudo em foco", "Tudo focado", "All in focus", "Todo enfocado"], "texto": ["tudo em foco, da frente ao fundo", "tudo focado, da frente ao fundo", "everything in focus, front to back", "todo enfocado, de adelante hacia atrás"]}
+    {
+      "grupo": "estilo",
+      "mini": "fotorrealista",
+      "nome": ["Fotorrealista", "Fotorrealista", "Photorealistic", "Fotorrealista"],
+      "texto": "photorealistic photograph, true-to-life materials with visible pores, fibers and fine surface texture, natural imperfections, physically accurate light, shadows and reflections, correct scale and perspective, neutral color balance, sharp focus on the subject, no plastic or airbrushed look",
+      "video": [["photorealistic photograph", "photorealistic live-action footage"]]
+    },
+    {
+      "grupo": "estilo",
+      "mini": "produto",
+      "nome": ["Produto", "Produto", "Product", "Producto"],
+      "texto": "commercial product photograph on a seamless light gray background, product centered and upright, large softbox from the side with a white reflector for fill, clean edges, soft contact shadow and faint reflection below, accurate colors and materials, no extra objects, catalog quality",
+      "video": [["commercial product photograph on a seamless light gray background", "commercial product video on a seamless light gray background"]],
+      "tipo": ""
+    },
+    {
+      "grupo": "estilo",
+      "mini": "editorial",
+      "nome": ["Editorial", "Editorial", "Editorial", "Editorial"],
+      "texto": "magazine editorial photograph, art-directed scene with few chosen props, subject off center following the rule of thirds, generous negative space, refined palette of two or three tones, soft directional light with long shadows, tactile materials, sophisticated and unposed mood",
+      "video": [["magazine editorial photograph", "magazine editorial footage"]],
+      "tipo": ""
+    },
+    {
+      "grupo": "estilo",
+      "mini": "cinema",
+      "nome": ["Cinema", "Cinema", "Cinematic", "Cine"],
+      "texto": "cinematic film still, light coming from sources inside the scene, shallow depth of field, 35mm lens, layered foreground and background, teal shadows against warm highlights, gentle haze, fine film grain, restrained contrast, a moment that suggests a story",
+      "video": [["cinematic film still", "cinematic film scene"]]
+    },
+    {
+      "grupo": "estilo",
+      "mini": "minimalista",
+      "nome": ["Minimalista", "Minimalista", "Minimalist", "Minimalista"],
+      "texto": "minimalist composition, a single subject on a plain uniform background, wide empty space around it, two or three quiet colors, simple geometric shapes, soft even light with one subtle shadow, precise alignment, no clutter, no patterns, calm and balanced feeling",
+      "tipo": ""
+    },
+    {
+      "grupo": "estilo",
+      "mini": "aquarela",
+      "nome": ["Aquarela", "Aguarela", "Watercolor", "Acuarela"],
+      "texto": "hand-painted watercolor on cold-pressed textured paper, transparent layered washes, soft wet-in-wet bleeding and crisp dry edges, visible paper grain and pigment granulation, loose brushwork with light pencil lines underneath, unpainted white areas for the highlights, delicate natural palette",
+      "video": [["hand-painted watercolor on cold-pressed textured paper", "hand-painted watercolor animation on cold-pressed textured paper"]]
+    },
+    {
+      "grupo": "estilo",
+      "mini": "ilustracao",
+      "nome": ["Ilustração", "Ilustração", "Illustration", "Ilustración"],
+      "texto": "flat vector illustration, simple geometric shapes with clean edges, limited palette of four to six solid colors, no outlines and no gradients, shadows drawn as flat shapes, clear silhouette readable at small size, balanced spacing, modern editorial illustration style",
+      "video": [["flat vector illustration", "flat vector animation"]]
+    },
+    {
+      "grupo": "estilo",
+      "mini": "3d",
+      "nome": ["3D", "3D", "3D", "3D"],
+      "texto": "polished 3D render, rounded and slightly stylized forms, physically based materials with realistic gloss and roughness, soft three-point studio lighting with global illumination, gentle contact shadows, smooth pastel backdrop, high-resolution ray-traced finish",
+      "video": [["polished 3D render", "polished 3D animation"]]
+    },
+    {
+      "grupo": "luz",
+      "mini": "manha",
+      "nome": ["Manhã", "Manhã", "Morning", "Mañana"],
+      "texto": "soft early morning light, low sun entering from one side, pale and slightly cool tones warming at the highlights, long faint shadows, light mist or dust in the air, gentle contrast, fresh and quiet atmosphere"
+    },
+    {
+      "grupo": "luz",
+      "mini": "fim-de-tarde",
+      "nome": ["Fim de tarde", "Fim de tarde", "Golden hour", "Atardecer"],
+      "texto": "golden hour light just before sunset, low warm sun from the side, amber and honey highlights, long soft shadows, glowing edges on hair and objects, rich but natural color, relaxed end-of-day atmosphere"
+    },
+    {
+      "grupo": "luz",
+      "mini": "janela",
+      "nome": ["Janela", "Janela", "Window", "Ventana"],
+      "texto": "natural daylight from a large side window, soft directional light falling off gradually across the scene, window panes casting a light pattern on the wall, shadow side kept open by light bouncing in the room, neutral white balance, intimate indoor mood",
+      "tipo": ""
+    },
+    {
+      "grupo": "luz",
+      "mini": "estudio",
+      "nome": ["Estúdio", "Estúdio", "Studio", "Estudio"],
+      "texto": "professional studio lighting, large rectangular softbox as key light at 45 degrees, white reflector filling the opposite side, clean controlled highlights, soft-edged shadows, plain seamless backdrop, neutral 5500 K color balance, even exposure without hotspots"
+    },
+    {
+      "grupo": "luz",
+      "mini": "dramatica",
+      "nome": ["Dramática", "Dramática", "Dramatic", "Dramática"],
+      "texto": "dramatic chiaroscuro light, one hard directional source from the side, strong contrast between the bright subject and a deep dark background, sharply defined shadows, texture revealed by grazing light, no fill light, theatrical and intense mood"
+    },
+    {
+      "grupo": "luz",
+      "mini": "contraluz",
+      "nome": ["Contraluz", "Contraluz", "Backlight", "Contraluz"],
+      "texto": "strong backlight with the source behind the subject, luminous outline around hair and edges, front of the subject in soft shade with visible detail, slight haze and gentle lens flare, light shining through translucent parts, bright airy background",
+      "tipo": ""
+    },
+    {
+      "grupo": "luz",
+      "mini": "nublado",
+      "nome": ["Nublado", "Nublado", "Overcast", "Nublado"],
+      "texto": "diffuse light of an overcast day, the whole sky acting as one large soft source, very soft or absent shadows, low contrast, slightly cool neutral tones, true and even colors, smooth highlights, calm and quiet mood"
+    },
+    {
+      "grupo": "luz",
+      "mini": "neon",
+      "nome": ["Neon", "Néon", "Neon", "Neón"],
+      "texto": "colorful neon lighting at night, magenta light from the left and cyan light from the right, saturated color spill on skin and surfaces, glossy reflections on wet or metallic materials, deep dark background, soft glow around the light sources, urban nightlife mood"
+    },
+    {
+      "grupo": "camera",
+      "mini": "close",
+      "nome": ["Close", "Grande plano", "Close-up", "Primer plano"],
+      "texto": "close-up shot, camera very near the subject, the most important detail filling most of the frame, tight crop without empty space, shallow depth of field with the key detail perfectly sharp, texture clearly visible, soft undistracting background",
+      "tipo": "quadro"
+    },
+    {
+      "grupo": "camera",
+      "mini": "macro",
+      "nome": ["Macro", "Macro", "Macro", "Macro"],
+      "texto": "extreme macro photograph with a 100mm macro lens at 1:1 magnification, tiny details filling the frame, razor-thin plane of focus, microscopic texture such as pores, fibers and droplets clearly visible, smooth creamy background blur, soft diffused light",
+      "video": [["extreme macro photograph with a 100mm macro lens at 1:1 magnification", "extreme macro footage with a 100mm macro lens at 1:1 magnification"]],
+      "tipo": "quadro"
+    },
+    {
+      "grupo": "camera",
+      "mini": "retrato",
+      "nome": ["Retrato", "Retrato", "Portrait", "Retrato"],
+      "texto": "portrait framing with an 85mm lens at f/1.8, head and shoulders, camera at eye level, sharp focus on the nearest eye, natural facial proportions without distortion, background melted into smooth creamy bokeh, clear separation between subject and background",
+      "tipo": "quadro"
+    },
+    {
+      "grupo": "camera",
+      "mini": "grande-angular",
+      "nome": ["Grande angular", "Grande angular", "Wide angle", "Gran angular"],
+      "texto": "wide-angle shot with a 24mm lens, broad view of the whole environment, strong foreground element leading into the scene, exaggerated depth and converging lines, subject placed within its surroundings, straight horizon, sharp from near to far",
+      "tipo": "quadro"
+    },
+    {
+      "grupo": "camera",
+      "mini": "de-cima",
+      "nome": ["De cima", "De cima", "From above", "Desde arriba"],
+      "texto": "top-down flat lay view, camera directly overhead at a 90 degree angle, lens parallel to the surface, objects arranged with even spacing and clear outlines, no visible horizon, no perspective distortion, soft side light with short shadows",
+      "tipo": "angulo"
+    },
+    {
+      "grupo": "camera",
+      "mini": "olhos",
+      "nome": ["Altura dos olhos", "Altura dos olhos", "Eye level", "Altura de los ojos"],
+      "texto": "eye-level shot, camera at the same height as the subject and perfectly horizontal, straight frontal view, natural proportions without looking up or down, level horizon line, direct and honest connection with the viewer",
+      "tipo": "angulo"
+    },
+    {
+      "grupo": "camera",
+      "mini": "tres-quartos",
+      "nome": ["Três quartos", "Três quartos", "Three-quarter", "Tres cuartos"],
+      "texto": "three-quarter view, camera turned about 45 degrees and slightly above the subject, front and one side visible at the same time, clear sense of volume and depth, natural perspective of a 50mm lens, the whole subject inside the frame",
+      "tipo": "angulo"
+    },
+    {
+      "grupo": "camera",
+      "mini": "tudo-em-foco",
+      "nome": ["Tudo em foco", "Tudo focado", "All in focus", "Todo enfocado"],
+      "texto": "deep depth of field, everything in sharp focus from the nearest foreground to the distant background, small aperture around f/11 to f/16, crisp detail in every plane, clear layered composition, no background blur, no motion blur",
+      "tipo": ""
+    },
+    {
+      "grupo": "luz",
+      "mini": "rembrandt",
+      "nome": "Rembrandt",
+      "texto": "Rembrandt lighting portrait setup, key light at 45 degrees to the side and above eye level, small triangle of light on the shadowed cheek below the eye, weak fill so the shadow side keeps detail, dark neutral backdrop, sculpted classical painting mood"
+    },
+    {
+      "grupo": "luz",
+      "mini": "borboleta",
+      "nome": ["Borboleta", "Borboleta", "Butterfly", "Mariposa"],
+      "texto": "butterfly lighting, soft key light placed high and directly in front of the face, small butterfly-shaped shadow under the nose, sculpted cheekbones and chin, reflector below softening the shadows, bright catchlights in the upper eyes, classic Hollywood glamour portrait"
+    },
+    {
+      "grupo": "luz",
+      "mini": "tres-pontos",
+      "nome": ["Três pontos", "Três pontos", "Three-point", "Tres puntos"],
+      "texto": "three-point studio lighting, main key light at 45 degrees, softer fill light on the opposite side at about half the power, rim light behind the subject separating hair and shoulders from the background, balanced contrast, clear depth, polished interview look"
+    },
+    {
+      "grupo": "luz",
+      "mini": "high-key",
+      "nome": "High key",
+      "texto": "high-key lighting, bright and even exposure, pure white seamless background lit separately, large diffused sources on both sides, almost no shadows, light pastel tones, detail preserved in the highlights, clean, optimistic and airy commercial mood"
+    },
+    {
+      "grupo": "luz",
+      "mini": "low-key",
+      "nome": "Low key",
+      "texto": "low-key lighting, black background, a single narrow light from the side revealing only part of the subject, most of the frame in deep shadow, gradual falloff, rich blacks with clean edges, restrained highlights, mysterious and elegant mood"
+    },
+    {
+      "grupo": "luz",
+      "mini": "beauty-dish",
+      "nome": "Beauty dish",
+      "texto": "beauty lighting, white beauty dish in front of and slightly above the face, silver reflector just below the chin, round catchlights in the eyes, crisp yet smooth skin with real pores and a soft glow, gentle shadow under the jaw, plain light beige backdrop, cosmetics campaign look"
+    },
+    {
+      "grupo": "luz",
+      "mini": "recorte",
+      "nome": ["Recorte", "Recorte", "Rim light", "Recorte"],
+      "texto": "rim lighting from two strip lights placed behind the subject on both sides, thin bright outline along hair, shoulders and edges, front of the subject mostly in darkness, solid dark background, precise edge definition, high contrast, powerful sports poster mood",
+      "video": [["powerful sports poster mood", "powerful sports commercial mood"]],
+      "tipo": ""
+    },
+    {
+      "grupo": "luz",
+      "mini": "raios",
+      "nome": ["Raios de luz", "Raios de luz", "Light rays", "Rayos de luz"],
+      "texto": "volumetric light, clearly visible sunbeams coming diagonally from a high opening, rays cutting through light haze and floating dust, bright pools of light on the surfaces they reach, darker surroundings for contrast, sense of depth, solemn and magical atmosphere",
+      "tipo": ""
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "canon-natural",
+      "nome": "Canon R5 · Natural",
+      "texto": "Shot on Canon EOS R5, RF 50mm f/1.2L, ISO 800, f/2.0, Faithful picture style, true-to-life colors as the eye sees them, natural skin tones, low saturation and gentle contrast, available light, shallow depth of field with smooth background blur, clean fine detail"
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "canon-retrato",
+      "nome": ["Canon R5 · Retrato", "Canon R5 · Retrato", "Canon R5 · Portrait", "Canon R5 · Retrato"],
+      "texto": "Shot on Canon EOS R5, RF 85mm f/1.2L, ISO 100, f/1.4, 1/1000s, Portrait picture style, eyes in critical focus, smooth and realistic skin with visible pores, soft flattering light, creamy round bokeh, background far behind the subject, warm natural color",
+      "video": [["1/1000s", "24 fps with a 180 degree shutter"]]
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "canon-macro",
+      "nome": "Canon R5 · Macro",
+      "texto": "Shot on Canon EOS R5, RF 100mm f/2.8L Macro, ISO 200, f/11, 1/160s, Fine Detail picture style, 1:1 magnification, microscopic textures in sharp focus, diffused ring flash, crisp edges without halos, smooth out-of-focus background, scientific clarity",
+      "video": [["1/160s", "24 fps with a 180 degree shutter"], ["diffused ring flash", "diffused ring light"]]
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "canon-arquitetura",
+      "nome": ["Canon R5 · Arquitetura", "Canon R5 · Arquitetura", "Canon R5 · Architecture", "Canon R5 · Arquitectura"],
+      "texto": "Shot on Canon EOS R5, TS-E 24mm f/3.5L II tilt-shift lens, ISO 100, f/8, tripod, Neutral picture style, perfectly vertical lines without convergence, level horizon, symmetrical frontal composition, even daylight, detail in both highlights and shadows, architecture magazine quality"
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "sony-reportagem",
+      "nome": ["Sony A7R V · Reportagem", "Sony A7R V · Reportagem", "Sony A7R V · Documentary", "Sony A7R V · Reportaje"],
+      "texto": "Shot on Sony A7R V, FE 35mm f/1.4 GM, ISO 400, f/4, 1/500s, Creative Look FL, candid documentary moment, photographer close to the action, available light, subject sharp with the surroundings still readable, natural gestures, calm film-like color with soft contrast",
+      "video": [["1/500s", "24 fps with a 180 degree shutter"], ["photographer close to the action", "camera operator close to the action"]]
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "sony-interiores",
+      "nome": ["Sony A7R V · Interiores", "Sony A7R V · Interiores", "Sony A7R V · Interiors", "Sony A7R V · Interiores"],
+      "texto": "Shot on Sony A7R V, FE 16-35mm f/2.8 GM II at 20mm, ISO 100, f/8, tripod, Creative Look NT, wide interior view from chest height, straight vertical lines, window light balanced with lamps, open shadows, true material colors, tidy staging, interior design magazine quality"
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "sony-acao",
+      "nome": ["Sony A1 · Ação", "Sony A1 · Ação", "Sony A1 · Action", "Sony A1 · Acción"],
+      "texto": "Shot on Sony A1, FE 400mm f/2.8 GM OSS, ISO 1600, f/2.8, 1/2000s, peak of the action frozen in the air, sharp subject with flying droplets or dust, compressed telephoto perspective, blurred background, tight dynamic framing, professional sports photography",
+      "video": [["1/2000s", "120 fps"], ["peak of the action frozen in the air", "peak of the action in slow motion"], ["professional sports photography", "professional sports broadcast footage"]]
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "nikon-paisagem",
+      "nome": ["Nikon Z8 · Paisagem", "Nikon Z8 · Paisagem", "Nikon Z8 · Landscape", "Nikon Z8 · Paisaje"],
+      "texto": "Shot on Nikon Z8, NIKKOR Z 14-24mm f/2.8 S at 16mm, ISO 64, f/11, tripod, Landscape picture control, strong foreground leading into the distance, sharp from front to back, low sun with a colored sky, wide dynamic range, deep greens and blues, clean detail in rocks, water and foliage"
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "fuji-chrome",
+      "nome": "Fujifilm X-T5 · Classic Chrome",
+      "texto": "Shot on Fujifilm X-T5, XF 35mm f/1.4 R, ISO 400, f/2, Classic Chrome film simulation, muted colors with low saturation, slightly cyan skies and brownish reds, firm shadow contrast, soft highlights, subtle grain, understated documentary magazine mood"
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "fuji-moda",
+      "nome": ["Fujifilm GFX100 II · Moda", "Fujifilm GFX100 II · Moda", "Fujifilm GFX100 II · Fashion", "Fujifilm GFX100 II · Moda"],
+      "texto": "Shot on Fujifilm GFX100 II, GF 110mm f/2 R LM WR, ISO 80, f/2.8, Reala Ace film simulation, medium format depth with gradual focus falloff, faithful fabric texture and color, large soft key light, clean studio backdrop, confident pose, high-end fashion campaign",
+      "video": [["confident pose", "confident movement"]]
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "leica-rua",
+      "nome": ["Leica M11 · Rua", "Leica M11 · Rua", "Leica M11 · Street", "Leica M11 · Calle"],
+      "texto": "Shot on Leica M11, Summilux-M 35mm f/1.4 ASPH, ISO 400, f/5.6, zone focus, decisive moment on the street, strong geometry of light and shadow, people unaware of the camera, layered composition, natural color with rich micro-contrast, honest and unstaged"
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "hasselblad-produto",
+      "nome": ["Hasselblad X2D · Produto", "Hasselblad X2D · Produto", "Hasselblad X2D · Product", "Hasselblad X2D · Producto"],
+      "texto": "Shot on Hasselblad X2D 100C, XCD 90V f/2.5, ISO 64, f/8, Hasselblad Natural Colour Solution, studio product photograph, precise strip light highlights along the edges, smooth tonal gradients, extremely fine material detail, dark elegant surface, luxury advertising finish",
+      "video": [["studio product photograph", "studio product video"]]
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "phase-catalogo",
+      "nome": ["Phase One IQ4 · Catálogo", "Phase One IQ4 · Catálogo", "Phase One IQ4 · Catalog", "Phase One IQ4 · Catálogo"],
+      "texto": "Shot on Phase One XF IQ4 150MP, Schneider Kreuznach 120mm LS f/4 Macro, ISO 50, f/11, focus stacked, every part of the object perfectly sharp, pure white background, controlled reflections on metal and glass, exact color, no dust or scratches, luxury catalog quality",
+      "video": [["focus stacked", "deep focus"]]
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "arri-cinema",
+      "nome": ["ARRI Alexa 35 · Cinema", "ARRI Alexa 35 · Cinema", "ARRI Alexa 35 · Cinema", "ARRI Alexa 35 · Cine"],
+      "texto": "Shot on ARRI Alexa 35, Cooke S4/i 50mm T2, EI 800, T2.8, 24 fps, 180 degree shutter, narrative film still, warm and gentle lens rendering, practical lamps lighting the scene, soft highlight roll-off, rich shadow detail, natural skin tones, shallow depth of field",
+      "video": [["narrative film still", "narrative film scene"]]
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "arri-anamorfico",
+      "nome": ["ARRI Alexa 35 · Anamórfico", "ARRI Alexa 35 · Anamórfico", "ARRI Alexa 35 · Anamorphic", "ARRI Alexa 35 · Anamórfico"],
+      "texto": "Shot on ARRI Alexa 35, Cooke Anamorphic/i 40mm T2.3, EI 800, oval bokeh, horizontal blue lens flares, slight barrel distortion at the edges, wide cinematic framing with the subject off center, atmospheric haze, epic feature film look, no black bars"
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "red-comercial",
+      "nome": ["RED V-Raptor · Comercial", "RED V-Raptor · Comercial", "RED V-Raptor · Commercial", "RED V-Raptor · Comercial"],
+      "texto": "Shot on RED V-Raptor 8K VV, Zeiss Supreme Prime 35mm T1.5, ISO 800, T2.8, high-speed commercial frame, splash or motion frozen in crisp detail, glossy controlled highlights, vivid clean colors, solid color background, polished food and beverage advertising look",
+      "video": [["high-speed commercial frame", "high-speed commercial footage"], ["splash or motion frozen in crisp detail", "splash or motion slowed down in crisp detail"]]
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "dji-aereo",
+      "nome": ["DJI Mavic 3 Pro · Aéreo", "DJI Mavic 3 Pro · Aéreo", "DJI Mavic 3 Pro · Aerial", "DJI Mavic 3 Pro · Aéreo"],
+      "texto": "Shot on DJI Mavic 3 Pro, Hasselblad 24mm f/2.8, ISO 100, f/5.6, aerial drone view from high above, camera pointing down at the landscape, clear patterns and shapes on the ground, shadows giving relief, natural colors, sharp across the whole frame"
+    },
+    {
+      "grupo": "equipamento",
+      "mini": "iphone-casual",
+      "nome": "iPhone 16 Pro · Casual",
+      "texto": "Shot on iPhone 16 Pro, 24mm f/1.78, ProRAW, natural light, spontaneous everyday snapshot, slightly imperfect handheld framing, wide phone perspective with most of the scene in focus, balanced HDR exposure, real unretouched skin and colors, social media feel",
+      "video": [["ProRAW", "ProRes"], ["spontaneous everyday snapshot", "spontaneous everyday clip"]]
+    },
+    {
+      "grupo": "filme",
+      "mini": "portra",
+      "nome": "Kodak Portra 400",
+      "texto": "Shot on Kodak Portra 400, Contax 645, Zeiss Planar 80mm f/2, natural skin tones, fine grain, slightly overexposed negative film, soft pastel highlights, gentle greens, warm neutral balance, low contrast with open shadows, medium format depth, tender wedding and portrait mood"
+    },
+    {
+      "grupo": "filme",
+      "mini": "ektar",
+      "nome": "Kodak Ektar 100",
+      "texto": "Shot on Kodak Ektar 100, Nikon FM2, 50mm f/1.4, saturated colors, ultra-fine grain, punchy reds and blues, crisp detail in full sunlight, firm contrast, deep clear sky, smooth tones, energetic travel photography mood",
+      "video": [["energetic travel photography mood", "energetic travel film mood"]]
+    },
+    {
+      "grupo": "filme",
+      "mini": "gold",
+      "nome": "Kodak Gold 200",
+      "texto": "Shot on Kodak Gold 200, Canon AE-1, FD 50mm f/1.4, warm tones, soft grain, golden yellow cast in the highlights, slightly faded shadows, modest sharpness, direct afternoon sun, family album snapshot, nostalgic summer feeling",
+      "video": [["family album snapshot", "family home movie"]]
+    },
+    {
+      "grupo": "filme",
+      "mini": "cinestill",
+      "nome": "CineStill 800T",
+      "texto": "Shot on CineStill 800T, Leica M6, Summicron-M 35mm f/2, night scene, red halation around the lights, tungsten-balanced film with cool blue shadows, warm street lamps and shop windows, visible grain, glowing highlights, quiet cinematic city mood"
+    },
+    {
+      "grupo": "filme",
+      "mini": "velvia",
+      "nome": "Fujifilm Velvia 50",
+      "texto": "Shot on Fujifilm Velvia 50, Mamiya 7 II, 80mm f/4, vivid colors, deep contrast, slide film with intense greens, reds and magentas, nearly black shadows, extremely fine grain, very sharp detail, dramatic nature and landscape photography",
+      "video": [["dramatic nature and landscape photography", "dramatic nature documentary"]]
+    },
+    {
+      "grupo": "filme",
+      "mini": "hp5",
+      "nome": "Ilford HP5 Plus",
+      "texto": "Shot on Ilford HP5 Plus 400, Leica M6, Summicron-M 50mm f/2, black and white, visible grain, wide range of gray tones, medium contrast, soft highlights and open shadows, available light, timeless street and portrait photography",
+      "video": [["timeless street and portrait photography", "timeless black-and-white cinema"]]
+    },
+    {
+      "grupo": "filme",
+      "mini": "polaroid",
+      "nome": "Polaroid SX-70",
+      "texto": "Polaroid SX-70 instant photo, faded colors, soft focus, white border with a thicker strip at the bottom, creamy highlights, greenish shadows, low contrast, uneven chemical development near the edges, square picture area, spontaneous keepsake mood, nothing written on the border",
+      "video": [["Polaroid SX-70 instant photo", "Polaroid SX-70 instant film look"]]
+    },
+    {
+      "grupo": "filme",
+      "mini": "teal-laranja",
+      "nome": ["Teal e laranja", "Teal e laranja", "Teal and orange", "Teal y naranja"],
+      "texto": "teal and orange color grade, cinematic contrast, shadows and backgrounds pushed toward teal, skin and warm lights kept in natural orange, slightly crushed blacks, desaturated greens, clean separation between subject and background, modern blockbuster look"
+    },
+    {
+      "grupo": "filme",
+      "mini": "bleach",
+      "nome": "Bleach bypass",
+      "texto": "bleach bypass look, muted colors, high contrast, silvery highlights, silver retained in the print, almost monochrome palette with traces of cold green and brown, deep dense blacks, coarse grain, gritty texture, tense war film and thriller mood"
+    },
+    {
+      "grupo": "filme",
+      "mini": "kodak-2383",
+      "nome": "Kodak 2383",
+      "texto": "Kodak 2383 print film look, warm highlights, cool shadows, rich density with smooth highlight roll-off, deep but soft blacks, slightly warm skin, subtle cyan in the darkest areas, fine organic grain, classic movie theater projection feel"
+    },
+    {
+      "grupo": "epoca",
+      "mini": "anos-20",
+      "nome": ["Anos 1920", "Anos 1920", "1920s", "Años 1920"],
+      "texto": "1920s look: Art Deco architecture and geometric ornament, cloche hats, drop-waist dresses and three-piece suits, vintage motor cars, black-and-white orthochromatic film, soft uncoated lens, gentle vignette, fine scratches and dust on the print"
+    },
+    {
+      "grupo": "epoca",
+      "mini": "mafia",
+      "nome": ["Máfia", "Máfia", "Mafia", "Mafia"],
+      "texto": "1940s mafia movie look: tailored pinstripe suits, fedora hats and long wool overcoats, dim wood-paneled interior, single amber lamp from above leaving the eyes in shadow, deep brown and black palette with muted red accents, drifting haze, classic black sedans, slow and tense mood, rich film grain"
+    },
+    {
+      "grupo": "epoca",
+      "mini": "anos-50",
+      "nome": ["Anos 50", "Anos 50", "1950s", "Años 50"],
+      "texto": "1950s look: Kodachrome color with deep reds, teal and cream, chrome-trimmed cars, diner and pastel kitchen design, full skirts and tailored suits, bright direct sunlight, crisp medium format advertising photograph, optimistic postwar mood",
+      "video": [["crisp medium format advertising photograph", "crisp advertising film"]]
+    },
+    {
+      "grupo": "epoca",
+      "mini": "anos-60",
+      "nome": ["Anos 60", "Anos 60", "1960s", "Años 60"],
+      "texto": "1960s look: mod fashion with geometric shift dresses and slim suits, bold pop art color blocks in orange, mustard and turquoise, space-age plastic design, faded Ektachrome slide film, hard on-camera light, slight cyan cast and soft grain"
+    },
+    {
+      "grupo": "epoca",
+      "mini": "anos-70",
+      "nome": ["Anos 70", "Anos 70", "1970s", "Años 70"],
+      "texto": "1970s look: warm faded palette of brown, burnt orange, mustard and avocado green, flared trousers and wide collars, wood paneling and patterned wallpaper, hazy golden light, low-contrast print with lifted blacks, soft focus and visible film grain"
+    },
+    {
+      "grupo": "epoca",
+      "mini": "anos-80",
+      "nome": ["Anos 80", "Anos 80", "1980s", "Años 80"],
+      "texto": "1980s look: big hair, shoulder pads and windbreakers in hot pink, electric blue and purple, Memphis-style geometric patterns, direct flash mixed with colored gel light, glossy saturated color print film, light diffusion glow and soft grain"
+    },
+    {
+      "grupo": "epoca",
+      "mini": "anos-90",
+      "nome": ["Anos 90", "Anos 90", "1990s", "Años 90"],
+      "texto": "1990s look: oversized denim, flannel shirts, slip dresses and chunky sneakers, compact point-and-shoot camera with direct on-camera flash, 35mm consumer color film with slightly green shadows, candid framing, everyday unpolished mood, fine grain",
+      "video": [["compact point-and-shoot camera with direct on-camera flash", "consumer camcorder with direct on-camera light"]]
+    },
+    {
+      "grupo": "epoca",
+      "mini": "anos-2000",
+      "nome": ["Anos 2000", "Anos 2000", "2000s", "Años 2000"],
+      "texto": "Early 2000s Y2K look: low-rise jeans, metallic and frosted fabrics, tinted glasses, translucent plastic gadgets, icy blue and silver palette, early compact digital camera with harsh direct flash, blown highlights, mild digital noise, glossy snapshot finish",
+      "video": [["early compact digital camera with harsh direct flash", "early compact digital camera video with harsh direct light"], ["glossy snapshot finish", "glossy home video finish"]]
+    },
+    {
+      "grupo": "epoca",
+      "mini": "vhs",
+      "nome": ["Fita VHS", "Cassete VHS", "VHS tape", "Cinta VHS"],
+      "texto": "VHS home video look: frame from a 1980s camcorder tape, soft low resolution, color bleeding and shifted chroma, horizontal tracking lines and tape noise near the bottom edge, interlaced scan lines, slightly washed blacks, amateur handheld framing, no on-screen text",
+      "video": [["VHS home video look: frame from a 1980s camcorder tape", "VHS home video look: footage from a 1980s camcorder tape"]],
+      "tipo": "suporte"
+    },
+    {
+      "grupo": "epoca",
+      "mini": "tv-antiga",
+      "nome": ["TV antiga", "TV antiga", "Old TV", "TV antigua"],
+      "texto": "Old television broadcast look: picture on a 1960s black-and-white CRT screen, visible horizontal scan lines, rounded glass corners with a dark vignette, ghosting on the edges, faint static snow, low resolution, glowing highlights and gray blacks, flat studio lighting",
+      "tipo": "suporte"
+    },
+    {
+      "grupo": "epoca",
+      "mini": "super-8",
+      "nome": "Super 8",
+      "texto": "Super 8 home movie look: frame from 1970s 8mm reversal film, heavy grain, warm faded colors, orange and red light leaks along one edge, dust and hairs, soft focus, uneven exposure, rounded dark frame corners, nostalgic family memory",
+      "video": [["Super 8 home movie look: frame from 1970s 8mm reversal film", "Super 8 home movie look: footage from 1970s 8mm reversal film"]],
+      "tipo": "suporte"
+    },
+    {
+      "grupo": "epoca",
+      "mini": "retrofuturo",
+      "nome": ["Retrofuturismo", "Retrofuturismo", "Retrofuturism", "Retrofuturismo"],
+      "texto": "Atomic-age retrofuturism: the future as imagined in the 1950s and 1960s, rounded pod architecture, chrome and pastel plastics, bubble domes, flying cars with tail fins, smooth gouache illustration finish, clear blue sky, optimistic world's fair mood"
+    },
+    {
+      "grupo": "epoca",
+      "mini": "synthwave",
+      "nome": "Synthwave",
+      "texto": "Synthwave look: 1980s neon sunset with a striped sun, glowing grid floor fading into the horizon, gradient sky in magenta, violet and cyan, chrome reflections, palm tree silhouettes, soft bloom and light haze, airbrushed poster finish",
+      "video": [["airbrushed poster finish", "airbrushed animation finish"]]
+    },
+    {
+      "grupo": "epoca",
+      "mini": "cyberpunk",
+      "nome": ["Cyberpunk", "Ciberpunk", "Cyberpunk", "Ciberpunk"],
+      "texto": "Cyberpunk look: rainy night in a dense high-tech megacity, neon light in magenta, cyan and acid yellow reflected on wet asphalt, holographic glow without readable text, hanging cables, steam and towering buildings, techwear clothing with luminous details, deep shadows and volumetric haze"
+    },
+    {
+      "grupo": "epoca",
+      "mini": "steampunk",
+      "nome": "Steampunk",
+      "texto": "Steampunk look: Victorian era reimagined with steam machinery, polished brass, copper pipes, gears and riveted leather, goggles and waistcoats, warm gaslight through steam and smoke, sepia and bronze palette, intricate mechanical detail"
+    },
+    {
+      "grupo": "pb",
+      "mini": "pb-classico",
+      "nome": ["P&B clássico", "P&B clássico", "Classic B&W", "B/N clásico"],
+      "texto": "Classic fine art black-and-white photograph: full tonal range from deep black to clean white with detail in both, large format sharpness, darkened sky as with a red filter, sculpted midtones, silver gelatin print finish, very fine grain",
+      "video": [["Classic fine art black-and-white photograph: full tonal range from deep black to clean white with detail in both", "Classic black-and-white cinema: full tonal range from deep black to clean white with detail in both"], ["silver gelatin print finish", "silver print finish"]]
+    },
+    {
+      "grupo": "pb",
+      "mini": "pb-contraste",
+      "nome": ["P&B contrastado", "P&B contrastado", "High-contrast B&W", "B/N contrastado"],
+      "texto": "High-contrast black and white: solid inky blacks and bright whites with few midtones, hard directional light, bold graphic shapes and silhouettes, pushed film with pronounced grain, strong visual impact"
+    },
+    {
+      "grupo": "pb",
+      "mini": "pb-suave",
+      "nome": ["P&B suave", "P&B suave", "Soft B&W", "B/N suave"],
+      "texto": "Soft black and white: high-key exposure, light gray tones on a clean white background, large diffused light source, almost no hard shadows, delicate skin and fabric texture, gentle contrast, airy and quiet mood"
+    },
+    {
+      "grupo": "pb",
+      "mini": "pb-noir",
+      "nome": "Noir",
+      "texto": "Film noir black and white: 1940s crime movie lighting, single hard key light, long shadows and window-blind stripes across the scene, deep black background, drifting haze, wet reflective surfaces, low camera angle, tense and mysterious mood"
+    },
+    {
+      "grupo": "pb",
+      "mini": "pb-documental",
+      "nome": ["P&B documental", "P&B documental", "Documentary B&W", "B/N documental"],
+      "texto": "Documentary black and white: candid moment in available light, 35mm lens close to the subject, honest textures and wrinkles, medium contrast, visible film grain, layered background that tells the context, photojournalism feel",
+      "video": [["photojournalism feel", "documentary film feel"]]
+    },
+    {
+      "grupo": "pb",
+      "mini": "pb-sepia",
+      "nome": ["Sépia", "Sépia", "Sepia", "Sepia"],
+      "texto": "Sepia toned antique photograph: warm brown monochrome, faded cream highlights, soft contrast, slight vignette, aged paper texture with light spots and worn edges, late 19th century feel, focus falling off toward the borders",
+      "video": [["Sepia toned antique photograph: warm brown monochrome", "Sepia toned antique film: warm brown monochrome"], ["aged paper texture with light spots and worn edges", "aged film texture with light spots and worn edges"]]
+    },
+    {
+      "grupo": "pb",
+      "mini": "pb-uma-cor",
+      "nome": ["Uma só cor", "Uma só cor", "Selective color", "Un solo color"],
+      "texto": "Selective color: the entire image in rich black and white except for one main object, which keeps its original vivid color, clean separation without color spill, balanced contrast, the colored object as the clear focal point",
+      "video": [["Selective color: the entire image in rich black and white except for one main object", "Selective color: the entire video in rich black and white except for one main object"]]
+    },
+    {
+      "grupo": "pb",
+      "mini": "pb-cinema-mudo",
+      "nome": ["Cinema mudo", "Cinema mudo", "Silent film", "Cine mudo"],
+      "texto": "Silent film era black and white: frame from a 1920s movie, orthochromatic film with pale skies and dark lips, theatrical makeup and gestures, round iris vignette, uneven flicker, vertical scratches and dust, soft lens glow, painted set backdrop",
+      "video": [["Silent film era black and white: frame from a 1920s movie", "Silent film era black and white: footage from a 1920s movie"]]
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["Câmera parada", "Câmara parada", "Static camera", "Cámara fija"],
+      "texto": "locked-off static shot, camera fixed on a tripod, no pan and no zoom, only the subject and the surroundings move, stable composition from the first to the last second",
+      "mini": "mov-parada"
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["Aproximação", "Aproximação", "Push in", "Acercamiento"],
+      "texto": "slow dolly in toward the subject, camera moving forward in a straight line at constant speed, background opening in soft parallax, subject centered and in focus the whole time, smooth start and smooth stop",
+      "mini": "mov-aproxima"
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["Afastamento", "Afastamento", "Pull out", "Alejamiento"],
+      "texto": "slow dolly out away from the subject, camera moving straight back at constant speed, surroundings gradually revealed, subject staying in focus while getting smaller, ending on a wide view",
+      "mini": "mov-afasta"
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["Panorâmica", "Panorâmica", "Pan", "Panorámica"],
+      "texto": "smooth horizontal pan from left to right, camera rotating on a fixed point, constant speed, level horizon, the scene revealed little by little, natural motion blur",
+      "mini": "mov-panoramica"
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["De baixo para cima", "De baixo para cima", "Tilt up", "De abajo hacia arriba"],
+      "texto": "slow vertical tilt from bottom to top, camera fixed in place and rotating upward, starting on the lower details and ending on the full height of the subject, constant speed",
+      "mini": "mov-tilt"
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["Travelling lateral", "Travelling lateral", "Side tracking", "Travelling lateral"],
+      "texto": "lateral tracking shot, camera moving sideways on a rail parallel to the subject, same distance and same pace as the subject, foreground objects passing close to the lens, clear parallax between the layers",
+      "mini": "mov-lateral"
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["Órbita", "Órbita", "Orbit", "Órbita"],
+      "texto": "orbit shot, camera circling the subject in a smooth arc at constant distance, subject always centered and in focus, background sliding behind it, steady height and speed",
+      "mini": "mov-orbita"
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["Grua subindo", "Grua a subir", "Crane up", "Grúa subiendo"],
+      "texto": "crane shot, camera rising vertically from eye level to a high viewpoint, gently tilting down to keep the subject in frame, the environment opening up all around, slow and majestic movement",
+      "mini": "mov-grua"
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["Drone avançando", "Drone a avançar", "Drone fly forward", "Dron avanzando"],
+      "texto": "aerial drone shot flying forward at a steady height, smooth stabilized movement, landscape passing below, level horizon, wide view with a strong sense of scale",
+      "mini": "mov-drone"
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["Câmera na mão", "Câmara na mão", "Handheld", "Cámara en mano"],
+      "texto": "handheld camera, light natural shake and small reframings, operator following the action closely, spontaneous documentary feeling, subject always readable, no abrupt jumps",
+      "mini": "mov-mao"
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["Seguindo por trás", "A seguir por trás", "Follow from behind", "Siguiendo por detrás"],
+      "texto": "follow shot from behind, stabilized camera moving at the pace of the subject, constant distance, subject centered, the path and the surroundings unfolding ahead",
+      "mini": "mov-segue"
+    },
+    {
+      "grupo": "movimento",
+      "nome": "Dolly zoom",
+      "texto": "dolly zoom effect, camera moving back while the lens zooms in, subject staying the same size, background visibly compressing behind it, slow and unsettling",
+      "mini": "mov-dolly-zoom"
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["Câmera lenta", "Câmara lenta", "Slow motion", "Cámara lenta"],
+      "texto": "slow motion, action filmed at 120 fps and played back at 24 fps, every small movement visible, hair, fabric and droplets floating, smooth and weightless rhythm",
+      "mini": "mov-lenta",
+      "tipo": "ritmo"
+    },
+    {
+      "grupo": "movimento",
+      "nome": "Time-lapse",
+      "texto": "time-lapse, hours passing in a few seconds, clouds and shadows sweeping across the scene, lights turning on, people and cars as quick streaks",
+      "mini": "mov-timelapse",
+      "tipo": "ritmo"
+    },
+    {
+      "grupo": "movimento",
+      "nome": ["Plano-sequência", "Plano-sequência", "One take", "Plano secuencia"],
+      "texto": "one continuous take without any cut, camera and subject moving together from beginning to end, natural timing, no scene change, no fade",
+      "mini": "mov-sequencia",
+      "tipo": ""
+    }
   ]
 }

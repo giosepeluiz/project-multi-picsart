@@ -22,7 +22,7 @@ const VERSAO: u32 = 2;
 pub const MAX_BYTES: u64 = 64 * 1024 * 1024;
 
 /// Preferências que valem no PC e no celular, com os valores aceitos.
-pub const PREFERENCIAS: [(&str, &[&str]); 7] = [
+pub const PREFERENCIAS: [(&str, &[&str]); 8] = [
     ("tema", &["sistema", "claro", "escuro"]),
     ("fonte", &["pequeno", "medio", "grande", "muito-grande"]),
     ("idioma", &["sistema", "pt-BR", "pt-PT", "en", "es"]),
@@ -30,6 +30,7 @@ pub const PREFERENCIAS: [(&str, &[&str]); 7] = [
     ("ultimoFormato", &["original", "png", "jpeg-baixa", "jpeg-media", "jpeg-alta", "webp", "pdf", "jxl"]),
     ("memoria", &["15", "30", "60", "nunca"]),
     ("atualizar", &["sim", "nao"]),
+    ("blocosImagens", &["sim", "nao"]),
 ];
 pub fn aceita(chave: &str, valor: &str) -> bool {
     PREFERENCIAS.iter().any(|(k, v)| *k == chave && v.contains(&valor))
@@ -435,7 +436,7 @@ mod testes {
             assert_eq!((d.apelido.as_deref(), d.pacote.perfis.len(), d.pacote.prompts.len(), d.historico.len(), d.fotos.len()), (Some("Loja"), 4, 3, 1, 1));
             assert_eq!(d.pacote.perfis.iter().find(|p| p.id == d.inicio).unwrap().nome, "Rápido");
             assert_eq!(d.pacote.prompts[0].valores["material"][0], "granito");
-            assert_eq!((t.blocos.len(), t.etiquetas.len(), &d.fotos[0].etiquetas[..], d.fotos[0].criado_em), (24, 2, &[2][..], 5));
+            assert_eq!((t.blocos.len(), t.etiquetas.len(), &d.fotos[0].etiquetas[..], d.fotos[0].criado_em), (98, 2, &[2][..], 5));
         }
         // Tudo em uma conta só: o que ela já tinha fica.
         juntar(&mut para, &lido, Some(1)).unwrap();

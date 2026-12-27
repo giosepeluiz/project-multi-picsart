@@ -8,11 +8,14 @@ mod imagem;
 #[path = "../../../src-tauri/src/jxl.rs"]
 #[allow(dead_code)]
 mod jxl;
+#[path = "../../../src-tauri/src/reducao.rs"]
+mod reducao;
 
 use formatos::{Aviso, Formato};
+use reducao::{medidas, Reducao};
 use jni::{
     objects::{JClass, JString},
-    sys::{jlong, jstring},
+    sys::{jint, jlong, jstring},
     JNIEnv,
 };
 use serde_json::json;
@@ -26,12 +29,13 @@ fn conferir(caminho: &str, nome: &str, esperado: i64) -> Result<serde_json::Valu
     Ok(json!({ "nome": o.nome, "extensao": imagem::extensao(o.formato), "largura": o.largura, "altura": o.altura, "bytes": o.bytes.len() }))
 }
 
-/// Grava em `destino` a versão pedida. `original` quando o próprio arquivo já serve.
-fn converter(origem: &str, destino: &str, formato: &str) -> Result<serde_json::Value, &'static str> {
+/// Grava em `destino` a versão pedida. `original` quando o próprio arquivo já serve. `menos`: quanto reduzir, em %, ou 0.
+fn converter(origem: &str, destino: &str, formato: &str, menos: u32) -> Result<serde_json::Value, &'static str> {
     let f = Formato::de(formato).ok_or("acao")?;
+    let reducao = if menos == 0 { None } else { Some(Reducao::try_from(menos)?) };
     let bytes = std::fs::read(origem).map_err(|_| "entrega")?;
     let o = imagem::conferir(String::new(), "", bytes, None)?;
-    let feito = f.converter(&o)?;
+    let feito = f.converter(&o, reducao)?;
     let aviso = match &feito {
         Some((_, Aviso::FundoBranco)) => "salvoBranco",
         Some((_, Aviso::OitoBits)) => "salvoOito",
@@ -40,7 +44,8 @@ fn converter(origem: &str, destino: &str, formato: &str) -> Result<serde_json::V
     if let Some((b, _)) = &feito {
         std::fs::write(destino, b).map_err(|_| "gravar")?;
     }
-    Ok(json!({ "original": feito.is_none(), "extensao": f.extensao(&o), "aviso": aviso }))
+    let (largura, altura) = medidas(&o, reducao);
+    Ok(json!({ "original": feito.is_none(), "extensao": f.extensao(&o), "aviso": aviso, "largura": largura, "altura": altura }))
 }
 
 /// Resposta em texto: o resultado, ou `{"erro": "..."}`. Uma falha aqui nunca derruba o app.
@@ -60,9 +65,9 @@ pub extern "system" fn Java_com_giosepeluiz_multipicsart_imagem_Nativo_conferir(
 }
 
 #[no_mangle]
-pub extern "system" fn Java_com_giosepeluiz_multipicsart_imagem_Nativo_converter(mut env: JNIEnv, _: JClass, origem: JString, destino: JString, formato: JString) -> jstring {
+pub extern "system" fn Java_com_giosepeluiz_multipicsart_imagem_Nativo_converter(mut env: JNIEnv, _: JClass, origem: JString, destino: JString, formato: JString, menos: jint) -> jstring {
     let (o, d, f) = (texto(&mut env, &origem), texto(&mut env, &destino), texto(&mut env, &formato));
-    responder(&mut env, || converter(&o, &d, &f))
+    responder(&mut env, || converter(&o, &d, &f, u32::try_from(menos).map_err(|_| "acao")?))
 }
 
 #[cfg(test)]
@@ -79,13 +84,17 @@ mod testes {
         assert_eq!((v["nome"].as_str(), v["largura"].as_u64(), v["altura"].as_u64()), (Some("foto ação.png"), Some(64), Some(48)));
         assert_eq!(conferir(&em("a.bin"), "x", 3).unwrap_err(), "tamanho");
         for (f, ext, aviso) in [("jpeg-alta", "jpg", "salvoBranco"), ("webp", "webp", "salvo"), ("pdf", "pdf", "salvoBranco"), ("jxl", "jxl", "salvo")] {
-            let v = converter(&em("a.bin"), &em(f), f).unwrap();
+            let v = converter(&em("a.bin"), &em(f), f, 0).unwrap();
             assert_eq!((v["extensao"].as_str(), v["aviso"].as_str(), v["original"].as_bool()), (Some(ext), Some(aviso), Some(false)));
             assert!(std::fs::metadata(em(f)).unwrap().len() > 50);
         }
-        assert_eq!(converter(&em("a.bin"), &em("png"), "png").unwrap()["original"], true);
+        assert_eq!(converter(&em("a.bin"), &em("png"), "png", 0).unwrap()["original"], true);
         assert!(!std::path::Path::new(&em("png")).exists());
-        assert_eq!(converter(&em("a.bin"), &em("x"), "exe").unwrap_err(), "acao");
+        let v = converter(&em("a.bin"), &em("menor"), "original", 25).unwrap();
+        assert_eq!((v["extensao"].as_str(), v["largura"].as_u64(), v["altura"].as_u64(), v["original"].as_bool()), (Some("png"), Some(48), Some(36), Some(false)));
+        assert_eq!(conferir(&em("menor"), "x", 0).unwrap()["largura"], 48);
+        assert_eq!(converter(&em("a.bin"), &em("x"), "png", 95).unwrap_err(), "acao");
+        assert_eq!(converter(&em("a.bin"), &em("x"), "exe", 0).unwrap_err(), "acao");
         std::fs::write(em("b.bin"), b"nada").unwrap();
         assert_eq!(conferir(&em("b.bin"), "x", 0).unwrap_err(), "formato");
         std::fs::remove_dir_all(pasta).unwrap();

@@ -1,10 +1,16 @@
 package com.giosepeluiz.multipicsart.tela
 
+import android.animation.ValueAnimator
+import android.graphics.ImageDecoder
+import android.graphics.drawable.AnimatedImageDrawable
+import android.widget.ImageView
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -45,6 +51,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -53,6 +60,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -69,9 +77,13 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
 import com.giosepeluiz.multipicsart.R
+import com.giosepeluiz.multipicsart.imagem.DoApp
 import com.giosepeluiz.multipicsart.imagem.Miniaturas
 import com.giosepeluiz.multipicsart.texto.t
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 val cinza @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 val borda @Composable get() = MaterialTheme.colorScheme.outlineVariant
@@ -142,11 +154,14 @@ fun Modifier.aoPerderFoco(f: () -> Unit): Modifier {
     return onFocusChanged { if (dentro && !it.isFocused) f(); dentro = it.isFocused }
 }
 
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun Cartao(modifier: Modifier = Modifier, marcado: Boolean = false, aoTocar: (() -> Unit)? = null, conteudo: @Composable ColumnScope.() -> Unit) {
+fun Cartao(modifier: Modifier = Modifier, marcado: Boolean = false, aoTocar: (() -> Unit)? = null, aoSegurar: Pair<String, () -> Unit>? = null, conteudo: @Composable ColumnScope.() -> Unit) {
     val c = MaterialTheme.colorScheme
     val linha = BorderStroke(if (marcado) 2.dp else 1.dp, if (marcado) c.primary else c.outlineVariant)
-    if (aoTocar == null) Surface(modifier.fillMaxWidth(), MaterialTheme.shapes.medium, c.surfaceContainer, border = linha) { Column(content = conteudo) }
+    if (aoSegurar != null) Surface(modifier.fillMaxWidth(), MaterialTheme.shapes.medium, c.surfaceContainer, border = linha) {
+        Column(Modifier.combinedClickable(onLongClickLabel = aoSegurar.first, onLongClick = aoSegurar.second) { aoTocar?.invoke() }, content = conteudo)
+    } else if (aoTocar == null) Surface(modifier.fillMaxWidth(), MaterialTheme.shapes.medium, c.surfaceContainer, border = linha) { Column(content = conteudo) }
     else Surface(aoTocar, modifier.fillMaxWidth(), shape = MaterialTheme.shapes.medium, color = c.surfaceContainer, border = linha) { Column(content = conteudo) }
 }
 
@@ -232,6 +247,18 @@ fun Miniatura(origem: Any?, descricao: String?, modifier: Modifier = Modifier, l
     Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant), Alignment.Center) {
         imagem?.let { Image(it.asImageBitmap(), descricao, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) } ?: reserva()
     }
+}
+
+/** A foto de exemplo de um bloco. As de movimento são minivídeos, que ficam parados para quem desligou as animações no sistema. */
+@Suppress("ProduceStateDoesNotAssignValue") // Engano do Lint, como acima.
+@Composable
+fun Exemplo(origem: DoApp, modifier: Modifier, lado: Int) {
+    val animado = origem.animado?.takeIf { ValueAnimator.areAnimatorsEnabled() } ?: return Miniatura(origem, null, modifier, lado)
+    val video by produceState<Result<AnimatedImageDrawable>?>(null, animado) { value = withContext(Dispatchers.IO) { runCatching { ImageDecoder.decodeDrawable(ImageDecoder.createSource(origem.arquivos, animado)) as AnimatedImageDrawable } } }
+    val v = video ?: return Box(modifier.background(MaterialTheme.colorScheme.surfaceVariant))
+    val d = v.getOrNull() ?: return Miniatura(origem, null, modifier, lado)
+    DisposableEffect(d) { d.start(); onDispose(d::stop) }
+    AndroidView({ ImageView(it).apply { scaleType = ImageView.ScaleType.CENTER_CROP } }, modifier.clipToBounds()) { it.setImageDrawable(d) }
 }
 
 /** Foto de quem está na conta, ou o número dela, com o anel da cor da conta. */

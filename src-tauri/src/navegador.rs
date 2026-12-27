@@ -233,7 +233,8 @@ fn script_lingua(idioma: &str) -> String {
 fn script_pagina(idioma: &str) -> String {
     let estrelas = include_str!("../../ui/estrelas.js").replace("export function", "function");
     let blocos = include_str!("../../ui/blocos.js").replace("export function", "function");
-    let pagina = include_str!("../pagina.js").replace("/* ESTRELAS */", &estrelas).replace("/* BLOCOS */", &blocos);
+    let opcoes = include_str!("../../ui/opcoes.js").replace("export function", "function");
+    let pagina = include_str!("../pagina.js").replace("/* ESTRELAS */", &estrelas).replace("/* BLOCOS */", &blocos).replace("/* OPCOES */", &opcoes);
     format!("{pagina}\nif (window.top === window) {{ {} }}", script_textos(idioma))
 }
 
@@ -346,7 +347,7 @@ mod testes {
     #[test]
     fn a_pagina_leva_as_estrelas_e_os_textos() {
         let s = super::script_pagina("pt-BR");
-        assert!(s.contains("function estrelas(mini = false)") && s.contains("function trocarBloco(") && !s.contains("ESTRELAS */") && !s.contains("BLOCOS */") && !s.contains("export function"));
+        assert!(s.contains("function estrelas(mini = false)") && s.contains("function trocarBloco(") && s.contains("function opcaoEmTexto(") && !s.contains("OPCOES */") && !s.contains("ESTRELAS */") && !s.contains("BLOCOS */") && !s.contains("export function"));
         assert!(s.contains("window.__multiPicsart?.textos("));
     }
 }

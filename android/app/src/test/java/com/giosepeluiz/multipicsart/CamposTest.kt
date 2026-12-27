@@ -134,5 +134,7 @@ class CamposTest {
     @Test fun `bloco inteiro no texto`() {
         assertTrue(temBloco("casa, luz suave, mármore", "luz suave"))
         assertFalse(temBloco("casa, luz suave da manhã", "luz suave"))
+        assertTrue(temBloco("casa, sombra leve, luz suave.", "luz suave, sombra leve"))
+        assertFalse(temBloco("casa, f/2.8, 16:9", "f/2") || temBloco("16:9", "16") || temBloco("casa", ""))
     }
 }

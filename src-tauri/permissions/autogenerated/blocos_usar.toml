@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-blocos-usar"
+description = "Enables the blocos_usar command without any pre-configured scope."
+commands.allow = ["blocos_usar"]
+
+[[permission]]
+identifier = "deny-blocos-usar"
+description = "Denies the blocos_usar command without any pre-configured scope."
+commands.deny = ["blocos_usar"]

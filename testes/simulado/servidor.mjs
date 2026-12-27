@@ -9,14 +9,20 @@ const [pasta, porta] = [process.argv[2], Number(process.argv[3] || 8443)];
 const ATRASO = Number(process.env.MP_ATRASO || 0);
 const ler = (n) => fs.readFileSync(path.join(pasta, n));
 const IMAGENS = { pequena: ['previa.png', 'image/png'], grande: ['grande.jpg', 'image/jpeg'], alfa: ['alfa.png', 'image/png'], falso: ['falso.jpg', 'image/jpeg'], cortado: ['grande.jpg', 'image/jpeg'] };
+// Não toca: serve para conferir os botões e se o arquivo baixado é o original.
+const FILME = Buffer.concat([Buffer.from('0000001866747970', 'hex'), Buffer.from('mp42'), Buffer.alloc(300000, 'quadro')]);
 
-const arquivos = () => Object.entries(IMAGENS).map(([id, [f]]) => ({
+const VIDEO = {
+  id: 'filme', name: 'ondas', sourceUrl: process.env.MP_FILME || 'https://gcdn.picsart.com/orig/filme.mp4', sizeInBytes: FILME.length, preview: { url: 'https://gcdn.picsart.com/previa/filme?r=480', width: 720, height: 480 },
+  attributes: [{ property: 'model', value: 'seedance-2.5' }, { property: 'aiSDKPayload', value: JSON.stringify({ prompt: 'Ondas ao pôr do sol', resolution: '1080p', aspectRatio: '16:9', duration: 10, generateAudio: true, draft: false, imageUrls: { first: 'https://cdn.picsart.com/x' } }) }],
+};
+const arquivos = () => [...Object.entries(IMAGENS).map(([id, [f]]) => ({
   id, name: id === 'grande' ? '../bancada ação' : id, sourceUrl: `https://gcdn.picsart.com/orig/${id}`,
   sizeInBytes: ler(f).length + (id === 'cortado' ? 7 : 0),
   preview: { url: `https://gcdn.picsart.com/previa/${id}?type=webp&to=min&r=480`, width: 720, height: 480 },
   // A ficha da geração, no formato do site. Só uma foto tem, para testar as duas situações.
   attributes: id === 'grande' ? [{ property: 'model', value: 'gemini-nano-banana-3' }, { property: 'aiSDKPayload', value: JSON.stringify({ prompt: 'Uma xícara de café\nluz da manhã', resolution: '8K', aspectRatio: '3:4', draftTask: 'codigo-interno', imageUrls: ['https://cdn.picsart.com/x'] }) }] : [],
-}));
+})), VIDEO];
 
 // Campo de geração como o do site: o estado só existe no React, a lista curta não tem todos os modelos,
 // cada modelo tem as suas opções e tudo volta ao padrão do site a cada abertura.
@@ -24,25 +30,34 @@ const GERACAO = `
 const T=i=>q('[data-testid="'+i+'"]');
 const MODELOS={'gemini-nano-banana-3':['Nano Banana 3',{resolution:['1K','2K','4K','8K'],aspectRatio:['16:9','1:1','3:4','auto']},{thinkingLevel:['minimal','medium','high'],task:['auto','upscale'],background:['auto','opaque','transparent']}],
  'gemini-3.1-flash-image':['Nano Banana 2',{resolution:['1K','2K','4K'],aspectRatio:['16:9','1:1','auto']},{thinkingLevel:['minimal','high']}],
- 'raro-v4':['Modelo Raro',{resolution:['1K','2K'],aspectRatio:['16:9','1:1']},{}]};
-let modo='video',modelo='gemini-3.1-flash-image',ctx={prompt:'',count:1},janela='',avancado=false;
+ 'raro-v4':['Modelo Raro',{resolution:['1K','2K'],aspectRatio:['16:9','1:1']},{}],
+ 'seedance-2.5':['Seedance 2.5',{resolution:['480p','720p','1080p'],aspectRatio:['16:9','9:16','auto']},{colorDepth:['8','10']},{duration:15,generateAudio:true,draft:false,omniReferenceTaskType:'auto'}],
+ 'veo-3.1':['Veo 3.1',{duration:[4,6,8],resolution:['720p','1080p'],aspectRatio:['16:9','9:16']},{},{generateAudio:true}]};
+// O 4º item é só dos modelos de vídeo: duração pelo campo, e as chaves de áudio e rascunho, que ficam fora da janela de opções.
+const doVideo=m=>!!MODELOS[m][3];
+let modo='video',modelo='seedance-2.5',ultimo={image:'gemini-3.1-flash-image',video:modelo},ctx={prompt:'',count:1},quantos=1,janela='',avancado=false;
 const barra=T('prompt-bar-v2');
 const raiz={stateNode:{}};const velha={stateNode:barra,return:raiz,memoizedProps:{children:[{props:{context:{prompt:'VELHO',count:9}}}]}};const fibra={stateNode:barra,return:raiz};
 raiz.child=fibra;raiz.stateNode.current=raiz;barra.__reactFiber$teste=velha;
-const trocar=m=>{modelo=m;const d={...MODELOS[m][1],...MODELOS[m][2]};const n={prompt:ctx.prompt,count:ctx.count};for(const k in d)n[k]=d[k].includes(ctx[k])?ctx[k]:d[k][0];ctx=n};
+const trocar=m=>{modelo=m;ultimo[modo]=m;const d={...MODELOS[m][1],...MODELOS[m][2]};quantos=ctx.count??quantos;const n={prompt:ctx.prompt,...(doVideo(m)?{}:{count:quantos})};for(const k in d)n[k]=d[k].includes(ctx[k])?ctx[k]:d[k][0];ctx={...n,...MODELOS[m][3]}};
+let antesDoRascunho='';
+const chave=(id,k,f)=>{const b=T(id);b.hidden=!(k in ctx);b.setAttribute('aria-checked',!!ctx[k]);b.onclick=()=>setTimeout(()=>{ctx={...ctx,[k]:!ctx[k]};f?.();desenha()},20)};
 const desenha=()=>{fibra.memoizedProps={children:[null,[{props:{children:{props:{context:ctx}}}}]]};
- history.replaceState(0,'','?model='+(modo=='image'?modelo:'seedance')+'&mode='+modo);
+ history.replaceState(0,'','?model='+modelo+'&mode='+modo);
+ chave('spec-audio','generateAudio');chave('spec-draft','draft',()=>{if(ctx.draft){antesDoRascunho=ctx.resolution;ctx.resolution='480p'}else ctx.resolution=antesDoRascunho||ctx.resolution});
  for(const m of ['video','image'])T('mode-tab-'+m).setAttribute('aria-selected',modo==m);
- T('model-selector').textContent=MODELOS[modelo]?.[0]||modelo;T('spec-params').textContent=ctx.resolution+' '+ctx.aspectRatio;T('count-value').textContent=ctx.count;
+ T('model-selector').textContent=MODELOS[modelo]?.[0]||modelo;T('spec-params').textContent=ctx.resolution+' '+ctx.aspectRatio;T('count-value').textContent=ctx.count??'';for(const i of ['count-value','count-increment','count-decrement'])T(i).hidden=!('count' in ctx);
  const J=q('#janela');J.replaceChildren();
  if(janela=='opcoes'){J.innerHTML='<div id=pop data-testid=settings-popover></div>';const p=J.firstChild;
   const grupo=(pre,o)=>{for(const k in o)for(const v of o[k]){const b=document.createElement('button');b.dataset.testid=pre+'-option-'+k+'-'+v;b.setAttribute('aria-pressed',ctx[k]==v);b.textContent=v;b.onclick=()=>setTimeout(()=>{ctx={...ctx,[k]:v};desenha()},20);p.append(b)}};
-  grupo('settings',MODELOS[modelo][1]);const a=document.createElement('button');a.dataset.testid='settings-advanced-toggle';a.setAttribute('aria-expanded',avancado);a.textContent='Advanced';a.onclick=()=>{avancado=!avancado;desenha()};p.append(a);if(avancado)grupo('advanced',MODELOS[modelo][2])}
+  grupo('settings',MODELOS[modelo][1]);
+  if(MODELOS[modelo][3]?.duration){const i=document.createElement('input');i.dataset.testid='duration-input';i.value=ctx.duration;i.oninput=()=>{ctx={...ctx,duration:Number(i.value)};desenha()};p.append(i)}
+  const a=document.createElement('button');a.dataset.testid='settings-advanced-toggle';a.setAttribute('aria-expanded',avancado);a.textContent='Advanced';a.onclick=()=>{avancado=!avancado;desenha()};p.append(a);if(avancado)grupo('advanced',MODELOS[modelo][2])}
  if(janela=='modelos'){J.innerHTML='<div id=modelos data-testid=model-dropdown><input data-testid=model-dropdown-search><div></div></div>';const l=J.querySelector('#modelos>div'),i=J.querySelector('input');
-  const lista=()=>{l.replaceChildren();for(const m in MODELOS){if(i.value?!MODELOS[m][0].toLowerCase().includes(i.value.toLowerCase()):m=='raro-v4')continue;const d=document.createElement('div');d.id='model-dropdown-row-'+m;d.innerHTML='<button data-testid=model-card></button>';d.firstChild.textContent=MODELOS[m][0];d.firstChild.onclick=()=>{janela='';setTimeout(()=>{trocar(m);desenha()},60)};l.append(d)}};i.oninput=lista;lista()}
+  const lista=()=>{l.replaceChildren();for(const m in MODELOS){if(doVideo(m)!=(modo=='video'))continue;if(i.value?!MODELOS[m][0].toLowerCase().includes(i.value.toLowerCase()):m=='raro-v4')continue;const d=document.createElement('div');d.id='model-dropdown-row-'+m;d.innerHTML='<button data-testid=model-card></button>';d.firstChild.textContent=MODELOS[m][0];d.firstChild.onclick=()=>{janela='';setTimeout(()=>{trocar(m);desenha()},60)};l.append(d)}};i.oninput=lista;lista()}
 };
 trocar(modelo);desenha();
-for(const m of ['video','image'])T('mode-tab-'+m).onclick=()=>{modo=m;desenha()};
+for(const m of ['video','image'])T('mode-tab-'+m).onclick=()=>{modo=m;janela='';trocar(ultimo[m]);desenha()};
 const abre=n=>()=>{janela=janela==n?'':n;avancado=false;desenha()};T('spec-params').onclick=abre('opcoes');T('model-selector').onclick=abre('modelos');
 T('count-increment').onclick=()=>{ctx={...ctx,count:Math.min(4,ctx.count+1)};desenha()};T('count-decrement').onclick=()=>{ctx={...ctx,count:Math.max(1,ctx.count-1)};desenha()};
 const E=T('prompt-editor');
@@ -64,9 +79,21 @@ window.versao='rail';window.baixouSite=0;window.pop=null;
 window.animou=0;const TEXTOS='<div data-testid=heading-wrapper><h2 data-testid=file-name style="margin:0">bancada-de-marmore-com-xicara</h2><p>25 Dec 2026</p><span data-testid=panel-model-row>Nano Banana 3</span></div>',PROMPT='<section><header class=lin><h3>Prompt</h3><button data-testid=prompt-copy>c</button></header><p>Uma xicara de cafe sobre uma bancada de marmore branco, luz da manha</p></section><ul style="margin:0"><li>8K</li><li>JPEG</li><li>9984 x 6656</li></ul>';
 const menuDe=(id,itens,estilo,onde)=>{const a=T(id);if(a){a.remove();return}const p=document.createElement('div');p.className='pop';p.dataset.testid=id;p.style.cssText=estilo;for(const x of itens){const b=document.createElement('button');b.textContent=x;if(id=='generation-use-menu-popover')b.dataset.testid='generation-action-'+x.toLowerCase().replace(/ /g,'-');b.style.cssText='display:block;width:100%;height:36px;padding:0 12px;border-radius:10px;background:none;text-align:left';b.onclick=()=>{baixouSite++;p.remove()};p.append(b)}onde.append(p)};
 window.atrasoFoto=0;
+const q2=(F)=>{const r=F.querySelector('[data-testid=file-preview-root]');r.querySelector('[data-testid=heading-wrapper]').remove();return r.innerHTML};
+// A outra tela de foto do site no celular: uma folha com os três pontos no alto, sem seta de formatos e sem botão de fechar.
+const PONTOS='<div data-testid=three-dot-dropdown-container style="position:relative"><button data-testid=three-dot-button>...</button></div>';
+const naFolha=(F,dentro)=>{F.innerHTML='<div data-testid=item-preview-sheet role=dialog style="position:fixed;inset:32px 0 0;background:#181818"><div data-testid=overlay style="position:absolute;left:0;right:0;top:-32px;height:44px"></div><div style="position:absolute;inset:12px 0 0;overflow-y:auto"><div data-testid=file-preview-root style="position:relative;inset:auto;display:flex;flex-direction:column;gap:12px;padding:0 12px 24px">'+dentro+'</div></div></div>';
+ document.body.append(F);T('overlay').onclick=()=>F.remove();T('three-dot-button').onclick=()=>{const p=T('dropdown-container');if(p){p.remove();return}const d=document.createElement('div');d.dataset.testid='dropdown-container';d.style.cssText='position:absolute;right:0;top:36px;background:#333';d.innerHTML='<button data-testid=dropdown-item>Rename</button>';T('three-dot-dropdown-container').append(d)}};
+// Vídeo aberto, como no real: sem foto no lugar da foto, sem Copiar e com o prompt fora de uma seção.
+window.abrirVideo=()=>{q('#fundo')?.remove();const F=document.createElement('div');F.id='fundo';F.dataset.v='current';
+ F.innerHTML='<div data-testid=file-preview-root><div data-testid=image-holder><video id=aberto src="https://gcdn.picsart.com/orig/filme.mp4" poster="https://gcdn.picsart.com/previa/filme?r=1440" style="width:100%;height:100%"></video></div><div data-testid=content-wrapper><div data-testid=heading-wrapper><h2 data-testid=file-name style="margin:0">ondas</h2></div><div class=col style="gap:16px;min-height:0"><div class=col style="flex:1;overflow:auto"><div><div class=lin><h3>Prompt</h3><button data-testid=prompt-copy>c</button></div><p>Ondas ao por do sol</p></div></div><div class=col style="margin-top:auto"><button data-testid=generation-action-extend style="background:#e55cf5;color:#000">'+ic('video')+'Extend</button><button data-testid=generation-action-recreate>'+ic('recriar')+'Recreate</button><div class=lin><button data-testid=generation-use-menu>'+ic('usar')+'Use video</button><button data-testid=generation-download>'+ic('baixar')+'Download</button></div></div></div></div></div>';
+ if(versao=='folha')naFolha(F,'<div data-testid=heading-wrapper class=lin><h2 data-testid=file-name style="flex:1;margin:0">ondas</h2>'+PONTOS+'</div>'+q2(F));
+ document.body.append(F);T('generation-download').onclick=()=>{baixouSite++}};
 window.abrirFoto=(u)=>{q('#fundo')?.remove();const F=document.createElement('div');F.id='fundo';F.dataset.v=versao;
  if(atrasoFoto){const ms=atrasoFoto;atrasoFoto=0;F.innerHTML='<div data-testid=file-preview-root data-panel-preview></div>';document.body.append(F);setTimeout(()=>abrirFoto(u),ms);return}
- const foto='<img id=aberta draggable=false>',acoes='<button data-testid=generation-action-video style="background:#e55cf5;color:#000">'+ic('video')+'Animate</button><button data-testid=generation-action-recreate>'+ic('recriar')+'Recreate</button>';
+ const foto='<img id=aberta draggable=false'+(versao=='folha'?' style="width:100%"':'')+'>',acoes='<button data-testid=generation-action-video style="background:#e55cf5;color:#000">'+ic('video')+'Animate</button><button data-testid=generation-action-recreate>'+ic('recriar')+'Recreate</button>';
+ if(versao=='folha'){naFolha(F,'<div data-testid=heading-wrapper class=lin><h2 data-testid=file-name style="flex:1;margin:0">bancada</h2>'+PONTOS+'</div><div data-testid=image-holder>'+foto+'</div><div data-testid=content-wrapper style="width:auto"><div class=col style="gap:16px"><div class=col>'+PROMPT+'</div><div class=col style="gap:8px"><div class=lin>'+acoes+'</div><div class=lin><button data-testid=generation-use-menu style="flex:1">'+ic('usar')+'Use photo</button><span style="display:flex"><button data-testid=generation-download>'+ic('baixar')+'</button></span></div></div></div></div>');
+  T('generation-download').onclick=()=>{baixouSite++};for(const i of F.querySelectorAll('img'))i.src=u;return}
  F.innerHTML=versao=='rail'
  ?'<div data-testid=file-preview-root data-panel-preview><div style="position:absolute;inset:0"><img class=desfoque style="position:absolute;inset:0;width:100%;height:100%;opacity:.2"><div data-testid=image-holder style="position:absolute;left:16px;right:400px;top:16px;display:flex;align-items:center;justify-content:center">'+foto+'</div></div><aside data-testid=content-wrapper><div class=lin style="flex:none"><div class=lin id=dl style="gap:0"><button data-testid=generation-download style="width:130px">'+ic('baixar')+'Download</button><div style="position:relative" id=dlm><button data-testid=generation-download-options style="width:40px">v</button></div></div><span style="flex:1"></span><button data-testid=panel-close>x</button></div><div style="flex:1;min-height:0;overflow-y:auto"><div class=col style="gap:20px">'+TEXTOS+PROMPT+'</div></div><div class=col style="flex:none">'+acoes+'<div class=lin data-testid=action-footer-row><div style="position:relative;flex:1" id=um><button data-testid=generation-use-menu style="width:100%">'+ic('usar')+'Use photo</button></div><div style="flex:auto"><button data-testid=edit-media-button style="width:100%">'+ic('ferramentas')+'Tools</button></div></div></div><div data-testid=generation-reactions style="flex:none;height:45px">How do you like the result?</div></aside></div>'
  :'<div data-testid=file-preview-root><div data-testid=image-holder>'+foto+'</div><div data-testid=content-wrapper>'+TEXTOS+'<div class=col style="gap:16px;min-height:0"><div class=col style="flex:1;overflow:auto">'+PROMPT+'</div><div class=col style="margin-top:auto"><div class=col id=bb><div style="display:contents">'+acoes+'</div><div class=lin><button data-testid=generation-use-menu>'+ic('usar')+'Use photo</button><span style="display:inline-flex"><button data-testid=generation-download>'+ic('baixar')+'Download</button></span></div></div></div></div></div></div>';
@@ -85,7 +112,7 @@ const PAGINA = `<!doctype html><meta charset=utf-8><meta name=viewport content="
 <div><div data-testid=prompt-panel-shell><div data-testid=prompt-bar-v2 id=barra>
 <div data-testid=prompt-editor id=editor class="max-h-[160px]" contenteditable=plaintext-only role=textbox></div>
 <div><button data-testid=mode-tab-video role=tab aria-selected=true>Video</button><button data-testid=mode-tab-image role=tab aria-selected=false>Image</button>
-<button data-testid=model-selector></button><button data-testid=spec-params></button><button data-testid=count-decrement>-</button><span data-testid=count-value></span><button data-testid=count-increment>+</button>
+<button data-testid=model-selector></button><button data-testid=spec-params></button><button data-testid=spec-audio role=switch>Audio</button><button data-testid=spec-draft role=switch>Draft</button><button data-testid=count-decrement>-</button><span data-testid=count-value></span><button data-testid=count-increment>+</button>
 <button data-testid=generate-button>Generate</button></div></div></div><div id=janela></div><div id=visor></div></div></div></div><div id=pnWrapper><div id=pnCard style="position:fixed;z-index:999999;left:0;top:0;width:300px;height:150px;background:#000">Turn On Notifications</div></div><div data-testid=special-offer-popup style="position:fixed;inset:0;z-index:1001;background:#000c">Oferta</div><div data-testid=banner-content id=anuncio><button data-testid=promo-top-banner-button>Claim offer</button></div>
 <script nonce=x>
 const q=s=>document.querySelector(s);
@@ -107,7 +134,7 @@ fetch('https://api.picsart.com/gw-v2/cloud-storage/v1/me/files').then(r=>r.json(
   // Como na grade real: cada foto numa moldura posicionada, do tamanho dela.
   const m=document.createElement('div');m.className='relative';m.style.cssText='position:relative;display:inline-block;vertical-align:bottom;margin-right:4px';m.append(i);q('#grade').append(m);
   if(f.id==='grande'){const p=new Image(24,24);p.src=f.preview.url;p.id='pasta';const n=m.cloneNode();n.append(p);menu.append(n)}
-  i.onclick=()=>abrirFoto(f.preview.url.replace('r=480','r=1440'));
+  i.onclick=()=>f.id==='filme'?abrirVideo():abrirFoto(f.preview.url.replace('r=480','r=1440'));
  }});
 </script>`;
 
@@ -123,9 +150,10 @@ https.createServer({ key: ler('chave.pem'), cert: ler('cert.pem') }, (req, res) 
     return res.end(JSON.stringify({ status: 'success', response }));
   }
   if (host === 'api.picsart.com') { res.writeHead(200, { ...cors, 'content-type': 'application/json' }); return res.end(JSON.stringify({ response: arquivos() })); }
+  if (host === 'gcdn.picsart.com' && p[1] === 'filme.mp4') { if (req.headers['sec-fetch-dest'] !== 'video') console.log('orig filme'); res.writeHead(200, { ...cors, 'content-type': 'video/mp4' }); return res.end(FILME); }
   if (host === 'gcdn.picsart.com' && p[0] === 'orig') { const [f, t] = IMAGENS[p[1]]; console.log('orig', p[1]); return setTimeout(() => { res.writeHead(200, { ...cors, 'content-type': t }); res.end(ler(f)); }, ATRASO); }
   if (host === 'gcdn.picsart.com') { res.writeHead(200, { ...cors, 'content-type': 'image/png' }); return res.end(ler('previa.png')); }
   // Política parecida com a de um site real: bloqueia estilo e conexão de fora.
-  res.writeHead(200, { 'content-type': 'text/html', 'content-security-policy': "default-src 'self'; script-src 'nonce-x'; style-src 'self' 'unsafe-inline'; img-src https://*.picsart.com; connect-src https://*.picsart.com" });
+  res.writeHead(200, { 'content-type': 'text/html', 'content-security-policy': "default-src 'self'; script-src 'nonce-x'; style-src 'self' 'unsafe-inline'; img-src https://*.picsart.com; media-src https://*.picsart.com; connect-src https://*.picsart.com" });
   setTimeout(() => res.end(PAGINA), ATRASO);
 }).listen(porta, '127.0.0.1', () => console.log('pronto'));

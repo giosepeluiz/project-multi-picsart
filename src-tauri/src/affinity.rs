@@ -178,7 +178,7 @@ fn exportar(app: &AppHandle, s: &State<App>) -> R<Vec<u8>> {
     })?;
     let png = std::fs::read(&arquivo.0).map_err(|_| "affinity_exportar")?;
     let o = imagem::conferir("affinity".into(), "affinity", png, None)?;
-    let (jpeg, _) = Formato::JpegAlta.converter(&o)?.ok_or("converter")?;
+    let (jpeg, _) = Formato::JpegAlta.converter(&o, None)?.ok_or("converter")?;
     Ok(jpeg)
 }
 
@@ -273,7 +273,7 @@ impl Temporario {
     fn gravar(mesa: &Path, o: &Original) -> R<Self> {
         // O Affinity pode não seguir a rotação EXIF: nesse caso entrega os pixels já girados.
         let girada = imagem::orientacao(&o.bytes, o.formato) != Orientation::NoTransforms;
-        let png = if girada { Formato::Png.converter(o)?.map(|(b, _)| b) } else { None };
+        let png = if girada { Formato::Png.converter(o, None)?.map(|(b, _)| b) } else { None };
         let ext = if png.is_some() { "png" } else { imagem::extensao(o.formato) };
         let t = Self::novo(mesa, ext)?;
         let gravou = std::fs::OpenOptions::new()

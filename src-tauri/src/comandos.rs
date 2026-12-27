@@ -7,7 +7,9 @@ use crate::{
     formatos::{Aviso, Formato},
     fotos, geracao,
     imagem::Original,
-    memoria, navegador, tudo, App,
+    memoria, navegador,
+    reducao::{medidas, Reducao},
+    tudo, App,
 };
 use serde::Serialize;
 use serde_json::{json, Value};
@@ -227,6 +229,7 @@ pub fn aplicar_preferencia(app: &AppHandle, s: &App, chave: &str, valor: &str) -
             nas_contas(app, &format!("{}window.__multiPicsart?.linguaMudou();", navegador::script_textos(valor)));
         }
         "formato" => nas_contas(app, &navegador::script_formatos(s)),
+        "blocosImagens" => geracao::avisar_painel(app),
         _ => {}
     }
     Ok(())
@@ -349,9 +352,20 @@ fn com_entregas<T>(w: &Webview, s: &State<App>, f: impl FnOnce(&mut Entregas, &s
     f(&mut s.entregas.lock().unwrap(), w.label())
 }
 
+/// O número da entrega, ou as medidas quando o original já está guardado.
+#[derive(Serialize)]
+#[serde(untagged)]
+pub enum Inicio {
+    Entrega(u32),
+    Pronto(Medidas),
+}
+
 #[tauri::command]
-pub fn entrega_inicio(w: Webview, s: State<App>, url: String, nome: String, bytes: Option<u64>) -> R<Option<u32>> {
-    com_entregas(&w, &s, |e, dono| e.iniciar(dono, &url, &nome, bytes))
+pub fn entrega_inicio(w: Webview, s: State<App>, url: String, nome: String, bytes: Option<u64>) -> R<Inicio> {
+    com_entregas(&w, &s, |e, dono| match e.iniciar(dono, &url, &nome, bytes)? {
+        Some(id) => Ok(Inicio::Entrega(id)),
+        None => e.pronto(dono, &url).map(|o| Inicio::Pronto(medidas(&o, None).into())).ok_or("entrega"),
+    })
 }
 
 #[tauri::command(async)]
@@ -364,15 +378,15 @@ pub struct Medidas {
     largura: u32,
     altura: u32,
 }
-impl From<&Original> for Medidas {
-    fn from(o: &Original) -> Self {
-        Medidas { largura: o.largura, altura: o.altura }
+impl From<(u32, u32)> for Medidas {
+    fn from((largura, altura): (u32, u32)) -> Self {
+        Medidas { largura, altura }
     }
 }
 
 #[tauri::command(async)]
 pub fn entrega_fim(w: Webview, s: State<App>, id: u32) -> R<Medidas> {
-    com_entregas(&w, &s, |e, dono| e.terminar(dono, id).map(|o| Medidas::from(&*o)))
+    com_entregas(&w, &s, |e, dono| e.terminar(dono, id).map(|o| medidas(&o, None).into()))
 }
 
 #[tauri::command]
@@ -388,39 +402,47 @@ pub fn original(w: &Webview, s: &State<App>, url: &str) -> R<Arc<Original>> {
 }
 
 #[tauri::command(async)]
-pub fn copiar(app: AppHandle, w: Webview, s: State<App>, url: String, previa: Option<String>) -> R<Medidas> {
+pub fn copiar(app: AppHandle, w: Webview, s: State<App>, url: String, reducao: Option<Reducao>, previa: Option<String>) -> R<Medidas> {
     let conta = conta_de(&w)?;
     let o = original(&w, &s, &url)?;
-    area::copiar(&app, &o)?;
-    s.copias.lock().unwrap().guardar(conta, o.clone(), previa.filter(|p| crate::imagem::validar_url(p).is_ok()));
+    area::copiar(&app, &o, reducao)?;
+    s.copias.lock().unwrap().guardar(conta, o.clone(), reducao, previa.filter(|p| crate::imagem::validar_url(p).is_ok()));
     crate::geracao::avisar_painel(&app);
-    Ok(Medidas::from(&*o))
+    Ok(medidas(&o, reducao).into())
 }
 
 /// Grava onde a pessoa escolher, no formato pedido ou no preferido. `None` quando ela cancela;
 /// senão, o nome do aviso a mostrar.
 #[tauri::command]
-pub async fn baixar(app: AppHandle, w: Webview, s: State<'_, App>, url: String, formato: Option<Formato>) -> R<Option<&'static str>> {
+pub async fn baixar(
+    app: AppHandle, w: Webview, s: State<'_, App>, url: String, formato: Option<Formato>, reducao: Option<Reducao>,
+) -> R<Option<&'static str>> {
     let o = original(&w, &s, &url)?;
     let preferido = || {
         let p = s.preferencia("formato");
         Formato::de(&if p == "ultimo" { s.preferencia("ultimoFormato") } else { p })
     };
     let f = formato.or_else(preferido).unwrap_or(Formato::Original);
-    f.cabe(&o)?;
+    f.cabe(&o, reducao)?;
     let ext = f.extensao(&o);
-    let nome = o.nome.rsplit_once('.').map_or(o.nome.as_str(), |(n, _)| n);
+    let mut nome = o.nome.rsplit_once('.').map_or(o.nome.as_str(), |(n, _)| n).to_owned();
+    // A medida no nome evita gravar por cima do original.
+    if reducao.is_some() {
+        let (l, a) = medidas(&o, reducao);
+        nome += &format!(" {l}x{a}");
+    }
     let mut d = rfd::AsyncFileDialog::new().set_file_name(format!("{nome}.{ext}")).add_filter(ext.to_uppercase(), &[ext]);
     if let Some(j) = navegador::janela(&app) {
         d = d.set_parent(&j);
     }
     let Some(destino) = d.save_file().await else { return Ok(None) };
     let destino = destino.path().to_owned();
-    if f != Formato::Original {
-        let _ = w.eval("window.__multiPicsart?.aviso('convertendo','espera')");
+    if f != Formato::Original || reducao.is_some() {
+        let frase = if reducao.is_some() { "reduzindo" } else { "convertendo" };
+        let _ = w.eval(format!("window.__multiPicsart?.aviso('{frase}','espera')"));
     }
     let aviso = tauri::async_runtime::spawn_blocking(move || {
-        let feito = f.converter(&o)?;
+        let feito = f.converter(&o, reducao)?;
         let (bytes, aviso) = feito.as_ref().map_or((&o.bytes, Aviso::Nenhum), |(b, a)| (b, *a));
         gravar(&destino, bytes).map_err(|e| {
             falha(e);
@@ -430,9 +452,11 @@ pub async fn baixar(app: AppHandle, w: Webview, s: State<'_, App>, url: String, 
     })
     .await
     .map_err(falha)??;
-    let usado = serde_json::to_value(f).map_err(falha)?;
-    banco::definir(&s.banco.lock().unwrap(), "ultimoFormato", usado.as_str().unwrap_or_default()).map_err(falha)?;
-    nas_contas(&app, &navegador::script_formatos(&s));
+    if reducao.is_none() {
+        let usado = serde_json::to_value(f).map_err(falha)?;
+        banco::definir(&s.banco.lock().unwrap(), "ultimoFormato", usado.as_str().unwrap_or_default()).map_err(falha)?;
+        nas_contas(&app, &navegador::script_formatos(&s));
+    }
     Ok(Some(match aviso {
         Aviso::Nenhum => "salvo",
         Aviso::FundoBranco => "salvoBranco",

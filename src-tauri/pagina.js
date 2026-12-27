@@ -132,16 +132,21 @@
     }
     return null;
   };
-  const originalDe = (img) => {
-    const src = img?.currentSrc || img?.src;
-    if (!src) return null;
-    const base = semParametros(src);
-    return originais.get(base) || [...originais.values()].find((a) => semParametros(a.url) === base) || peloReact(img, base);
+  /** De uma foto ou de um vídeo da página. O vídeo pode ser conhecido pelo arquivo ou pela capa. */
+  const originalDe = (no) => {
+    for (const src of [no?.currentSrc || no?.src, no?.poster]) {
+      const base = src && semParametros(src);
+      const a = base && (originais.get(base) || [...originais.values()].find((x) => semParametros(x.url) === base) || peloReact(no, base));
+      if (a) return a;
+    }
+    return null;
   };
+  const ehVideo = (a) => !!a && /\.(mp4|m4v|mov|webm)$/i.test(semParametros(a.url));
 
   // ---------- Buscar pela própria página, sem cookies ----------
   const PARTE = 3 * 1024 * 1024;
   const prontos = new Set();
+  const medidas = new Map(); // endereço do original -> largura e altura, que só se sabem depois de ele chegar
   const buscas = new Map();
   const emTexto = (blob) => new Promise((ok, erro) => {
     const l = new FileReader();
@@ -151,7 +156,7 @@
   });
   const buscar = async (a) => {
     const id = await invocar('entrega_inicio', { url: a.url, nome: a.nome, bytes: a.bytes });
-    if (id === null) return;
+    if (typeof id === 'object') { medidas.set(a.url, id); return; } // já estava guardado
     try {
       let blob;
       try {
@@ -160,7 +165,7 @@
         blob = await r.blob();
       } catch { throw 'rede'; }
       for (let i = 0; i < blob.size; i += PARTE) await invocar('entrega_parte', { id, dados: await emTexto(blob.slice(i, i + PARTE)) });
-      await invocar('entrega_fim', { id });
+      medidas.set(a.url, await invocar('entrega_fim', { id }));
     } catch (e) { invocar('entrega_cancelar', { id }).catch(() => {}); throw e; }
   };
   const garantir = (a) => {
@@ -174,6 +179,10 @@
   const DESENHOS = {
     copiar: ['M9.5 7h5A2.5 2.5 0 0 1 17 9.500v5a2.500 2.500 0 0 1-2.500 2.500h-5A2.500 2.500 0 0 1 7 14.500v-5A2.500 2.500 0 0 1 9.500 7Z', 'M13 4.500A1.500 1.500 0 0 0 11.500 3h-6A2.500 2.500 0 0 0 3 5.500v6A1.500 1.500 0 0 0 4.500 13', 'm9.700 12.200 1.700 1.700 3-3.300'],
     baixar: ['M10 3v9', 'm6.500 8.700 3.500 3.500 3.500-3.500', 'M3.500 13.500v1A2.500 2.500 0 0 0 6 17h8a2.500 2.500 0 0 0 2.500-2.500v-1'],
+    reduzir: ['m16.500 3.500-5 5M11.500 4.500v4h4', 'm3.500 16.500 5-5M8.500 15.500v-4h-4'],
+    abaixo: ['m5.500 8 4.500 4.500L14.500 8'],
+    adiante: ['m8 5.500 4.500 4.500L8 14.500'],
+    atras: ['M12 5.500 7.500 10l4.500 4.500'],
     ok: ['M10 17a7 7 0 1 0 0-14 7 7 0 0 0 0 14Z', 'm7.200 10.200 2 2 3.700-4'],
     affinity: ['M4.4 3C6.5 2.3 8.6 1.95 10.96 1.95C14.72 1.95 17 3.18 17 5.19C17 7.29 14.9 8.16 12.8 9.13C9.47 10.7 7.64 11.84 7.64 13.5C7.64 14.38 8.16 14.81 9.04 14.81C10.88 14.81 12.1 13.59 12.97 12.71C14.11 11.49 14.81 10.26 15.6 8.43L16.74 8.43L16.74 17.88L12.28 17.88C12.28 16.82 12.71 16.21 13.41 15.16C14.38 13.59 15.25 12.19 15.69 10.35C14.72 12.01 13.5 13.85 12.36 15.25C10.88 17.09 9.21 18.05 7.11 18.05C4.58 18.05 3 16.56 3 13.94C3 10.61 6.68 9.39 10.18 8.25C13.68 7.11 15.95 6.59 15.95 5.19C15.95 4.4 14.9 4.05 13.32 4.05C10.18 4.05 6.68 5.89 4.4 7.46Z'], // o "a" do Affinity, em uma cor
     ver: ['M9 15A6 6 0 1 0 9 3a6 6 0 0 0 0 12Z', 'M13.500 13.500 17 17', 'M9 6.500v5M6.500 9h5'],
@@ -213,6 +222,27 @@
     .formatos .jpeg button{width:auto;height:28px;padding:0 8px;border-radius:8px;background:var(--botao);box-shadow:inset 0 0 0 1px var(--borda);font-size:12px}
     .formatos .jpeg button:hover{background:var(--hover)}
     .formatos button[aria-current]{box-shadow:inset 0 0 0 1px #FF47FF}
+    .dividido{display:flex}
+    .grupo .dividido>:first-child{flex:1;border-radius:20px 0 0 20px}
+    .grupo .dividido>:last-child{width:44px;padding:0;border-radius:0 20px 20px 0;background:#E93FE9;box-shadow:inset 1px 0 0 rgba(0,0,0,.25)}
+    .grupo .dividido>:last-child:hover{background:#FF6BFF}
+    .reduzir{display:flex;flex-direction:column;gap:2px;min-width:224px}
+    .formatos .reduzir{min-width:0}
+    .reduzir button,.menu .reduzir button{justify-content:space-between;height:36px;padding:0 10px;border-radius:10px;background:transparent;font-size:14px;font-weight:600}
+    .reduzir button:hover{background:var(--hover)}
+    .reduzir button[aria-current]{box-shadow:inset 0 0 0 1px #FF47FF}
+    .reduzir .cima,.menu .reduzir .cima{justify-content:flex-start;padding:0 10px 0 4px}
+    .reduzir b{padding:8px 10px 0;font-size:14px}
+    .reduzir small{display:flex;color:var(--t2);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums}
+    .reduzir small svg{width:14px;height:14px}
+    .reduzir .de{min-height:20px;padding:0 10px 4px}
+    .ajuste{display:grid;gap:8px;padding:6px 10px 8px}
+    .ajuste[hidden]{display:none}
+    .ajuste span{font-size:14px;font-weight:600;font-variant-numeric:tabular-nums}
+    .ajuste input{width:100%;height:20px;margin:0;accent-color:#FF47FF;cursor:pointer}
+    .reduzir .ajuste button,.menu .reduzir .ajuste button{justify-content:center;background:var(--hover);font-variant-numeric:tabular-nums}
+    .reduzir .ajuste .principal,.reduzir .ajuste .principal:hover,.menu .reduzir .ajuste .principal,.menu .reduzir .ajuste .principal:hover{background:#FF47FF}
+    .mais{margin-inline-start:auto}
     .usar button{height:42px;padding:0 8px;font-weight:500}
     .nomenu button:hover{background:var(--hover)}
     button{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:40px;padding:0 16px;border:0;border-radius:20px;background:var(--botao);color:var(--texto);font:inherit;font-size:14px;font-weight:600;cursor:pointer;transition:background .15s}
@@ -252,7 +282,7 @@
     .aviso b{display:block;font-weight:700}.aviso span span{color:var(--t2)}
     .aviso .ok{color:var(--ok)}.aviso .erro{color:var(--erro)}
     .aviso svg{flex:none}
-    .menu{position:fixed;z-index:2147483647;min-width:200px;padding:6px;border:1px solid var(--borda);border-radius:16px;background:var(--botao)}
+    .menu{position:fixed;z-index:2147483647;min-width:200px;max-height:calc(100vh - 16px);overflow-y:auto;scrollbar-width:thin;padding:6px;border:1px solid var(--borda);border-radius:16px;background:var(--botao)}
     .menu button{justify-content:flex-start;border-radius:8px;background:transparent;font-weight:500}
     .menu button:hover{background:var(--hover)}
     .aviso.topo b{font-size:18px}
@@ -292,6 +322,14 @@
     .folha .formatos button,.folha .jpeg{height:52px;font-size:16px}
     .folha .formatos .jpeg button{height:44px;padding:0 14px;font-size:14px;border-radius:12px}
     .folha .formatos small{font-size:14px}
+    .folha .reduzir button{height:52px;padding:0 12px;font-size:16px}
+    .folha .reduzir small{font-size:14px}
+    .folha .reduzir b{padding:0 12px;font-size:16px}
+    .folha .reduzir .cima{padding:0 12px 0 4px}
+    .folha .reduzir .de{padding:0 12px 4px}
+    .folha .ajuste{gap:12px;padding:8px 12px}
+    .folha .ajuste span{font-size:16px}
+    .folha .ajuste input{height:48px}
     .folha .etiquetas{display:flex;flex-wrap:wrap;gap:8px;padding:8px}
     .folha .etiquetas button{width:auto;height:44px;max-width:100%;padding:0 14px;border:1px solid var(--borda);font-size:15px}
     .folha .etiquetas span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -299,7 +337,7 @@
     .folha .etiquetas [aria-checked=true]{border-color:var(--cor);background:var(--hover)}
     .folha .etiquetas [aria-checked=true] i{background:var(--cor)}
     @keyframes entrar{from{transform:translateY(100%)}}
-    @media (hover:none){button:hover{background:var(--botao)}button.principal:hover{background:#FF47FF}.formatos button:hover,.nomenu button:hover,.menu button:hover,.folha button:hover{background:transparent}button:active{filter:brightness(1.25)}}
+    @media (hover:none){button:hover{background:var(--botao)}button.principal:hover{background:#FF47FF}.formatos button:hover,.nomenu button:hover,.menu button:hover,.folha button:hover,.reduzir button:hover{background:transparent}.grupo .dividido>:last-child:hover{background:#E93FE9}.reduzir .ajuste button:hover{background:var(--hover)}button:active{filter:brightness(1.25)}}
     @media (prefers-reduced-motion:reduce){*{transition:none!important}.veu,.folha{animation:none}}`);
   const siteClaro = () => {
     if (!document.body) return false;
@@ -318,6 +356,7 @@
   // O desenho é o mesmo das telas do app: o Rust troca a linha abaixo pelo conteúdo de ui/estrelas.js.
   /* ESTRELAS */
   /* BLOCOS */
+  /* OPCOES */
   /** Camada com as estrelas e as frases. `sair` apaga com suavidade. */
   const carga = (classe = '') => {
     const [h, r] = caixa();
@@ -390,23 +429,27 @@
   };
   const aviso = (chave, tipo = 'ok', v = {}) => {
     const i = el('span', tipo, tipo === 'espera' ? estrelas(true) : icone(tipo === 'erro' ? 'erro' : 'ok'));
-    const detalhe = t(chave + 'Detalhe', v);
+    const detalhe = t(chave + 'Detalhe', v) || v.medida;
     mostrar([i, el('span', '', el('b', '', t(chave, v)), ...(detalhe ? [el('span', '', detalhe)] : []))], '', tipo === 'espera' ? 0 : 4500);
   };
   const erro = (e) => { const c = 'erro_' + (typeof e === 'string' ? e : 'interno'); aviso(t(c) ? c : 'erro_interno', 'erro'); };
 
   // ---------- Ações ----------
   let ocupado = false;
-  const agir = async (a, acao, formato = null) => {
+  /** `reducao`: quanto a imagem diminui, em %. Sem ela, sai como veio. */
+  const agir = async (a, acao, formato = null, reducao = null) => {
+    fecharMenu();
     if (!a) { aviso('semOriginal', 'erro'); return; }
+    if (ehVideo(a)) { if (acao === 'baixar') baixarVideo(a); else aviso('soImagem', 'erro'); return; }
     if (ocupado) return;
     ocupado = true;
     try {
-      aviso(acao === 'copiar' ? 'copiando' : 'buscando', 'espera');
+      aviso(acao === 'copiar' && !reducao ? 'copiando' : 'buscando', 'espera');
       await garantir(a);
       if (acao === 'copiar') {
-        const m = await invocar('copiar', { url: a.url, previa: a.mini || null });
-        aviso('copiado', 'ok', m);
+        if (reducao) aviso('reduzindo', 'espera');
+        const m = await invocar('copiar', { url: a.url, reducao, previa: a.mini || null });
+        if (reducao) aviso('copiadoReduzido', 'ok', { medida: t('copiadoDetalhe', m) }); else aviso('copiado', 'ok', m);
       } else if (acao === 'ver') {
         avisoAtual?.remove();
         await invocar('visor_abrir', { urls: [a.url] });
@@ -425,10 +468,33 @@
       } else {
         avisoAtual?.remove();
         // Sem formato, vale o das Configurações. A resposta diz se algo mudou na conversão.
-        const fim = await invocar('baixar', { url: a.url, formato });
-        if (fim) aviso(fim); else avisoAtual?.remove();
+        const fim = await invocar('baixar', { url: a.url, formato, reducao });
+        if (fim) aviso(fim, 'ok', reducao ? { medida: medida(a, reducao) + ' px' } : {}); else avisoAtual?.remove();
       }
     } catch (e) { erro(e); } finally { ocupado = false; }
+  };
+
+  /** O vídeo original vai direto para Downloads. Se ele não chegar, o próximo clique fica com o download do site. */
+  const peloSite = new Set();
+  const baixarVideo = async (a) => {
+    if (ocupado) return;
+    ocupado = true;
+    try {
+      aviso('buscandoVideo', 'espera');
+      const fim = /\.\w+$/.exec(semParametros(a.url))[0].toLowerCase(), limpo = a.nome.replace(/[\\/:*?"<>|\p{Cc}]/gu, '_').trim() || 'PicsArt';
+      const nome = limpo.toLowerCase().endsWith(fim) ? limpo : limpo + fim;
+      if (celular) await invocar('video_baixar', { url: a.url, nome });
+      else {
+        const r = await fetchDoSite.call(window, a.url, { credentials: 'omit', redirect: 'error' });
+        if (!r.ok) throw 0;
+        const l = el('a');
+        l.href = URL.createObjectURL(await r.blob());
+        l.download = nome;
+        l.click();
+        setTimeout(() => URL.revokeObjectURL(l.href), 60000);
+      }
+      aviso(celular ? 'videoBaixando' : 'videoSalvo');
+    } catch { peloSite.add(a.url); aviso('erroVideo', 'erro'); } finally { ocupado = false; }
   };
 
   // Comparar: a primeira foto espera numa bandeja até a pessoa escolher a segunda.
@@ -452,6 +518,72 @@
     document.body.append(h);
     bandeja = h;
   };
+
+  // ---------- Medida menor ----------
+  // Três reduções prontas e um controle para as outras. A imagem só é reduzida depois do clique, sempre a partir do original.
+  const REDUCOES = [10, 25, 50];
+  let ultimaReducao = 0;
+  /** Largura e altura depois de reduzir. É a mesma conta de `reducao.rs`. Vazio enquanto o original não chega. */
+  const medida = (a, menos = 0) => {
+    const m = medidas.get(a.url), lado = (n) => Math.max(1, Math.round((n * (100 - menos)) / 100));
+    return m ? `${lado(m.largura)} × ${lado(m.altura)}` : '';
+  };
+  /** Lista de medidas. `voltar`: quando ela entra no lugar de outro menu. */
+  const listaDeMedidas = (a, acao, { formato = null, antes, voltar, semTitulo = false }) => {
+    const nome = t(acao + 'Reduzido');
+    const botao = (classe, papel, clique, ...dentro) => {
+      const b = el('button', classe, ...dentro);
+      b.type = 'button';
+      if (papel) b.setAttribute('role', papel);
+      // O segundo clique de um duplo não escolhe a medida que apareceu debaixo do mouse.
+      b.addEventListener('click', (e) => { e.stopPropagation(); if (e.isTrusted && e.detail < 2) clique(); });
+      return b;
+    };
+    const fazer = (menos) => { ultimaReducao = menos; antes(); agir(a, acao, formato, menos); };
+    const marcar = (b) => { b.setAttribute('aria-current', 'true'); b.title = t('ultimaReducao'); return b; };
+    const linhas = REDUCOES.map((n) => {
+      const mede = el('small', '', estrelas(true)), b = botao('', 'menuitem', () => fazer(n), el('span', '', t('menor', { n })), mede);
+      return { n, mede, b: n === ultimaReducao ? marcar(b) : b };
+    });
+    // Outro tamanho: a medida final acompanha o controle.
+    const livre = !!ultimaReducao && !REDUCOES.includes(ultimaReducao);
+    const trilho = el('input'), quanto = el('span'), confirmar = botao(acao === 'copiar' ? 'principal' : '', '', () => fazer(Number(trilho.value)));
+    Object.assign(trilho, { type: 'range', min: 5, max: 90, step: 5, value: livre ? ultimaReducao : 40, ariaLabel: t('quantoReduzir') });
+    const ajuste = el('div', 'ajuste', quanto, trilho, confirmar);
+    ajuste.hidden = true;
+    const outro = botao('', 'menuitem', () => { outro.hidden = true; ajuste.hidden = false; trilho.focus(); }, t('outroTamanho'), icone('adiante'));
+    if (livre) marcar(outro);
+    const de = el('small', 'de', estrelas(true));
+    const mover = () => {
+      const fim = medida(a, trilho.value);
+      quanto.textContent = t('menor', { n: trilho.value });
+      confirmar.textContent = fim ? t(acao + 'Medida', { medida: fim }) : nome;
+      trilho.ariaValueText = quanto.textContent + (fim ? `, ${fim} px` : '');
+    };
+    trilho.addEventListener('input', mover);
+    const mostrarMedidas = () => {
+      de.textContent = medidas.has(a.url) ? t('originalMede', medidas.get(a.url)) : '';
+      for (const x of linhas) x.mede.textContent = medida(a, x.n);
+      mover();
+    };
+    mover();
+    if (medidas.has(a.url)) mostrarMedidas(); else garantir(a).catch(erro).finally(mostrarMedidas);
+    const lista = el('div', 'reduzir',
+      ...(voltar ? [botao('cima', '', voltar, icone('atras'), nome)] : semTitulo ? [] : [el('b', '', nome)]),
+      de, ...linhas.map((x) => x.b), outro, ajuste);
+    lista.setAttribute('role', 'group');
+    lista.setAttribute('aria-label', nome);
+    return lista;
+  };
+  /** Troca o conteúdo de um menu pelas medidas, com a volta. */
+  const entrarNasMedidas = (menuAberto, a, acao, opcoes) => {
+    const antigos = [...menuAberto.childNodes], lista = listaDeMedidas(a, acao, { ...opcoes, voltar: () => { menuAberto.replaceChildren(...antigos); antigos.find((x) => x.localName === 'button')?.focus(); } });
+    menuAberto.replaceChildren(lista);
+    lista.querySelector('[role=menuitem]').focus();
+  };
+  /** Pelo botão direito, o reduzido sai no mesmo formato do Baixar ao lado dele. */
+  const nomeReduzido = (acao) => t(acao + 'Reduzido') + (acao === 'baixar' && NOMES[preferido] ? ` (${NOMES[preferido]})` : '');
+
   const acaoDaFoto = (nome, a, img) => (nome === 'comparar' ? comparar(a, img) : agir(a, nome));
   const nomeDaAcao = (nome, a) => (nome === 'baixar' ? tituloBaixar() : nome === 'comparar' && !falta(a) ? t('compararCom') : t(nome));
 
@@ -461,7 +593,9 @@
   const tituloBaixar = () => (NOMES[preferido] ? t('baixarEm', { f: NOMES[preferido] }) : t('baixar'));
   const q = (id) => document.querySelector(`[data-testid="${CSS.escape(id)}"]`);
   const visivel = (i) => { const r = i.getBoundingClientRect(); return r.width * r.height; };
+  const videoDoPainel = () => (q('generation-download') && q('image-holder')?.querySelector('video')) || null;
   const imagemDoPainel = () => {
+    if (videoDoPainel()) return null;
     const maior = (n) => [...n.querySelectorAll('img')].filter((x) => visivel(x) > 40000).sort((a, b) => visivel(b) - visivel(a))[0];
     let n = document.querySelector('[data-testid="generation-download"]');
     // O site põe a mesma foto desfocada ao fundo: a que vale é a do lugar da foto.
@@ -471,6 +605,7 @@
       // A maior imagem do painel é a aberta. Se ela não for conhecida, não troca por outra.
       const img = maior(n);
       if (img) return img;
+      if (n.matches('[data-testid=file-preview-root],[data-testid=panel-phone-page]')) return null; // daqui para fora é a grade
     }
     return null;
   };
@@ -480,6 +615,7 @@
   // Só estilo: nada sai do lugar no React. Vídeo e áudio ficam como o site fez.
   const RAIL = '[data-testid=file-preview-root][data-panel-preview]:not([data-is-mobile])';
   const FOTO = ':not(:has([data-testid=image-holder] :is(video,audio)))';
+  const VIDEO = ':is([data-testid=file-preview-root],[data-testid=panel-phone-page]):has([data-testid=image-holder] video) button[data-testid=generation-download]';
   const BAIXA = '@media(min-width:768px) and (max-height:859px)';
   const ANIMAR = '[data-testid=generation-action-video]:not([aria-haspopup])';
   const FAIXA = 'height:var(--mp);box-sizing:border-box;overflow:auto;scrollbar-width:thin;';
@@ -491,6 +627,10 @@
     [data-testid=file-preview-root] button[data-testid^=generation-action-]:not([data-testid$=-popover] *,[data-testid$=-menu] *){background:#2f2f2f!important;color:#fff!important}
     [data-testid=file-preview-root] button[data-testid^=generation-action-]:not([data-testid$=-popover] *,[data-testid$=-menu] *):hover{background:#3b3b3b!important}
     [data-testid=file-preview-root] button[data-testid^=generation-action-]:not([data-testid$=-popover] *,[data-testid$=-menu] *) *{color:inherit!important}
+    /* Vídeo não se copia: quem ganha o destaque é o Download. */
+    ${VIDEO}{background:#FF47FF!important;color:#000!important}
+    ${VIDEO}:hover{background:#FF6BFF!important}
+    ${VIDEO} *{color:inherit!important}
     @media(min-width:768px) and (min-height:640px){${RAIL}>aside{overflow:visible}}
     ${BAIXA}{
       ${RAIL}${FOTO}:has(>aside [data-testid=heading-wrapper]){--mp:clamp(88px,20vh,152px);display:flex;
@@ -567,17 +707,37 @@
   addEventListener('focus', verAffinity);
   document.addEventListener('mouseenter', (e) => { if (e.target === document) verAffinity(); }, true);
 
-  let grupo = null, preparada = '', botaoCopiar = null;
+  let grupo = null, preparada = '', botaoCopiar = null, botaoReduzir = null;
   const botaoDe = (nome, chave, alvo, classe = '') => {
     const b = el('button', classe, icone(nome), t(chave));
     b.type = 'button';
-    b.addEventListener('click', (e) => { e.stopPropagation(); if (e.isTrusted) alvo(); });
+    b.addEventListener('click', (e) => { e.stopPropagation(); fecharDoSite(); if (b !== botaoReduzir) fecharMenu(); if (e.isTrusted) alvo(); });
     return b;
+  };
+  /** O site fecha os menus dele com um clique fora, e os nossos botões não deixam esse clique passar. */
+  const fecharDoSite = () => {
+    if (q('generation-download-popover')) (seta() || q('generation-download'))?.click();
+    if (q('generation-use-menu-popover')) q('generation-use-menu')?.click();
+  };
+  /** A seta do Copiar: as medidas menores, logo abaixo dela. */
+  const abrirReduzir = () => {
+    const a = originalDe(imagemDoPainel());
+    if (!a) { aviso('semOriginal', 'erro'); return; }
+    if (celular) { abrirFolha(t('copiarReduzido'), () => [listaDeMedidas(a, 'copiar', { antes: fecharFolhaNossa, semTitulo: true })]); return; }
+    if (botaoReduzir.ariaExpanded === 'true') { fecharMenu(); return; }
+    const c = botaoReduzir.getBoundingClientRect();
+    flutuar(c.right, c.bottom + 6, true, listaDeMedidas(a, 'copiar', { antes: fecharMenu }));
+    botaoReduzir.ariaExpanded = 'true';
   };
   const montar = () => {
     vestir();
     const ancora = q('generation-download');
-    if (!ancora) { grupo?.remove(); grupo = null; preparada = ''; return; }
+    const video = videoDoPainel();
+    if (!ancora || video) {
+      grupo?.remove(); grupo = null; preparada = '';
+      if (video) { if (ancora.title !== t('baixar')) ancora.title = t('baixar'); montarSalvar(); }
+      return;
+    }
     if (!grupo?.isConnected) {
       // Entra na mesma coluna dos botões do site.
       let linha = q('action-footer-row') || q('phone-bar-actions') || ancora;
@@ -589,7 +749,12 @@
       const [h, r] = caixa();
       botaoAffinity = botaoDe('affinity', 'aplicarAffinity', () => agir(originalDe(imagemDoPainel()), 'affinity'));
       botaoCopiar = botaoDe('copiar', 'copiar', () => agir(originalDe(imagemDoPainel()), 'copiar'), 'principal');
-      r.append(el('div', celular ? 'grupo toque' : 'grupo', botaoCopiar, ...(celular ? [] : [botaoAffinity])));
+      botaoReduzir = botaoDe('abaixo', 'copiarReduzido', abrirReduzir, 'principal');
+      botaoReduzir.lastChild.remove();
+      botaoReduzir.title = botaoReduzir.ariaLabel = t('copiarReduzido');
+      botaoReduzir.ariaHasPopup = 'menu';
+      botaoReduzir.ariaExpanded = 'false';
+      r.append(el('div', celular ? 'grupo toque' : 'grupo', el('div', 'dividido', botaoCopiar, botaoReduzir), ...(celular ? [] : [botaoAffinity])));
       mostrarAffinity();
       h.style.width = '100%';
       if (q('phone-bar-actions')) linha.before(h); else linha.parentElement.prepend(h);
@@ -600,23 +765,24 @@
     mostrarAffinity();
     montarSalvar();
     // Deixa o original pronto em segundo plano: o Windows exige isso para arrastar.
-    const a = originalDe(imagemDoPainel());
+    const a = originalDe(imagemDoPainel()), inteira = !!a && semConversao(a);
+    if (botaoReduzir.hidden !== inteira) { botaoReduzir.hidden = inteira; botaoReduzir.parentElement.classList.toggle('dividido', !inteira); }
     if (a && a.url !== preparada) { preparada = a.url; garantir(a).catch(() => {}); }
     atualizarArrasto();
   };
   // Salvar prompt e modelo: um botão ao lado do "Copy prompt" do site. Abre a edição no painel lateral, já preenchida.
   let botaoSalvar = null;
   const salvarDaFoto = () => {
-    const ficha = originalDe(imagemDoPainel())?.ficha;
+    const video = videoDoPainel(), ficha = originalDe(video || imagemDoPainel())?.ficha;
     const texto = ficha?.texto || q('prompt-copy')?.closest('section,div:has(p)')?.querySelector('p')?.textContent || '';
     const nome = q('panel-model-row')?.innerText.trim().split('\n')[0] || dados.perfis.find((p) => p.modelo === ficha?.modelo)?.modelo_nome || '';
     // Só as opções que o app sabe repor: referências e códigos internos do site ficam de fora.
     const opcoes = Object.entries(ficha?.opcoes || {}).filter(([k, v]) => k !== 'count' && t('op_' + k) && (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && v && v.length <= 100 && !v.includes('://'))));
-    const config = ficha ? { modo: 'image', modelo: ficha.modelo, modelo_nome: nome, opcoes: Object.fromEntries(opcoes), quantidade: 1 } : null;
+    const config = ficha ? { modo: video ? 'video' : 'image', modelo: ficha.modelo, modelo_nome: nome, opcoes: Object.fromEntries(opcoes), quantidade: 1 } : null;
     invocar('foto_salvar', { texto, config }).catch(erro);
   };
   const montarSalvar = () => {
-    let alvo = imagemDoPainel() && q('prompt-copy');
+    let alvo = (videoDoPainel() || imagemDoPainel()) && q('prompt-copy');
     if (!alvo) { botaoSalvar?.remove(); botaoSalvar = null; return; }
     if (botaoSalvar?.isConnected) return;
     while (alvo.parentElement.childElementCount === 1) alvo = alvo.parentElement;
@@ -650,12 +816,14 @@
 
   // Um Download só: o botão do site baixa no formato preferido, e a seta mostra todos, sempre a partir do original.
   const seta = () => q('generation-download-options');
-  /** A foto aberta na tela de telefone do site, que não tem a seta de formatos. */
-  const noTelefone = () => celular && (!!q('panel-phone-page') || !!q('file-preview-root')?.hasAttribute('data-is-mobile'));
+  /** A foto aberta na tela de telefone do site, que não tem a seta de formatos. O site tem duas: página inteira e folha. */
+  const noTelefone = () => celular && (!!q('panel-phone-page') || !!q('file-preview-root')?.hasAttribute('data-is-mobile') || (!!q('file-preview-root') && !seta()));
   document.addEventListener('click', (e) => {
-    if (!e.isTrusted || !(seta() || noTelefone()) || !(e.target instanceof Element) || !e.target.closest('[data-testid="generation-download"]')) return;
-    const a = originalDe(imagemDoPainel());
-    if (!a) return; // original desconhecido (vídeo, por exemplo): vale o download do site
+    if (!e.isTrusted || !(e.target instanceof Element) || !e.target.closest('[data-testid="generation-download"]')) return;
+    const video = originalDe(videoDoPainel());
+    if (ehVideo(video) && !peloSite.has(video.url)) { e.preventDefault(); e.stopPropagation(); baixarVideo(video); return; }
+    const a = (seta() || noTelefone()) && originalDe(imagemDoPainel());
+    if (!a) return; // original desconhecido: vale o download do site
     e.preventDefault(); e.stopPropagation();
     if (noTelefone()) folhaDeFormatos(a); else agir(a, 'baixar');
   }, true);
@@ -679,7 +847,8 @@
         ...(animar ? [item(() => animar.click(), ...(desenho ? [desenho] : []), animar.textContent.trim())] : []),
         ...(a ? ['ver', 'comparar', ...(celular ? ['compartilhar'] : [])].map((nome) => item(() => acaoDaFoto(nome, a, img), icone(nome), nomeDaAcao(nome, a))) : []),
       ];
-      if (celular && a) itens.push(item(() => abrirFolha(t('etiquetas'), () => [fichasDeEtiqueta(a)]), icone('etiqueta'), t('etiquetas')));
+      const marcavel = a || originalDe(videoDoPainel());
+      if (celular && marcavel) itens.push(item(() => abrirFolha(t('etiquetas'), () => [fichasDeEtiqueta(marcavel)]), icone('etiqueta'), t('etiquetas')));
       if (itens.length) {
         const [h, r] = caixa();
         r.append(el('div', noTelefone() ? 'nomenu usar toque' : 'nomenu usar', ...itens));
@@ -710,13 +879,19 @@
       return b;
     };
     const linha = (formato, nome, dica) => escolher(formato, el('span', '', nome), el('small', '', t(dica)));
-    return el('div', 'formatos',
+    const reduzido = el('button', '', el('span', '', t('baixarReduzido')), icone('adiante'));
+    reduzido.type = 'button';
+    reduzido.setAttribute('role', 'menuitem');
+    reduzido.addEventListener('click', (e) => { e.stopPropagation(); if (e.isTrusted) entrarNasMedidas(lista, a, 'baixar', { formato: 'original', antes }); });
+    const lista = el('div', 'formatos',
       linha('original', t('original'), 'originalDica'),
+      reduzido,
       linha('png', 'PNG', 'semPerda'),
       el('div', 'jpeg', el('span', '', 'JPEG'), ...['baixa', 'media', 'alta'].map((k) => { const b = escolher('jpeg-' + k, t('q_' + k)); b.ariaLabel = 'JPEG, ' + t('q_' + k); return b; })),
       linha('webp', 'WebP', 'semPerda'),
       linha('pdf', 'PDF', 'pdfDica'),
       linha('jxl', 'JPEG XL', 'jxlDica'));
+    return lista;
   };
 
   // Folha que sobe de baixo, só no celular. O botão de voltar do aparelho a fecha (ver `voltar`).
@@ -798,19 +973,25 @@
     }
     return null;
   };
+  /** Modos que o app acompanha. No Áudio ele não mexe. */
+  const MODOS = ['image', 'video'];
+  const DO_SITE = ['prompt', 'count', 'omniReferenceTaskType']; // não são escolhas da pessoa
   const modoAtual = () => ['image', 'video', 'audio'].find((m) => q('mode-tab-' + m)?.ariaSelected === 'true');
   const modeloAtual = () => new URL(location.href).searchParams.get('model');
   const seletorDeModelo = () => (!q('prompt-bar-v2') && q('model-selector-fullscreen')) || q('model-selector');
   const lerConfig = () => {
     const c = contexto();
-    const modelo = modeloAtual();
-    if (modoAtual() !== 'image' || !modelo || !c) return null;
-    const simples = ([k, v]) => k !== 'prompt' && k !== 'count' && (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && v && v.length <= 100 && !v.includes('://')));
-    return { modo: 'image', modelo, modelo_nome: seletorDeModelo()?.textContent.trim().split('\n')[0] || '', opcoes: Object.fromEntries(Object.entries(c).filter(simples)), quantidade: c.count || 1 };
+    const modelo = modeloAtual(), modo = modoAtual();
+    // Na troca de modo, o endereço chega um instante depois: até lá o modelo ainda é do outro.
+    if (!MODOS.includes(modo) || !modelo || !c || (new URL(location.href).searchParams.get('mode') ?? modo) !== modo) return null;
+    const simples = ([k, v]) => !DO_SITE.includes(k) && (typeof v === 'number' || typeof v === 'boolean' || (typeof v === 'string' && v && v.length <= 100 && !v.includes('://')));
+    return { modo, modelo, modelo_nome: seletorDeModelo()?.textContent.trim().split('\n')[0] || '', opcoes: Object.fromEntries(Object.entries(c).filter(simples)), quantidade: c.count || 1 };
   };
   /** O que falta para a página ficar como a configuração pede. */
   const diferencas = (cfg) => { const c = contexto() || {}; return Object.entries(cfg.opcoes).filter(([k, v]) => c[k] !== v); };
-  const igual = (cfg) => modoAtual() === 'image' && modeloAtual() === cfg.modelo && contexto()?.count === cfg.quantidade && !diferencas(cfg).length;
+  /** Vídeo sai um por vez: o site nem mostra a quantidade. */
+  const quantidadeAtual = () => contexto()?.count ?? 1;
+  const igual = (cfg) => modoAtual() === cfg.modo && modeloAtual() === cfg.modelo && quantidadeAtual() === cfg.quantidade && !diferencas(cfg).length;
 
   // ---------- Campo de geração: aplicar ----------
   // Usa os botões do próprio site e confere cada um. Clique ou tecla da pessoa no meio: para e avisa.
@@ -883,12 +1064,22 @@
     if (!(await ate(() => modeloAtual() === cfg.modelo && contexto(), 5000))) throw 'modelo';
     await pausa(120);
   };
+  // No vídeo, áudio e rascunho são chaves fora da janela de opções. O rascunho vai primeiro: ele muda a resolução.
+  const CHAVES = { draft: 'spec-draft', generateAudio: 'spec-audio' };
   const escolherOpcoes = async (cfg) => {
+    const ligar = async () => {
+      for (const [k, id] of Object.entries(CHAVES)) {
+        if (typeof cfg.opcoes[k] !== 'boolean' || contexto()?.[k] === cfg.opcoes[k] || !q(id) || q(id).disabled) continue;
+        q(id).click();
+        await ate(() => contexto()?.[k] === cfg.opcoes[k], 800);
+      }
+    };
+    await ligar();
     const botao = (k, v) => q(`settings-option-${k}-${v}`) || q(`advanced-option-${k}-${v}`);
     // No celular a quantidade fica dentro das opções, que abrem numa folha sem nome próprio.
     const naFolha = !q('prompt-bar-v2');
     const janela = () => (naFolha ? document.querySelector('[role=dialog] [data-testid^=settings-option-]')?.closest('[role=dialog]') : q('settings-popover'));
-    if (!diferencas(cfg).length && !(naFolha && contexto()?.count !== cfg.quantidade)) return;
+    if (!diferencas(cfg).length && !(naFolha && quantidadeAtual() !== cfg.quantidade)) return;
     if (!janela()) q('spec-params')?.click();
     if (await ate(janela)) {
       const mais = q('settings-advanced-toggle');
@@ -896,14 +1087,14 @@
       // Duas voltas: uma opção pode mexer em outra.
       for (let volta = 0; volta < 2; volta++) {
         for (const [k, v] of diferencas(cfg)) {
-          const b = botao(k, v);
-          if (!b || b.disabled) continue;
-          b.click();
+          const b = botao(k, v), campo = k === 'duration' && !b && q('duration-input');
+          if (campo) procurar(campo, String(v)); else if (b && !b.disabled) b.click(); else continue;
           await ate(() => contexto()?.[k] === v, 800);
         }
       }
       if (naFolha) await escolherQuantidade(cfg.quantidade);
       if (janela()) { (naFolha ? janela() : q('spec-params'))?.click(); await ate(() => !janela(), 1200); }
+      await ligar();
     }
   };
   const escolherQuantidade = async (n) => {
@@ -937,26 +1128,31 @@
     if (!(await ate(() => semEspaco(contexto()?.prompt || '') === quero, 1500))) throw 'texto';
   };
 
-  /** Põe ou tira um bloco do texto que está no campo agora. Só o fim muda, quando dá: imagens citadas no texto ficam como estão. */
-  const escreverBloco = async (bloco) => {
+  /** Põe ou tira blocos do texto que está no campo agora. Só o fim muda, quando dá: imagens citadas no texto ficam como estão. */
+  const escreverBlocos = async ({ blocos, outros = [], tirar }) => {
     const havia = contexto()?.prompt ?? '';
-    const novo = trocarBloco(havia, bloco);
+    // O bloco pode ter entrado no outro modo, com o texto dele.
+    const dentro = blocos.flatMap((b) => [b.texto, b.video]).filter((x) => x && temBloco(havia, x));
+    if (tirar && !dentro.length) return;
+    const novo = dentro.length
+      ? { texto: dentro.reduce((s, x, i) => trocarBloco(s, x, [...outros, ...dentro.slice(i + 1)]).texto, havia), fim: null }
+      : trocarBloco(havia, (modoAtual() === 'video' && blocos[0].video) || blocos[0].texto);
     if (novo.fim && semEspaco(havia)) await escrever(novo.fim, 'juntar', '');
     else await escrever(novo.texto, 'substituir');
   };
   // Cliques seguidos em blocos: um de cada vez, sem perder nenhum.
   const fila = [];
-  const usarBloco = async (bloco) => {
-    if (fila.push(bloco) > 1) return;
+  const usarBlocos = async (pedido) => {
+    if (fila.push(pedido) > 1) return;
     for (; fila.length; fila.shift()) {
       while (aplicando) await pausa(40);
-      await aplicar({ bloco: fila[0] });
+      await aplicar({ blocos: fila[0] });
     }
   };
 
-  const nomeOpcao = (k) => t('op_' + k) || k;
-  const aplicar = async ({ perfil, texto, bloco, como = 'substituir' }, silencio = false) => {
-    if (aplicando) { proximo = { perfil, texto, bloco, como }; interrompido = true; return; }
+  const opcaoQueFaltou = ([k, v]) => { const x = opcaoEmTexto(k, v, t) ?? v; return typeof v === 'boolean' ? `${t('op_' + k) || k}${typeof x === 'string' ? ': ' + x : ''}` : `${t('op_' + k) || k}: ${x}`; };
+  const aplicar = async ({ perfil, texto, blocos, como = 'substituir' }, silencio = false) => {
+    if (aplicando) { proximo = { perfil, texto, blocos, como }; interrompido = true; return; }
     aplicando = true; interrompido = false;
     try { montarFileira(); } catch { /* só o sinal de espera */ }
     document.adoptedStyleSheets = [...document.adoptedStyleSheets, semJanelas];
@@ -965,19 +1161,20 @@
       const faltam = [];
       if (celular) subiu = await abrirPrompt();
       if (perfil) {
-        if (!(await ate(() => q('mode-tab-image')))) throw 'campo';
-        if (modoAtual() !== 'image') { q('mode-tab-image').click(); if (!(await ate(() => modoAtual() === 'image' && contexto(), 5000))) throw 'campo'; await pausa(150); }
+        const aba = () => q('mode-tab-' + perfil.modo);
+        if (!(await ate(aba))) throw 'campo';
+        if (modoAtual() !== perfil.modo) { aba().click(); if (!(await ate(() => modoAtual() === perfil.modo && contexto(), 5000))) throw 'campo'; await pausa(150); }
         await escolherModelo(perfil);
         await escolherOpcoes(perfil);
         await escolherQuantidade(perfil.quantidade);
-        faltam.push(...diferencas(perfil).map(([k, v]) => `${nomeOpcao(k)}: ${v}`));
-        if (contexto()?.count !== perfil.quantidade) faltam.push(`${t('op_count')}: ${perfil.quantidade}`);
+        faltam.push(...diferencas(perfil).map(opcaoQueFaltou));
+        if (quantidadeAtual() !== perfil.quantidade) faltam.push(`${t('op_count')}: ${perfil.quantidade}`);
         ativo = perfil.id ?? null;
       }
       if (texto) await escrever(texto, como);
-      if (bloco) await escreverBloco(bloco);
+      if (blocos) await escreverBlocos(blocos);
       if (faltam.length) aviso('aplicadoEmParte', 'erro', { lista: faltam.join(', ') });
-      else if (!silencio && !bloco) aviso(perfil?.nome ? 'perfilAplicado' : 'tudoAplicado', 'ok', { nome: perfil?.nome });
+      else if (!silencio && !blocos) aviso(perfil?.nome ? 'perfilAplicado' : 'tudoAplicado', 'ok', { nome: perfil?.nome });
     } catch (e) {
       if (proximo) return;
       const c = 'aplicar_' + (typeof e === 'string' ? e : 'campo');
@@ -1011,7 +1208,7 @@
       const retrato = () => JSON.stringify([modoAtual(), modeloAtual(), contexto()]);
       for (let i = 0, antes = '', iguais = 0; i < 40 && iguais < 4; i++) { const r = retrato(); iguais = r === antes ? iguais + 1 : 0; antes = r; await pausa(200); }
       const doPerfil = dados.perfis.find((p) => p.id === dados.inicio);
-      const u = dados.ultima?.modo === 'image' ? dados.ultima : null;
+      const u = MODOS.includes(dados.ultima?.modo) ? dados.ultima : null;
       if (!mexeu && (doPerfil || u)) {
         const texto = u?.texto && !semEspaco(contexto()?.prompt || '') ? u.texto : '';
         const perfil = doPerfil || { ...u, id: u.perfil_id };
@@ -1034,11 +1231,11 @@
     const cfg = lerConfig();
     if (!cfg) {
       const m = modoAtual();
-      if (m && m !== 'image' && m !== modoGravado) { modoGravado = m; gravada = ''; clearTimeout(esperaGravar); invocar('geracao_modo', { modo: m }).catch(() => {}); }
+      if (m === 'audio' && m !== modoGravado) { modoGravado = m; gravada = ''; clearTimeout(esperaGravar); invocar('geracao_modo', { modo: m }).catch(() => {}); }
       return;
     }
-    modoGravado = 'image';
-    const pedido = { config: cfg, texto: contexto().prompt, perfilId: ativo };
+    modoGravado = cfg.modo;
+    const pedido = { config: cfg, texto: contexto().prompt, perfilId: perfilAtivo()?.id ?? null };
     const chave = JSON.stringify(pedido);
     if (chave === gravada) return;
     gravada = chave;
@@ -1048,11 +1245,14 @@
 
   // ---------- Fileira de perfis ----------
   let fileira = null, fileiraDesenhada = '';
+  /** Só os do modo em que o site está, na ordem do Alt+número. */
+  const perfisDoModo = () => { const m = modoAtual(); return dados.perfis.filter((p) => p.modo === m); };
+  const perfilAtivo = () => perfisDoModo().find((p) => p.id === ativo);
   const usarPerfil = (p) => aplicar({ perfil: p });
   const abrirLateral = (aba) => invocar('lateral', { aba }).catch(erro);
   const montarFileira = () => {
     const barra = barraDoSite();
-    if (!barra || !tabela || fase === 'parado' || modoAtual() !== 'image') { fileira?.h.remove(); fileira = null; return; }
+    if (!barra || !tabela || fase === 'parado' || !MODOS.includes(modoAtual())) { fileira?.h.remove(); fileira = null; return; }
     if (!fileira?.h.isConnected) {
       const [h, r] = caixa();
       const f = el('div', celular ? 'fileira toque' : 'fileira');
@@ -1063,9 +1263,9 @@
       fileira = { h, f }; fileiraDesenhada = '';
     }
     fileira.h.toggleAttribute('claro', siteClaro());
-    const p = dados.perfis.find((x) => x.id === ativo);
+    const perfis = perfisDoModo(), p = perfilAtivo();
     const alterado = !!p && !aplicando && !igual(p);
-    const chave = JSON.stringify([dados.perfis, ativo, alterado, aplicando, idioma]);
+    const chave = JSON.stringify([perfis, ativo, alterado, aplicando, idioma]);
     if (chave === fileiraDesenhada) return;
     fileiraDesenhada = chave;
     const botao = (classe, dica, acao, ...dentro) => {
@@ -1075,8 +1275,8 @@
       return b;
     };
     const rolagem = fileira.f.firstChild?.scrollLeft || 0;
-    const lista = el('div', 'lista', ...dados.perfis.map((x, i) => {
-      const resumo = [x.modelo_nome || x.modelo, ...Object.entries(x.opcoes).filter(([k, v]) => k !== 'task' || v !== 'auto').map(([, v]) => v)].join(' · ');
+    const lista = el('div', 'lista', ...perfis.map((x, i) => {
+      const resumo = [x.modelo_nome || x.modelo, ...Object.entries(x.opcoes).map(([k, v]) => opcaoEmTexto(k, v, t)).filter((v) => v !== null)].join(' · ');
       // O botão tem o tamanho do nome. Sem espaço, só os nomes longos encolhem, com "…".
       const b = botao(x.nome.length > 16 ? 'ficha perfil longo' : 'ficha perfil', `${x.nome}: ${resumo}${!celular && i < 9 ? ` (Alt+${i + 1})` : ''}`, () => usarPerfil(x), x.nome);
       b.setAttribute('aria-pressed', String(x.id === ativo));
@@ -1215,40 +1415,69 @@
   // ---------- Botão direito, arrastar e atalhos ----------
   const imagemEm = (e) => document.elementsFromPoint(e.clientX, e.clientY).find((x) => x.tagName === 'IMG' && originalDe(x));
   let menu = null;
-  const fecharMenu = () => { menu?.remove(); menu = null; };
+  const fecharMenu = () => { menu?.remove(); menu = null; if (botaoReduzir) botaoReduzir.ariaExpanded = 'false'; };
+  /** Menu solto na página, sempre inteiro dentro da janela. `fim`: `x` é o lado direito dele. */
+  const flutuar = (x, y, fim, ...pecas) => {
+    fecharMenu();
+    const [h, r] = caixa();
+    const m = el('div', 'menu', ...pecas);
+    m.setAttribute('role', 'menu');
+    r.append(m);
+    // Para o site, um clique aqui não é um clique fora da foto.
+    for (const tipo of ['pointerdown', 'mousedown', 'click']) h.addEventListener(tipo, (e) => e.stopPropagation());
+    h.style.fontFamily = getComputedStyle(document.body).fontFamily;
+    document.body.append(h);
+    const encaixar = () => {
+      m.style.left = Math.max(8, Math.min(fim ? x - m.offsetWidth : x, innerWidth - m.offsetWidth - 8)) + 'px';
+      m.style.top = Math.max(8, Math.min(y, innerHeight - m.offsetHeight - 8)) + 'px';
+    };
+    encaixar();
+    new ResizeObserver(encaixar).observe(m); // o conteúdo pode mudar com ele aberto
+    menu = h;
+    m.querySelector('[role=menuitem]').focus();
+    return m;
+  };
   document.addEventListener('contextmenu', (e) => {
     fecharMenu();
     const img = imagemEm(e), a = e.isTrusted && originalDe(img);
     // Na grade do celular, segurar o dedo é a seleção do próprio site.
     if (!a || (celular && !img.closest('[data-testid=file-preview-root]'))) return;
     e.preventDefault(); e.stopPropagation();
-    if (celular) {
-      const acao = (nome) => { const b = el('button', '', icone(nome), nomeDaAcao(nome, a)); b.type = 'button'; b.addEventListener('click', (c) => { fecharFolhaNossa(); if (!c.isTrusted) return; if (nome === 'baixar') folhaDeFormatos(a); else acaoDaFoto(nome, a, img); }); return b; };
-      abrirFolha(t('estaFoto'), () => [...['copiar', 'compartilhar', 'baixar', 'ver', 'comparar'].map(acao), fichasDeEtiqueta(a)]);
+    if (ehVideo(a)) {
+      const b = el('button', '', icone('baixar'), t('baixar'));
+      b.setAttribute('role', 'menuitem');
+      b.addEventListener('click', (c) => { fecharMenu(); if (c.isTrusted) agir(a, 'baixar'); });
+      flutuar(e.clientX, e.clientY, false, b, fichasDeEtiqueta(a));
       return;
     }
-    const [h, r] = caixa();
+    if (celular) {
+      const acao = (nome) => { const b = el('button', '', icone(nome), nomeDaAcao(nome, a)); b.type = 'button'; b.addEventListener('click', (c) => { fecharFolhaNossa(); if (!c.isTrusted) return; if (nome === 'baixar') folhaDeFormatos(a); else acaoDaFoto(nome, a, img); }); return b; };
+      const menorNaFolha = el('button', '', icone('reduzir'), t('copiarReduzido'));
+      menorNaFolha.type = 'button';
+      menorNaFolha.addEventListener('click', (c) => { if (c.isTrusted) abrirFolha(t('copiarReduzido'), () => [listaDeMedidas(a, 'copiar', { antes: fecharFolhaNossa, semTitulo: true })]); });
+      abrirFolha(t('estaFoto'), () => [acao('copiar'), menorNaFolha, ...['compartilhar', 'baixar', 'ver', 'comparar'].map(acao), fichasDeEtiqueta(a)]);
+      return;
+    }
     const item = (nome) => {
       const b = el('button', '', icone(nome), nomeDaAcao(nome, a));
       b.setAttribute('role', 'menuitem');
       b.addEventListener('click', (c) => { fecharMenu(); if (c.isTrusted) acaoDaFoto(nome, a, img); });
       return b;
     };
-    const m = el('div', 'menu', ...['copiar', 'baixar', 'ver', 'comparar'].map(item), fichasDeEtiqueta(a));
-    m.setAttribute('role', 'menu');
-    r.append(m);
-    h.style.fontFamily = getComputedStyle(document.body).fontFamily;
-    document.body.append(h);
-    m.style.left = Math.min(e.clientX, innerWidth - m.offsetWidth - 8) + 'px';
-    m.style.top = Math.min(e.clientY, innerHeight - m.offsetHeight - 8) + 'px';
-    menu = h;
-    m.firstChild.focus();
+    const menor = (acao) => {
+      const seta = icone('adiante'), b = el('button', '', icone('reduzir'), nomeReduzido(acao), seta);
+      seta.classList.add('mais');
+      b.setAttribute('role', 'menuitem');
+      b.addEventListener('click', (c) => { if (c.isTrusted) entrarNasMedidas(m, a, acao, { antes: fecharMenu }); });
+      return b;
+    };
+    const m = flutuar(e.clientX, e.clientY, false, item('copiar'), ...(semConversao(a) ? [] : [menor('copiar')]), item('baixar'), ...(semConversao(a) ? [] : [menor('baixar')]), item('ver'), item('comparar'), fichasDeEtiqueta(a));
   }, true);
-  document.addEventListener('pointerdown', (e) => { if (menu && e.target !== menu) fecharMenu(); }, true);
+  document.addEventListener('pointerdown', (e) => { if (menu && e.target !== menu && e.target !== grupo) fecharMenu(); }, true);
 
   document.addEventListener('dragstart', (e) => {
     const a = !celular && e.isTrusted && originalDe(imagemEm(e));
-    if (!a) return;
+    if (!a || ehVideo(a)) return;
     e.preventDefault(); e.stopPropagation();
     if (prontos.has(a.url)) {
       invocar('arrastar', { url: a.url }).catch((x) => {
@@ -1260,9 +1489,11 @@
   }, true);
 
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && menu) { fecharMenu(); return; }
+    if (e.key === 'Escape' && menu) { fecharMenu(); e.preventDefault(); e.stopImmediatePropagation(); return; }
+    // Nos menus do app, as setas mexem no controle de tamanho; no site, elas trocariam de foto.
+    if (/^(Arrow|Home|End|Page)/.test(e.key) && [menu, noMenu, folhaAberta].includes(e.target)) { e.stopImmediatePropagation(); return; }
     if (e.key === 'Escape' && escolhida && e.isTrusted) largarEscolhida();
-    const perfil = e.isTrusted && e.altKey && !e.ctrlKey && !e.shiftKey && !e.repeat && dados.perfis[Number(/^Digit([1-9])$/.exec(e.code)?.[1]) - 1];
+    const perfil = e.isTrusted && e.altKey && !e.ctrlKey && !e.shiftKey && !e.repeat && perfisDoModo()[Number(/^Digit([1-9])$/.exec(e.code)?.[1]) - 1];
     if (perfil) { e.preventDefault(); e.stopPropagation(); usarPerfil(perfil); return; }
     if (!e.isTrusted || !e.ctrlKey || e.altKey || e.repeat) return;
     if (e.shiftKey && e.code === 'KeyF') { e.preventDefault(); e.stopPropagation(); invocar('foco', { ligado: !foco }).catch(() => {}); }
@@ -1318,7 +1549,7 @@
     falhou: (codigo) => erro(codigo),
     receber,
     perfis: (novos) => { dados = novos; if (!dados.perfis.some((p) => p.id === ativo)) ativo = null; agendar(); },
-    usar: (pedido) => { if (pedido.bloco) usarBloco(pedido.bloco); else aplicar(pedido); },
+    usar: (pedido) => { if (pedido.blocos) usarBlocos(pedido); else aplicar(pedido); },
     foco: definirFoco,
     // Foto da lista de etiquetas. Se ela está na página, vale o endereço que o site acabou de dar.
     foto: ({ url, previa, nome }, acao) => {
@@ -1334,8 +1565,8 @@
       const aVista = (id) => { const e = q(id), r = e?.getBoundingClientRect(); return r?.width && r.top < innerHeight && r.bottom > 0 && e.checkVisibility({ visibilityProperty: true }) ? e : null; };
       const janela = document.querySelector('[role=dialog] [data-testid^=settings-option-]')?.closest('[role=dialog]');
       const alvo = q('models-popup') ? q('models-popup-overlay') : janela
-        || (q('generation-use-menu-popover') && q('generation-use-menu')) || (q('three-dot-dropdown-container') && q('three-dot-button'))
-        || (q('base-bottom-sheet') && q('overlay')) || aVista('phone-sheet-close') || aVista('panel-close') || (!folhaFechada() && !q('prompt-bar-v2') && q('prompt-sheet-scrim'));
+        || (q('generation-use-menu-popover') && q('generation-use-menu')) || (q('three-dot-dropdown-container')?.querySelector('[data-testid=dropdown-item]') && q('three-dot-button'))
+        || (q('base-bottom-sheet') && q('overlay')) || q('item-preview-sheet')?.querySelector('[data-testid=overlay]') || aVista('phone-sheet-close') || aVista('panel-close') || (!folhaFechada() && !q('prompt-bar-v2') && q('prompt-sheet-scrim'));
       if (!alvo) return false;
       alvo.click();
       return true;

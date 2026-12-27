@@ -1,5 +1,6 @@
 package com.giosepeluiz.multipicsart.imagem
 
+import android.content.res.AssetManager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
@@ -14,7 +15,13 @@ import java.net.URL
 
 private const val MAX_MINIATURA = 8 * 1024 * 1024
 
-/** Prévias pequenas do PicsArt e dos originais guardados, só para mostrar nas listas. Pede ao servidor sem cookies. */
+/** Uma imagem que vem com o app. `grande` só separa as duas medidas na memória. */
+data class DoApp(val arquivos: AssetManager, val caminho: String, val grande: Boolean = false) {
+    /** O minivídeo, nos exemplos de movimento de câmera. */
+    val animado get() = if ("/mov-" in caminho) caminho.replace(".webp", "-anim.webp") else null
+}
+
+/** Prévias pequenas do PicsArt, dos originais guardados e dos blocos de exemplo, só para mostrar nas listas. Pede ao servidor sem cookies. */
 @OptIn(ExperimentalCoroutinesApi::class)
 object Miniaturas {
     private val fila = Dispatchers.IO.limitedParallelism(4)
@@ -24,6 +31,7 @@ object Miniaturas {
 
     suspend fun buscar(origem: Any?, lado: Int): Bitmap? = pronta(origem) ?: withContext(fila) {
         val m = when (origem) {
+            is DoApp -> reduzir({ o -> origem.arquivos.open(origem.caminho).use { BitmapFactory.decodeStream(it, null, o) } }, lado)
             is File -> reduzir({ BitmapFactory.decodeFile(origem.path, it) }, lado)
             is String -> bytes(origem)?.let { b -> reduzir({ BitmapFactory.decodeByteArray(b, 0, b.size, it) }, lado) }
             else -> null

@@ -1,18 +1,21 @@
 //! Área de transferência. No Windows vão o PNG e o bitmap com transparência (CF_DIBV5); no Linux, o PNG; no Mac, a imagem.
-use crate::imagem::{decodificar, Original};
+use crate::{
+    imagem::Original,
+    reducao::{abrir, Reducao},
+};
 use image::RgbaImage;
 #[cfg(not(target_os = "macos"))]
 use image::{codecs::png, ExtendedColorType, ImageEncoder, ImageFormat};
 use std::borrow::Cow;
 use tauri::AppHandle;
 
-/// Imagem aberta e o PNG dela. Original em PNG vai com os mesmos bytes; os outros viram PNG sem perda.
+/// Imagem aberta e o PNG dela. Original em PNG vai com os mesmos bytes; os outros e os reduzidos viram PNG sem perda.
 #[cfg(not(target_os = "macos"))]
-fn preparar(o: &Original) -> Result<(RgbaImage, Cow<'_, [u8]>), &'static str> {
-    let (img, icc) = decodificar(o)?;
+fn preparar(o: &Original, reducao: Option<Reducao>) -> Result<(RgbaImage, Cow<'_, [u8]>), &'static str> {
+    let (img, icc) = abrir(o, reducao)?;
     let transparente = img.color().has_alpha();
     let rgba = img.into_rgba8();
-    if o.formato == ImageFormat::Png {
+    if o.formato == ImageFormat::Png && reducao.is_none() {
         return Ok((rgba, Cow::Borrowed(&o.bytes)));
     }
     let (l, a) = rgba.dimensions();
@@ -33,8 +36,8 @@ fn preparar(o: &Original) -> Result<(RgbaImage, Cow<'_, [u8]>), &'static str> {
 
 /// O GTK pede os bytes na hora de colar, e só na linha principal: eles ficam guardados aqui até a próxima cópia.
 #[cfg(target_os = "linux")]
-pub fn copiar(app: &AppHandle, o: &Original) -> Result<(), &'static str> {
-    let png = preparar(o)?.1.into_owned();
+pub fn copiar(app: &AppHandle, o: &Original, reducao: Option<Reducao>) -> Result<(), &'static str> {
+    let png = preparar(o, reducao)?.1.into_owned();
     let (diz, ouve) = std::sync::mpsc::channel();
     app.run_on_main_thread(move || {
         let area = gtk::Clipboard::get(&gtk::gdk::SELECTION_CLIPBOARD);
@@ -46,8 +49,8 @@ pub fn copiar(app: &AppHandle, o: &Original) -> Result<(), &'static str> {
 }
 
 #[cfg(target_os = "macos")]
-pub fn copiar(_: &AppHandle, o: &Original) -> Result<(), &'static str> {
-    let rgba: RgbaImage = decodificar(o)?.0.into_rgba8();
+pub fn copiar(_: &AppHandle, o: &Original, reducao: Option<Reducao>) -> Result<(), &'static str> {
+    let rgba: RgbaImage = abrir(o, reducao)?.0.into_rgba8();
     let (width, height) = (rgba.width() as usize, rgba.height() as usize);
     let img = arboard::ImageData { width, height, bytes: Cow::Owned(rgba.into_raw()) };
     arboard::Clipboard::new().and_then(|mut a| a.set_image(img)).map_err(|_| "area")

@@ -24,6 +24,7 @@ val assinado = chaves.getProperty("arquivo") != null
 /** O código da página, os textos e os exemplos são os mesmos do PC: a compilação os junta aqui. */
 abstract class Juntar : DefaultTask() {
     @get:InputFiles abstract val fontes: ConfigurableFileCollection
+    @get:InputFiles abstract val miniaturas: ConfigurableFileCollection
     @get:Input abstract val pagina: Property<String>
     @get:OutputDirectory abstract val saida: DirectoryProperty
 
@@ -31,17 +32,20 @@ abstract class Juntar : DefaultTask() {
         val pasta = saida.get().asFile.apply { deleteRecursively(); mkdirs() }
         pasta.resolve("pagina.js").writeText(pagina.get())
         fontes.forEach { it.copyTo(pasta.resolve(it.name)) }
+        miniaturas.forEach { it.copyTo(pasta.resolve("blocos/${it.name}")) }
     }
 }
 val juntar = tasks.register<Juntar>("juntarPagina") {
-    fontes.from(File(projeto, "ui/textos.json"), File(projeto, "src-tauri/fabrica.json"), File(projeto, "THIRD-PARTY-LICENSES.md"))
+    fontes.from(File(projeto, "ui/textos.json"), File(projeto, "src-tauri/fabrica.json"), File(projeto, "src-tauri/migracoes/005.sql"), File(projeto, "THIRD-PARTY-LICENSES.md"))
+    miniaturas.from(File(projeto, "ui/blocos").listFiles()!!.sorted())
     pagina = provider {
         val pagina = doProjeto("src-tauri/pagina.js")
             .replace("/* ESTRELAS */", doProjeto("ui/estrelas.js").replace("export function", "function"))
             .replace("/* BLOCOS */", doProjeto("ui/blocos.js").replace("export function", "function"))
+            .replace("/* OPCOES */", doProjeto("ui/opcoes.js").replace("export function", "function"))
         doProjeto("android/ponte.js").replace("/* PAGINA */", pagina)
     }
-    listOf("src-tauri/pagina.js", "ui/estrelas.js", "ui/blocos.js", "android/ponte.js").forEach { inputs.file(File(projeto, it)) }
+    listOf("src-tauri/pagina.js", "ui/estrelas.js", "ui/blocos.js", "ui/opcoes.js", "android/ponte.js").forEach { inputs.file(File(projeto, it)) }
 }
 
 android {

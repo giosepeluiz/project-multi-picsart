@@ -90,9 +90,9 @@ fn escrever_dib(rgba: &RgbaImage, destino: &mut [u8]) {
 }
 
 /// Prepara tudo antes e só então abre a área, para prendê-la o mínimo possível.
-pub fn copiar(app: &AppHandle, o: &Original) -> Result<(), &'static str> {
+pub fn copiar(app: &AppHandle, o: &Original, reducao: Option<Reducao>) -> Result<(), &'static str> {
     let dono = crate::navegador::janela(app).and_then(|j| j.hwnd().ok()).ok_or("interno")?.0 as isize;
-    let (rgba, png) = preparar(o)?;
+    let (rgba, png) = preparar(o, reducao)?;
     let bloco_png = Bloco::novo(png.len(), |d| d.copy_from_slice(&png))?;
     let bloco_dib = Bloco::novo(CABECALHO + rgba.as_raw().len(), |d| escrever_dib(&rgba, d))?;
     let nao1 = Bloco::novo(4, |_| ())?;

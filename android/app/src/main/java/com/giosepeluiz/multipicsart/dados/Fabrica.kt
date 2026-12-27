@@ -10,6 +10,16 @@ class Fabrica(bruto: String) {
 
     val porIdioma: Map<String, Exemplos> = Textos.LINGUAS.withIndex().associate { (i, l) -> l to ler(escolher(JSONObject(bruto), i) as JSONObject) }
 
+    /** O que só os blocos de fábrica têm. `mini` é o nome da miniatura, em `assets/blocos/`; `video`, o texto para o modo Vídeo. */
+    class Extra(val mini: String, val tipo: String?, val video: String?)
+    /** Do texto de cada bloco de fábrica, que é o mesmo em todos os idiomas, para o que ele tem a mais. */
+    val extras: Map<String, Extra> = JSONObject(bruto).getJSONArray("blocos").objetos().associate { b ->
+        // Em `video` ficam só as frases que mudam: [de, para].
+        val trocas = b.optJSONArray("video")?.let { v -> List(v.length()) { v.getJSONArray(it) }.associate { it.getString(0) to it.getString(1) } }
+        val video = trocas?.let { b.getString("texto").split(", ").joinToString(", ") { f -> it[f] ?: f } }
+        b.getString("texto") to Extra(b.getString("mini"), b.texto("tipo"), video)
+    }
+
     /** Os exemplos que ninguém mudou passam para o português, para comparar dois aparelhos em idiomas diferentes. */
     fun neutro(t: Tudo): Tudo {
         val pt = porIdioma.getValue(Textos.LINGUAS.first())

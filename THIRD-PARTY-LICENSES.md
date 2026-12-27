@@ -88,6 +88,7 @@ Este arquivo é feito por `node ferramentas/licencas.mjs` e cobre os programas d
 | dlib | 0.5.3 | MIT |
 | dlopen2 | 0.8.2 | MIT |
 | dlopen2_derive | 0.4.3 | MIT |
+| document-features | 0.2.12 | MIT OR Apache-2.0 |
 | dom_query | 0.30.1 | MIT |
 | downcast-rs | 1.2.1 | MIT OR Apache-2.0 |
 | dpi | 0.1.2 | Apache-2.0 AND MIT |
@@ -107,6 +108,7 @@ Este arquivo é feito por `node ferramentas/licencas.mjs` e cobre os programas d
 | event-listener-strategy | 0.5.4 | Apache-2.0 OR MIT |
 | fallible-iterator | 0.3.0 | MIT OR Apache-2.0 |
 | fallible-streaming-iterator | 0.1.9 | MIT OR Apache-2.0 |
+| fast_image_resize | 6.2.0 | MIT OR Apache-2.0 |
 | fastrand | 2.5.0 | Apache-2.0 OR MIT |
 | fax | 0.2.7 | MIT |
 | fdeflate | 0.3.7 | MIT OR Apache-2.0 |
@@ -200,6 +202,7 @@ Este arquivo é feito por `node ferramentas/licencas.mjs` e cobre os programas d
 | libsqlite3-sys | 0.41.0 | MIT |
 | linux-raw-sys | 0.12.1 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT |
 | litemap | 0.8.3 | Unicode-3.0 |
+| litrs | 1.1.0 | MIT OR Apache-2.0 |
 | lock_api | 0.4.14 | MIT OR Apache-2.0 |
 | log | 0.4.35 | MIT OR Apache-2.0 |
 | markup5ever | 0.40.0 | MIT OR Apache-2.0 |
@@ -685,6 +688,7 @@ dirs 7.0.0: Copyright (c) 2018-2019 dirs-rs contributors
 dirs-sys 0.5.0: Copyright (c) 2018-2019 dirs-rs contributors
 displaydoc 0.2.7: Jane Lusby <jlusby@yaah.dev>
 dlib 0.5.3: Copyright (c) 2015 Victor Berger
+document-features 0.2.12: Copyright (c) 2020 Olivier Goffart <ogoffart@sixtyfps.io>
 dom_query 0.30.1: Copyright (c) 2023 Mykola Humanov
 downcast-rs 1.2.1: Copyright (c) 2020 Ashish Myles and contributors
 drag 2.2.0: Copyright (c) 2023 - Present CrabNebula Ltd.
@@ -701,6 +705,7 @@ event-listener 5.4.2: Stjepan Glavina <stjepang@gmail.com>, John Nunley <dev@not
 event-listener-strategy 0.5.4: John Nunley <dev@notgull.net>
 fallible-iterator 0.3.0: Copyright (c) 2015 The rust-openssl-verify Developers
 fallible-streaming-iterator 0.1.9: Copyright (c) 2016 The fallible-streaming-iterator Developers
+fast_image_resize 6.2.0: Copyright (c) 2021 Kirill Kuzminykh
 fastrand 2.5.0: Stjepan Glavina <stjepang@gmail.com>
 fax 0.2.7: Copyright © 2021 The pdf-rs contributers.
 fdeflate 0.3.7: The image-rs Developers
@@ -781,6 +786,7 @@ libc 0.2.192: Copyright (c) The Rust Project Developers
 libdbus-sys 0.2.7: Copyright (c) 2014-2018 David Henningsson <diwic@ubuntu.com> and other contributors
 libsqlite3-sys 0.41.0: Copyright (c) 2014 The rusqlite developers
 linux-raw-sys 0.12.1: Dan Gohman <dev@sunfishcode.online>
+litrs 1.1.0: Copyright (c) 2020 Project Developers
 lock_api 0.4.14: Copyright (c) 2016 The Rust Project Developers
 log 0.4.35: Copyright (c) 2014 The Rust Project Developers
 markup5ever 0.40.0: Copyright (c) 2014 The html5ever Project Developers

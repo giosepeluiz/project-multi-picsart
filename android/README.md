@@ -28,7 +28,9 @@ O celular não mostra o PicsArt de PC encolhido: ele abre a versão do site feit
 | **Contas** | Até 5, em abas | Até 5, na faixa de cima, ou na lateral com o celular deitado |
 | **Prompts, blocos, perfis, fotos e histórico** | Painel ao lado do site | Folha que sobe de baixo. Em tablet, painel ao lado |
 | **Copiar original** | Pronta para colar em qualquer programa | Pronta para colar em apps que aceitam imagem |
-| **Baixar** | Para a pasta que você escolher | Direto para a galeria. PDF e JPEG XL vão para Downloads |
+| **Copiar e baixar reduzido** | Na seta do Copiar, no menu Download e no botão direito | Na seta do Copiar e no menu Download |
+| **Baixar** | Para a pasta que você escolher | Direto para a galeria. PDF, JPEG XL e vídeos vão para Downloads |
+| **Ver o bloco grande** | Lupa na miniatura | Segurar o dedo na miniatura |
 | **Levar para outro app** | Arrastar | **Compartilhar** |
 | **Affinity** | Aplicar na forma e trazer a seleção (menos no Linux) | Não tem |
 | **Ver em 100% e comparar** | Roda do mouse | Dois dedos ou dois toques |

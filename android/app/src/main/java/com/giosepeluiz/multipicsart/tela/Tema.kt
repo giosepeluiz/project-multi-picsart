@@ -10,6 +10,7 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
@@ -25,6 +26,9 @@ import com.giosepeluiz.multipicsart.R
 val Destaque = Color(0xFFFF47FF)
 private val Preto = Color(0xFF121212)
 val CoresDasContas = listOf(0xFFFF47FF, 0xFF42C6FF, 0xFF24C7C2, 0xFFFFB340, 0xFFA78BFA).map(::Color)
+/** Âmbar dos avisos, com leitura boa nos dois temas. */
+@Composable
+fun corDeAlerta() = if (MaterialTheme.colorScheme.surface.luminance() < .5f) Color(0xFFFFB340) else Color(0xFF8A5300)
 val CoresDasEtiquetas = listOf(0xFF24C7C2, 0xFFFFB340, 0xFFFF6B6B, 0xFF42C6FF, 0xFFA78BFA, 0xFFFF47FF, 0xFF8BD450, 0xFFB3B3B3).map(::Color)
 
 // As mesmas cores de `ui/estilo.css`.

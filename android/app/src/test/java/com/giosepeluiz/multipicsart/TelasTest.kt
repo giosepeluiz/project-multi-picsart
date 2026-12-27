@@ -21,11 +21,16 @@ import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.hasScrollAction
 import androidx.compose.ui.test.isRoot
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.compose.ui.test.longClick
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onLast
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performSemanticsAction
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
@@ -33,6 +38,9 @@ import com.giosepeluiz.multipicsart.atualizacao.Atualizacao
 import com.giosepeluiz.multipicsart.dados.Banco
 import com.giosepeluiz.multipicsart.dados.Biblioteca
 import com.giosepeluiz.multipicsart.dados.BlocoLinha
+import org.junit.Assert.assertTrue
+import org.json.JSONObject
+import com.giosepeluiz.multipicsart.dados.Ultima
 import com.giosepeluiz.multipicsart.dados.Conta
 import com.giosepeluiz.multipicsart.dados.Etiqueta
 import com.giosepeluiz.multipicsart.dados.Fabrica
@@ -70,12 +78,14 @@ import kotlin.math.roundToInt
 private class SiteFalso(private val central: Central) : Site {
     override val varias = true
     override fun mostrar(conta: Conta) { central.situacao[conta.id] = Situacao.PRONTA }
-    override fun rodar(conta: Long, js: String, resposta: (String) -> Unit) = resposta("null")
+    var ultimo = ""
+    override fun rodar(conta: Long, js: String, resposta: (String) -> Unit) { ultimo = js; resposta("null") }
     override fun recarregar(conta: Long) = Unit
     override fun aberta(conta: Long) = true
     override fun liberar(conta: Long) = Unit
     override fun esquecer(conta: Long, perfil: String) = Unit
     override fun mudouIdioma() = Unit
+    override fun baixarArquivo(url: String, nome: String, tipo: String?) = Unit
     override fun voltar(conta: Long, semVolta: () -> Unit) = semVolta()
 }
 
@@ -114,9 +124,10 @@ class TelasTest(private val aparelho: String, private val medidas: String, priva
         b.adicionarConta()?.let { b.identificar(it, "@segunda.conta", null) }
         val perfil = b.perfis(conta).first()
         for (i in 0 until 6) b.registrar(conta, "Fachada de casa moderna ao entardecer, luz quente, versão ${i + 1}", perfil.config)
+        b.salvarBloco(BlocoLinha(0, "outros", "Mármore", "polished marble surface with thin gold veins, soft reflections"))
         val etiqueta = b.salvarEtiqueta(Etiqueta(0, "Para o cliente", 3))
         for (i in 0 until 6) {
-            val f = Foto("https://cdn140.picsart.com/$i.png", null, "Imagem ${i + 1}")
+            val f = Foto("https://cdn140.picsart.com/$i.${if (i == 4) "mp4" else "png"}", null, "Imagem ${i + 1}")
             Miniaturas.prontas.put(f.url, desenho(i))
             b.marcar(conta, f, etiqueta, true)
         }
@@ -134,6 +145,7 @@ class TelasTest(private val aparelho: String, private val medidas: String, priva
         val versoes = """[{"tag_name":"android-v9.8.0","body":"## Novidades\n- Sincronização mais rápida\n- Correções","assets":[{"name":"Multi-PicsArt-9.8.0-Android.apk","size":1000,"digest":"sha256:${MessageDigest.getInstance("SHA-256").digest(apk).joinToString("") { "%02x".format(it) }}","browser_download_url":"https://github.com/giosepeluiz/x.apk"}]}]"""
         val atualizacao = Atualizacao(File(c.cacheDir, "atualizacao"), "1.0.0") { (if ("api." in it) versoes.toByteArray() else apk).inputStream() }
         central = Central(c, b, fabrica, Imagens(c, java.lang.reflect.Proxy.newProxyInstance(Motor::class.java.classLoader, arrayOf(Motor::class.java)) { _, _, _ -> error("sem imagens neste teste") } as Motor), atualizacao)
+        val site = SiteFalso(central)
         ActivityScenario.launch(ComponentActivity::class.java).use { cena ->
             cena.onActivity { a ->
                 a.enableEdgeToEdge()
@@ -141,13 +153,37 @@ class TelasTest(private val aparelho: String, private val medidas: String, priva
                     scaleType = ImageView.ScaleType.CENTER_CROP
                     System.getenv("MP_FUNDO")?.let { File(it, "$aparelho.png") }?.takeIf { it.exists() }?.let { setImageBitmap(BitmapFactory.decodeFile(it.path)) }
                 }
-                central.ligar(SiteFalso(central))
+                central.ligar(site)
                 a.setContent { MultiPicsArt(central, fundo) {} }
             }
             espera { central.pronta && central.prompts.value.isNotEmpty() && central.fotos.value.isNotEmpty() }
             conferir("site")
             val largo = medidas.startsWith("w1280")
             for (aba in Aba.entries) { central.aba = aba; if (!largo) central.painel = aba; conferir("painel-${aba.chave}") }
+            central.aba = Aba.BLOCOS
+            if (!largo) central.painel = Aba.BLOCOS
+            // Segurar a miniatura abre a foto grande, e o botão põe o bloco no texto.
+            val bloco = central.blocos.value.first()
+            regra.waitForIdle()
+            regra.onNodeWithText(bloco.nome).performTouchInput { longClick() }
+            espera { regra.onAllNodesWithText(bloco.texto).fetchSemanticsNodes().isNotEmpty() && Miniaturas.pronta(central.miniatura(bloco)?.copy(grande = true)) != null }
+            conferir("bloco-ampliado")
+            regra.onNodeWithContentDescription(t("fechar")).performClick()
+            // A mesma aba só com os nomes.
+            runBlocking { b.definir("blocosImagens", "nao") }
+            conferir("painel-blocos-nomes")
+            // No modo Vídeo, com quatro blocos no texto, dois do mesmo tipo.
+            val (orbita, manha, tarde, foto) = listOf("mov-orbita", "manha", "fim-de-tarde", "fotorrealista").map { m -> fabrica.extras.entries.first { it.value.mini == m }.let { it.value.video ?: it.key } }
+            runBlocking {
+                b.definir("blocosImagens", "sim")
+                b.gravarUltima(central.ativa.value, Ultima(null, com.giosepeluiz.multipicsart.dados.Config("seedance-2.5", "Seedance 2.5", mapOf("duration" to 8L, "generateAudio" to true, "draft" to false), 1, "video"), "um gato, $orbita, $foto, $manha, $tarde"))
+            }
+            espera { regra.onAllNodesWithText(t("blocosEscolhidos", "n" to 4)).fetchSemanticsNodes().isNotEmpty() }
+            conferir("blocos-escolhidos")
+            regra.onNodeWithText(t("blocosEscolhidos", "n" to 4)).performClick()
+            conferir("blocos-escolhidos-lista")
+            regra.onNodeWithText(t("blocosTirarTodos")).performScrollTo().performClick()
+            assertTrue(site.ultimo, site.ultimo.contains("\"tirar\":true") && listOf(orbita, manha, tarde, foto).all { JSONObject.quote(it).trim('"') in site.ultimo })
             central.painel = null
             val p = Prompt(central.prompts.value.first().id, "Fachada", "Casa [estilo: moderna|clássica] com [detalhe]\nDOOR_NUMBER: [false]\nCAMERA_HEIGHT: [1.6m]", central.perfis.value.first().id, "Obras", true)
             val telas = listOf(

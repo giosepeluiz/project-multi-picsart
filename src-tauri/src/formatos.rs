@@ -1,7 +1,8 @@
 //! Os formatos do Download. Sempre a partir do original, nunca da prévia.
 use crate::{
-    imagem::{decodificar, extensao, orientacao, Original},
+    imagem::{extensao, orientacao, Original},
     jxl,
+    reducao::{abrir, medidas, Reducao},
 };
 use image::{
     codecs::{jpeg::JpegEncoder, png::PngEncoder, webp::WebPEncoder},
@@ -52,15 +53,27 @@ impl Formato {
     }
 
     /// Recusa antes de perguntar onde salvar.
-    pub fn cabe(self, o: &Original) -> Result<(), &'static str> {
-        let grande = o.largura.max(o.altura) > MAX_WEBP;
-        if self == Self::Webp && o.formato != ImageFormat::WebP && grande { Err("webp") } else { Ok(()) }
+    pub fn cabe(self, o: &Original, reducao: Option<Reducao>) -> Result<(), &'static str> {
+        let (l, a) = medidas(o, reducao);
+        let intacto = o.formato == ImageFormat::WebP && reducao.is_none();
+        if self == Self::Webp && !intacto && l.max(a) > MAX_WEBP { Err("webp") } else { Ok(()) }
+    }
+
+    /// Reduzido, o "Original" é o formato dele, com a maior qualidade.
+    fn de_fato(self, o: &Original) -> Self {
+        match (self, o.formato) {
+            (Self::Original, ImageFormat::Png) => Self::Png,
+            (Self::Original, ImageFormat::WebP) => Self::Webp,
+            (Self::Original, _) => Self::JpegAlta,
+            _ => self,
+        }
     }
 
     /// `None` quando o próprio original serve, sem tocar em nenhum byte.
-    pub fn converter(self, o: &Original) -> Result<Option<(Vec<u8>, Aviso)>, &'static str> {
-        self.cabe(o)?;
+    pub fn converter(self, o: &Original, reducao: Option<Reducao>) -> Result<Option<(Vec<u8>, Aviso)>, &'static str> {
+        self.cabe(o, reducao)?;
         match (self, o.formato) {
+            _ if reducao.is_some() => return self.de_fato(o).gravar(o, reducao).map(Some),
             (Self::Original, _)
             | (Self::Png, ImageFormat::Png)
             | (Self::JpegAlta, ImageFormat::Jpeg)
@@ -79,7 +92,11 @@ impl Formato {
             }
             _ => {}
         }
-        let (img, icc) = decodificar(o)?;
+        self.gravar(o, None).map(Some)
+    }
+
+    fn gravar(self, o: &Original, reducao: Option<Reducao>) -> Result<(Vec<u8>, Aviso), &'static str> {
+        let (img, icc) = abrir(o, reducao)?;
         let icc = perfil(icc, if img.color().has_color() { b"RGB " } else { b"GRAY" });
         let feito = match self {
             Self::JpegBaixa => jpeg(img, icc, 60)?,
@@ -87,7 +104,7 @@ impl Formato {
             Self::JpegAlta => jpeg(img, icc, 95)?,
             Self::Pdf => {
                 let (b, aviso) = jpeg(img, icc.clone(), 95)?;
-                (pdf(&b, (o.largura, o.altura), Orientation::NoTransforms, 3, icc.filter(|p| p.get(16..20) == Some(b"RGB "))), aviso)
+                (pdf(&b, medidas(o, reducao), Orientation::NoTransforms, 3, icc.filter(|p| p.get(16..20) == Some(b"RGB "))), aviso)
             }
             Self::Webp => webp(img, icc)?,
             Self::Jxl => (em_jxl(img, icc)?, Aviso::Nenhum),
@@ -101,7 +118,7 @@ impl Formato {
                 (b, Aviso::Nenhum)
             }
         };
-        Ok(Some(feito))
+        Ok(feito)
     }
 }
 
@@ -257,7 +274,7 @@ mod testes {
     fn mesmo_formato_nao_toca_nos_bytes() {
         let img = figura(false);
         for (f, de) in [(Formato::Original, ImageFormat::WebP), (Formato::Png, ImageFormat::Png), (Formato::JpegAlta, ImageFormat::Jpeg), (Formato::Webp, ImageFormat::WebP)] {
-            assert!(f.converter(&original(&img, de)).unwrap().is_none());
+            assert!(f.converter(&original(&img, de), None).unwrap().is_none());
         }
     }
 
@@ -265,7 +282,7 @@ mod testes {
     fn png_e_webp_sem_perda() {
         let img = figura(true);
         for (f, de) in [(Formato::Webp, ImageFormat::Png), (Formato::Png, ImageFormat::WebP)] {
-            let (b, aviso) = f.converter(&original(&img, de)).unwrap().unwrap();
+            let (b, aviso) = f.converter(&original(&img, de), None).unwrap().unwrap();
             assert_eq!(image::load_from_memory(&b).unwrap().into_rgba8(), img.to_rgba8());
             assert_eq!(aviso, Aviso::Nenhum);
         }
@@ -274,11 +291,11 @@ mod testes {
     #[test]
     fn jxl_devolve_o_jpeg_byte_a_byte_e_os_pixels_do_png() {
         let o = original(&figura(false), ImageFormat::Jpeg);
-        let (b, _) = Formato::Jxl.converter(&o).unwrap().unwrap();
+        let (b, _) = Formato::Jxl.converter(&o, None).unwrap().unwrap();
         assert_eq!(jxl::volta::jpeg(&b, o.bytes.len() + 4096), o.bytes);
         for alfa in [false, true] {
             let img = figura(alfa);
-            let (b, _) = Formato::Jxl.converter(&original(&img, ImageFormat::Png)).unwrap().unwrap();
+            let (b, _) = Formato::Jxl.converter(&original(&img, ImageFormat::Png), None).unwrap().unwrap();
             assert_eq!(jxl::volta::pixels(&b, img.color().channel_count() as u32, img.as_bytes().len()), img.as_bytes());
         }
     }
@@ -287,17 +304,17 @@ mod testes {
     fn transparencia_vira_branco_com_aviso() {
         let o = original(&figura(true), ImageFormat::Png);
         for f in [Formato::JpegBaixa, Formato::JpegMedia, Formato::JpegAlta] {
-            let (b, aviso) = f.converter(&o).unwrap().unwrap();
+            let (b, aviso) = f.converter(&o, None).unwrap().unwrap();
             assert_eq!(aviso, Aviso::FundoBranco);
             assert!(image::load_from_memory(&b).unwrap().into_rgb8().get_pixel(5, 5).0.iter().all(|c| *c > 245));
         }
-        assert_eq!(Formato::Pdf.converter(&o).unwrap().unwrap().1, Aviso::FundoBranco);
+        assert_eq!(Formato::Pdf.converter(&o, None).unwrap().unwrap().1, Aviso::FundoBranco);
     }
 
     #[test]
     fn pdf_leva_o_jpeg_intacto_com_indice_certo() {
         let o = original(&figura(false), ImageFormat::Jpeg);
-        let (b, _) = Formato::Pdf.converter(&o).unwrap().unwrap();
+        let (b, _) = Formato::Pdf.converter(&o, None).unwrap().unwrap();
         assert!(b.windows(o.bytes.len()).any(|j| j == o.bytes));
         let acha = |t: &[u8]| b.windows(t.len()).rposition(|j| j == t).unwrap();
         let inicio: usize = std::str::from_utf8(&b[acha(b"startxref") + 10..acha(b"%%EOF")]).unwrap().trim().parse().unwrap();
@@ -310,10 +327,26 @@ mod testes {
     }
 
     #[test]
+    fn reduzida_sai_na_medida_e_no_formato_pedidos() {
+        let menos = Reducao::try_from(25).ok();
+        for de in [ImageFormat::Png, ImageFormat::Jpeg, ImageFormat::WebP] {
+            let o = original(&figura(false), de);
+            for f in [Formato::Original, Formato::Png, Formato::JpegAlta, Formato::Webp] {
+                let (b, _) = f.converter(&o, menos).unwrap().unwrap();
+                let menor = conferir("https://cdn.picsart.com/a".into(), "a", b, None).unwrap();
+                assert_eq!((menor.largura, menor.altura, extensao(menor.formato)), (73, 46, f.extensao(&o)), "{f:?} de {de:?}");
+            }
+        }
+        let (b, _) = Formato::Pdf.converter(&original(&figura(false), ImageFormat::Jpeg), menos).unwrap().unwrap();
+        assert!(b.windows(19).any(|t| t == b"/Width 73/Height 46"));
+    }
+
+    #[test]
     fn webp_grande_demais_e_recusado_antes() {
         let mut o = original(&figura(false), ImageFormat::Png);
         o.largura = 16_384;
-        assert_eq!(Formato::Webp.cabe(&o), Err("webp"));
-        assert!(Formato::Jxl.cabe(&o).is_ok());
+        assert_eq!(Formato::Webp.cabe(&o, None), Err("webp"));
+        assert!(Formato::Webp.cabe(&o, Reducao::try_from(50).ok()).is_ok());
+        assert!(Formato::Jxl.cabe(&o, None).is_ok());
     }
 }

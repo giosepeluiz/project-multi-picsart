@@ -6,8 +6,12 @@ use crate::{
 };
 use rusqlite::{params, Connection};
 use serde_json::Value;
+use std::{collections::HashMap, sync::LazyLock};
 
 const LINGUAS: [&str; 4] = ["pt-BR", "pt-PT", "en", "es"];
+
+/// Os 24 primeiros blocos já vinham antes da versão 5 do banco. Os outros chegaram nela.
+const BLOCOS_ANTIGOS: usize = 24;
 
 pub struct Fabrica {
     pub pacote: Pacote,
@@ -39,10 +43,38 @@ fn escolher(v: &mut Value, i: usize) {
         _ => {}
     }
 }
-fn em(lingua: &str) -> Fabrica {
-    const CERTO: &str = "fabrica.json é conferido em teste";
+const CERTO: &str = "fabrica.json é conferido em teste";
+fn bruta(lingua: &str) -> Value {
     let mut v: Value = serde_json::from_str(include_str!("../fabrica.json")).expect(CERTO);
     escolher(&mut v, LINGUAS.iter().position(|l| *l == lingua).unwrap_or(0));
+    v
+}
+/// O que só os blocos de fábrica têm.
+pub struct Extra {
+    /// Nome da miniatura, em `ui/blocos/`.
+    pub mini: String,
+    /// Dois do mesmo tipo pedem coisas diferentes para a mesma parte. Vazio combina com tudo; sem ele, vale o grupo.
+    pub tipo: Option<String>,
+    /// O texto para o modo Vídeo, quando o de imagem fala de foto.
+    pub video: Option<String>,
+}
+/// Do texto de cada bloco de fábrica, que é o mesmo em todos os idiomas, para o que ele tem a mais.
+pub fn extras() -> &'static HashMap<String, Extra> {
+    static EXTRAS: LazyLock<HashMap<String, Extra>> = LazyLock::new(|| {
+        let texto = |v: &Value| v.as_str().map(str::to_string);
+        let um = |b: &Value| {
+            let imagem = texto(&b["texto"]).expect(CERTO);
+            // Em `video` ficam só as frases que mudam: [de, para].
+            let troca = |f: &str, pares: &[Value]| pares.iter().find(|p| p[0] == *f).map_or_else(|| f.to_string(), |p| texto(&p[1]).expect(CERTO));
+            let video = b["video"].as_array().map(|pares| imagem.split(", ").map(|f| troca(f, pares)).collect::<Vec<_>>().join(", "));
+            (imagem, Extra { mini: texto(&b["mini"]).expect(CERTO), tipo: texto(&b["tipo"]), video })
+        };
+        bruta(LINGUAS[0])["blocos"].as_array().expect(CERTO).iter().map(um).collect()
+    });
+    &EXTRAS
+}
+fn em(lingua: &str) -> Fabrica {
+    let mut v = bruta(lingua);
     Fabrica {
         etiquetas: serde_json::from_value(v["etiquetas"].take()).expect(CERTO),
         blocos: serde_json::from_value(v["blocos"].take()).expect(CERTO),
@@ -52,6 +84,14 @@ fn em(lingua: &str) -> Fabrica {
 /// Os exemplos no idioma em uso.
 pub fn atual(c: &Connection) -> Fabrica {
     em(lingua(c))
+}
+
+/// Para quem já usava o app: os exemplos antigos que `005.sql` marcou ganham o texto detalhado, e os novos chegam. Os que a pessoa apagou não voltam.
+pub fn detalhar(c: &Connection) -> rusqlite::Result<()> {
+    for (texto, x) in extras() {
+        c.execute("UPDATE OR REPLACE blocos SET texto = ?1 WHERE texto = 'fabrica:' || ?2", [texto, &x.mini])?;
+    }
+    crate::blocos::juntar(c, &atual(c).blocos[BLOCOS_ANTIGOS..])
 }
 
 /// Passa os exemplos para o idioma em uso. O que a pessoa mudou, ou já preencheu, fica como está.
@@ -89,7 +129,7 @@ mod testes {
     fn quatro_idiomas_completos() {
         for l in LINGUAS {
             let f = em(l);
-            assert_eq!((f.pacote.perfis.len(), f.pacote.prompts.len(), f.blocos.len(), f.etiquetas.len()), (4, 3, 24, 2));
+            assert_eq!((f.pacote.perfis.len(), f.pacote.prompts.len(), f.blocos.len(), f.etiquetas.len()), (4, 3, 98, 2));
             assert!(f.blocos.into_iter().all(|b| b.clone().limpo() == Ok(b)));
             assert!(bib::conferir(f.pacote).is_some());
         }
@@ -121,6 +161,30 @@ mod testes {
         assert_eq!(nomes(&c), antes);
         // Repor no idioma novo não duplica o que já está lá.
         blocos::fabrica(&c).unwrap();
-        assert_eq!(blocos::listar(&c).unwrap().len(), 24);
+        assert_eq!(blocos::listar(&c).unwrap().len(), 98);
+    }
+
+    #[test]
+    fn versao_de_video_troca_so_o_que_fala_de_foto() {
+        let videos: Vec<_> = extras().iter().filter_map(|(t, x)| x.video.as_ref().map(|v| (t, v))).collect();
+        assert_eq!(videos.len(), 35);
+        for (imagem, video) in videos {
+            assert_ne!(imagem, video);
+            assert_eq!(imagem.split(", ").count(), video.split(", ").count(), "{video}");
+            assert!(video.len() <= 600 && !video.contains("photograph") && !video.contains("snapshot"), "{video}");
+        }
+    }
+
+    #[test]
+    fn cada_miniatura_tem_o_seu_arquivo() {
+        let pasta = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ui/blocos");
+        let mut nomes: Vec<_> = extras().values().map(|x| format!("{}.webp", x.mini)).collect();
+        // As de movimento também têm o minivídeo.
+        nomes.extend(extras().values().filter(|x| x.mini.starts_with("mov-")).map(|x| format!("{}-anim.webp", x.mini)));
+        nomes.sort();
+        nomes.dedup();
+        let mut arquivos: Vec<_> = std::fs::read_dir(pasta).unwrap().map(|f| f.unwrap().file_name().into_string().unwrap()).collect();
+        arquivos.sort();
+        assert_eq!(nomes, arquivos);
     }
 }

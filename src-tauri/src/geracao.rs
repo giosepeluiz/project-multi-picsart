@@ -65,7 +65,7 @@ pub fn geracao_ultima(app: AppHandle, w: Webview, s: State<App>, config: Config,
 #[tauri::command]
 pub fn geracao_modo(w: Webview, s: State<App>, modo: String) -> R<()> {
     let conta = conta_de(&w)?;
-    if !["video", "audio"].contains(&modo.as_str()) {
+    if modo != "audio" {
         return Err("acao");
     }
     ler(&s, |c| bib::ultimo_modo(c, conta, &modo))
@@ -176,11 +176,11 @@ pub fn painel(s: State<App>) -> R<Value> {
     let mut v = ler(&s, |c| {
         Ok(json!({
             "conta": conta, "contas": banco::contas(c)?, "perfis": bib::perfis(c, conta)?, "prompts": bib::prompts(c, conta)?,
-            "ultima": bib::ultima(c, conta)?, "inicio": bib::inicio(c, conta)?, "blocos": blocos::listar(c)?, "etiquetas": fotos::etiquetas(c)?,
+            "ultima": bib::ultima(c, conta)?, "inicio": bib::inicio(c, conta)?, "blocos": blocos::completos(c)?, "etiquetas": fotos::etiquetas(c)?,
         }))
     })?;
     v["copias"] = s.copias.lock().unwrap().resumo().into();
-    for k in ["tema", "fonte", "idioma"] {
+    for k in ["tema", "fonte", "idioma", "blocosImagens"] {
         v[k] = s.preferencia(k).into();
     }
     Ok(v)

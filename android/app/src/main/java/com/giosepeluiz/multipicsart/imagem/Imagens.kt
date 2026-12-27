@@ -28,7 +28,8 @@ private const val MAX_PARTE = 6_000_000
 private const val UM_DIA = 24 * 60 * 60 * 1000L
 val FORMATOS = listOf("original", "png", "jpeg-baixa", "jpeg-media", "jpeg-alta", "webp", "pdf", "jxl")
 
-data class Original(val conta: Long, val url: String, val arquivo: File, val nome: String, val extensao: String, val largura: Int, val altura: Int, val previa: String? = null, val copiada: Long? = null) {
+/** `menos`: quanto a medida foi reduzida, em %. Zero é o original de verdade. */
+data class Original(val conta: Long, val url: String, val arquivo: File, val nome: String, val extensao: String, val largura: Int, val altura: Int, val previa: String? = null, val copiada: Long? = null, val menos: Int = 0) {
     val medidas get() = JSONObject().put("largura", largura).put("altura", altura)
     val tipo get() = tipoDe(extensao)
 }
@@ -57,11 +58,10 @@ class Imagens(private val contexto: Context, private val motor: Motor) {
         pasta.listFiles()?.filter { System.currentTimeMillis() - it.lastModified() > UM_DIA }?.forEach { it.deleteRecursively() }
     }
 
-    /** `null`: o original já está guardado para esta conta. */
-    @Synchronized fun iniciar(conta: Long, url: String, nome: String, esperado: Long?): Int? {
+    /** O número da entrega, ou as medidas quando o original já está guardado para esta conta. */
+    @Synchronized fun iniciar(conta: Long, url: String, nome: String, esperado: Long?): Any {
         if (!doPicsart(url)) falha("endereco")
-        if (pronta(conta, url) != null) return null
-        return abrir(conta, url, nome, esperado)
+        return pronta(conta, url)?.medidas ?: abrir(conta, url, nome, esperado)
     }
 
     /** Arquivo que o próprio site montou na página, para salvar. */
@@ -122,13 +122,32 @@ class Imagens(private val contexto: Context, private val motor: Motor) {
         lista.drop(cabem).forEach { it.arquivo.parentFile?.deleteRecursively() }
     }
 
-    private fun pronta(conta: Long, url: String) = guardadas.value.firstOrNull { it.conta == conta && it.url == url && it.arquivo.exists() }
+    private fun pronta(conta: Long, url: String, menos: Int = 0) = guardadas.value.firstOrNull { it.conta == conta && it.url == url && it.menos == menos && it.arquivo.exists() }
     fun original(conta: Long, url: String) = pronta(conta, url) ?: falha("entrega")
 
     private fun responder(s: String) = JSONObject(s).also { if (it.has("erro")) falha(it.getString("erro")) }
     private fun endereco(f: File): Uri = FileProvider.getUriForFile(contexto, "${contexto.packageName}.arquivos", f)
 
-    /** Põe o arquivo original na área de transferência. */
+    /** O original em medida menor, no mesmo formato. A mesma redução não é feita duas vezes. */
+    suspend fun reduzida(o: Original, menos: Int): Original = withContext(Dispatchers.IO) {
+        pronta(o.conta, o.url, menos)?.let { return@withContext it }
+        val lugar = File(pasta, System.nanoTime().toString(36)).apply { mkdirs() }
+        try {
+            val saida = File(lugar, "reduzindo")
+            val r = responder(motor.converter(o.arquivo.path, saida.path, "original", menos))
+            val nome = nomeReduzido(o, r)
+            val pronto = File(lugar, nome)
+            if (!saida.renameTo(pronto)) falha("gravar")
+            o.copy(arquivo = pronto, nome = nome, largura = r.getInt("largura"), altura = r.getInt("altura"), menos = menos)
+        } catch (x: Exception) {
+            lugar.deleteRecursively()
+            throw x
+        }
+    }
+    /** A medida no nome separa o arquivo do original. */
+    private fun nomeReduzido(o: Original, r: JSONObject) = "${o.nome.substringBeforeLast('.')} ${r.getInt("largura")}x${r.getInt("altura")}.${r.getString("extensao")}"
+
+    /** Põe o arquivo na área de transferência. */
     fun copiar(o: Original, previa: String?) {
         val item = ClipData(o.nome, arrayOf(o.tipo), ClipData.Item(endereco(o.arquivo)))
         try { contexto.getSystemService(ClipboardManager::class.java).setPrimaryClip(item) } catch (_: RuntimeException) { falha("area") }
@@ -143,15 +162,16 @@ class Imagens(private val contexto: Context, private val motor: Motor) {
     }
 
     /** Salva na galeria, ou em Downloads quando a galeria não mostra o formato. Devolve o aviso para a pessoa. */
-    suspend fun baixar(o: Original, formato: String): String = withContext(Dispatchers.IO) {
+    suspend fun baixar(o: Original, formato: String, menos: Int): String = withContext(Dispatchers.IO) {
         if (formato !in FORMATOS) falha("acao")
-        if (formato == "original") return@withContext salvar(o.arquivo, o.nome, o.tipo)
+        if (formato == "original" && menos == 0) return@withContext salvar(o.arquivo, o.nome, o.tipo)
         val saida = File(pasta, "conversao-" + System.nanoTime().toString(36))
         try {
-            val r = responder(motor.converter(o.arquivo.path, saida.path, formato))
+            val r = responder(motor.converter(o.arquivo.path, saida.path, formato, menos))
             val original = r.getBoolean("original")
             val extensao = r.getString("extensao")
-            val onde = salvar(if (original) o.arquivo else saida, "${o.nome.substringBeforeLast('.')}.$extensao", tipoDe(extensao))
+            val nome = if (menos == 0) "${o.nome.substringBeforeLast('.')}.$extensao" else nomeReduzido(o, r)
+            val onde = salvar(if (original) o.arquivo else saida, nome, tipoDe(extensao))
             r.getString("aviso").let { if (it == "salvo") onde else it }
         } finally {
             saida.delete()

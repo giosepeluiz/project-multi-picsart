@@ -16,7 +16,7 @@ const clicarTexto = async (t, seletor, texto) => {
   await t.clicarEm(...p);
 };
 const preencher = async (t, sel, v) => { await t.clicar(sel); await t.js(`document.querySelector(${JSON.stringify(sel)}).select()`); await t.digitar(v); };
-const pronto = (t) => ate(async () => (await t.sombra()).some((x) => x.texto === 'Prompts'), 'fileira', 12000);
+const pronto = (t) => ate(async () => (await t.sombra()).some((x) => x.texto === 'Padrão'), 'fileira', 12000);
 const usos = () => painel.js('document.querySelectorAll(".uso").length');
 
 try {
@@ -26,7 +26,7 @@ try {
   await entrar(t1, 'conta_um');
   await dormir(2500);
   confere('conta nova não mexe no site', (await estado(t1)).modo === 'video');
-  confere('fileira só no modo imagem', !(await t1.sombra()).some((x) => x.texto === 'Padrão'));
+  confere('no modo vídeo, perfis de imagem não aparecem', !(await t1.sombra()).some((x) => x.texto === 'Padrão'));
   await t1.clicar('[data-testid=mode-tab-image]');
   await pronto(t1);
   confere('quatro perfis de fábrica', (await t1.sombra()).filter((x) => ['Padrão', 'Máxima 8K', 'Rápido', 'Sem fundo'].includes(x.texto)).length === 4);

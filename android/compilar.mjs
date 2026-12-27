@@ -35,7 +35,7 @@ if (!process.env.MP_SEM_NATIVO) for (const [alvo, abi] of [['aarch64-linux-andro
   fs.copyFileSync(path.join(casa, alvo, 'release/libmultipicsart.so'), path.join(destino, 'libmultipicsart.so'));
 }
 // O gerador do banco (KSP) não aceita projeto em um disco e saída em outro. Nesse caso o Gradle trabalha numa cópia.
-const PARTES = ['android', 'src-tauri/Cargo.toml', 'src-tauri/fabrica.json', 'src-tauri/pagina.js', 'ui/textos.json', 'ui/estrelas.js', 'ui/blocos.js', 'THIRD-PARTY-LICENSES.md'];
+const PARTES = ['android', 'src-tauri/Cargo.toml', 'src-tauri/fabrica.json', 'src-tauri/migracoes', 'src-tauri/pagina.js', 'ui/textos.json', 'ui/estrelas.js', 'ui/blocos.js', 'ui/opcoes.js', 'ui/blocos', 'THIRD-PARTY-LICENSES.md'];
 let AQUI = DAQUI;
 if (path.parse(DAQUI).root.toLowerCase() !== path.parse(path.resolve(casa)).root.toLowerCase()) {
   const raiz = path.join(casa, 'copia'), fora = /[\\/](nativo|build|\.gradle|\.kotlin)$/;

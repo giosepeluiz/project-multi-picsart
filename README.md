@@ -52,12 +52,14 @@ Então fiz o **Multi PicsArt**. Ele abre o próprio site do PicsArt, com as cont
 |---|---|
 | 👥 **Até 5 contas** | Começa com uma. O **+** acrescenta outra, e todas continuam logadas |
 | 📋 **Copiar original** | A imagem completa na área de transferência, pronta para colar |
+| 📐 **Copiar e baixar reduzido** | 10%, 25%, 50% ou o quanto você quiser a menos na largura e na altura, com a medida final na tela antes do clique |
 | 💾 **Baixar em seis formatos** | O arquivo original sem recomprimir, ou PNG, JPEG, WebP, PDF e JPEG XL feitos a partir dele |
 | 🖱️ **Arrastar** | Da página direto para outro programa |
 | 🅰️ **Aplicar no Affinity** | A foto entra na forma selecionada, com um editor para mover, girar, recortar e espelhar antes |
 | 🖼️ **Do Affinity para o PicsArt** | A seleção do Affinity vai para o campo como imagem de referência |
-| 📝 **Prompts salvos** | Com campos e variáveis para completar, categoria e perfil ligado. Dá para salvar direto da foto, com o modelo usado |
-| 🧩 **Blocos de prompt** | Estilo, luz e câmera entram e saem do texto com um clique |
+| 📝 **Prompts salvos** | Com campos e variáveis para completar e categoria. Dá para salvar direto da foto, com ou sem o modelo e as configurações usadas |
+| 🧩 **98 blocos de prompt** | Estilos, luzes, câmeras profissionais, movimentos de câmera, filmes, épocas e preto e branco, cada um com um exemplo. Escolha vários: os textos se juntam sem repetir, e um alerta avisa quando dois não combinam |
+| 🎬 **Imagem e vídeo** | Perfis, prompts, blocos e histórico funcionam nos dois modos do site. No vídeo, o Download traz o arquivo original |
 | 🎛️ **Perfis de geração** | Um clique aplica modelo, resolução, proporção, pensamento e o resto |
 | 🔁 **Última configuração** | Cada conta volta como você deixou, com o texto do campo |
 | 🔍 **Ver em 100% e comparar** | O original em pixels reais, ou duas fotos lado a lado com o mesmo zoom |
@@ -106,7 +108,7 @@ Tem tudo do Windows, menos o Affinity, que não existe para Linux. Se os vídeos
 
 ## 📱 Versão para Android
 
-<div align="center"><a href="android/README.md"><img src="docs/imagens/android.png" width="860" alt="Multi PicsArt no celular: o site, a foto aberta, os prompts, os campos para completar e as fotos com etiqueta"></a></div>
+<div align="center"><a href="android/README.md"><img src="docs/imagens/android.png" width="860" alt="Multi PicsArt no celular: o site, a foto aberta, os campos para completar, os blocos com foto de exemplo e as fotos com etiqueta"></a></div>
 
 Não é o PicsArt de PC encolhido: o site abre no formato de celular, e as contas, os prompts e as fotos têm telas próprias, feitas para o toque. Funciona em celular pequeno, dobrável e tablet.
 
@@ -127,13 +129,26 @@ Entre com o **e-mail e a senha da sua conta PicsArt**, como no site. Para outra 
 
 ### 2. Levar a imagem original
 
-<div align="center"><img src="docs/imagens/foto.png" width="760" alt="Foto aberta, com Copiar original e o menu de formatos do Download"></div>
+<div align="center"><img src="docs/imagens/foto.png" width="760" alt="Foto aberta, com Copiar original e as reduções, cada uma com a medida final"></div>
 
 Abra uma imagem gerada. **Copiar original** põe a imagem completa na área de transferência, e **Download** pergunta o formato. Os mesmos comandos estão no botão direito, e dá para arrastar a foto para outro programa.
 
+Com um **vídeo** aberto, não há Copiar: o destaque passa para o **Download**, que traz o arquivo original.
+
+**Precisa de uma imagem menor?** A seta ao lado de Copiar original, a linha **Baixar reduzido** do Download e o botão direito mostram as reduções, cada uma com a medida final:
+
+| Imagem de 10000 × 8000 | Fica com |
+|---|---|
+| 10% menor | 9000 × 7200 |
+| 25% menor | 7500 × 6000 |
+| 50% menor | 5000 × 4000 |
+| Outro tamanho | De 5% a 90% a menos, num controle que mostra a medida enquanto você arrasta |
+
+A redução é feita no seu aparelho, a partir do original e só depois do clique. A proporção é mantida, e o arquivo baixado leva a medida no nome.
+
 ### 3. Prompts com campos
 
-<div align="center"><img src="docs/imagens/prompts.png" width="760" alt="Um prompt salvo com campos para completar, e os blocos de estilo, luz e câmera"></div>
+<div align="center"><img src="docs/imagens/prompts.png" width="760" alt="Prompts salvos, um prompt com campos para completar e a tela de salvar, com o modelo e as configurações"></div>
 
 Ao salvar um prompt, ponha entre colchetes o que muda a cada uso:
 
@@ -147,7 +162,34 @@ Obra em [cidade], fachada em [material: pedra].
 
 Ao usar, o app pergunta `DOOR_NUMBER` e `MAIN_REFERENCE` com botões, e `cidade` e `material` com texto. O resto do prompt não muda. O "i" ao lado de **Transformar em campo** explica cada forma.
 
-### 4. Aplicar no Affinity
+**Guardar o modelo e as configurações** já vem ligado ao salvar: usar o prompt traz de volta o modelo, a resolução, a proporção e o resto. Desligue para guardar só o texto.
+
+### 4. Blocos prontos
+
+<div align="center"><img src="docs/imagens/blocos.png" width="760" alt="Blocos de estilo, luz e época com foto de exemplo, e a lista dos escolhidos com o alerta de dois do mesmo tipo"></div>
+
+Um clique põe o bloco no fim do prompt, e outro clique tira. São 98, com busca:
+
+| Grupo | Exemplos |
+|---|---|
+| **Estilo, luz e câmera** | Fotorrealista, aquarela, Rembrandt, high key, macro, vista de cima |
+| **Equipamento** | Canon EOS R5, Sony A7R V, Nikon Z8, Fujifilm GFX100 II, Leica M11, Hasselblad X2D, ARRI Alexa 35, DJI Mavic 3 Pro |
+| **Filme e cor** | Kodak Portra 400, Kodak Gold 200, CineStill 800T, Ilford HP5 Plus, teal e laranja |
+| **Época** | Anos 1920, máfia, dos anos 50 aos 2000, fita VHS, TV antiga, Super 8, synthwave, cyberpunk |
+| **P&B** | Clássico, contrastado, noir, documental, sépia, uma só cor, cinema mudo |
+| **Movimento (vídeo)** | Aproximar, afastar, órbita, travelling, grua, drone, câmera na mão, dolly zoom, câmera lenta, timelapse |
+
+**Escolha quantos quiser.** Os textos se juntam no prompt sem repetir frase, e o painel mostra quantos estão em uso. Clique no número para ver a lista e tirar um ou todos. Se dois forem do mesmo tipo, como **Manhã** e **Fim de tarde**, aparece um alerta, porque juntos eles podem confundir o PicsArt.
+
+**No modo Vídeo**, os movimentos vêm primeiro, com um minivídeo de exemplo, e os outros blocos trocam os termos de fotografia pelos de filmagem.
+
+O texto de cada bloco é em inglês, detalhado, porque é o idioma que os modelos de imagem entendem melhor. O de retrato, por exemplo:
+
+> Shot on Canon EOS R5, RF 85mm f/1.2L, ISO 100, f/1.4, 1/1000s, Portrait picture style, eyes in critical focus, smooth and realistic skin with visible pores, soft flattering light, creamy round bokeh, background far behind the subject, warm natural color
+
+Você pode mudar, excluir e criar os seus. Quer ver melhor? A lupa no canto da miniatura abre a foto grande, com o texto inteiro. No celular, segure o dedo nela. Prefere só os nomes? Os dois ícones ao lado da busca alternam entre miniaturas e nomes, como num explorador de arquivos.
+
+### 5. Aplicar no Affinity
 
 1. No Affinity, ligue Configurações > Model Context Protocol e deixe o programa aberto. Testado na versão 3.3.4.
 2. Selecione uma forma fechada no documento.
@@ -156,13 +198,13 @@ Ao usar, o app pergunta `DOOR_NUMBER` e `MAIN_REFERENCE` com botões, e `cidade`
 
 O caminho contrário também existe: selecione uma ou mais camadas no Affinity e clique em **Seleção do Affinity**, na barra do app. A imagem entra no campo de geração como referência, com fundo branco e até 2048 px no lado maior.
 
-### 5. Organizar
+### 6. Organizar
 
 - **Etiquetas:** clique numa foto com o botão direito e escolha uma ou mais. As marcadas ficam na aba **Fotos** do painel.
 - **Comparar:** botão direito, **Comparar**, e o mesmo na segunda foto. A roda do mouse aproxima, `0` mostra a foto inteira e `1` mostra em 100%.
 - **Modo foco:** esconde os menus do site. Abrir o menu traz tudo de volta.
 
-### 6. Sincronizar com o celular
+### 7. Sincronizar com o celular
 
 <div align="center"><img src="docs/imagens/sincronizar.png" width="760" alt="QR code para conectar o celular, em Configurações, Sincronização"></div>
 
@@ -171,7 +213,7 @@ O caminho contrário também existe: selecione uma ou mais camadas no Affinity e
 
 Daí em diante é sozinho, com os dois abertos no mesmo Wi-Fi. O login do PicsArt não é copiado: entre uma vez em cada aparelho.
 
-### 7. Levar tudo com você
+### 8. Levar tudo com você
 
 Em **Configurações > Seus dados**, **Exportar** guarda um arquivo com todas as contas, prompts, histórico, etiquetas e preferências, sem o login. **Importar** mostra o que há no arquivo antes de juntar com o que você já tem. **Apagar todos os dados** deixa o app como no primeiro uso.
 
@@ -196,7 +238,7 @@ Sem coleta de dados, sem anúncios e sem estatísticas. As sessões ficam no seu
 ## 🕰️ Histórico de versões
 
 ### 📱 1.0: no PC e no celular
-- **1.0.0**: Android, sincronização, exportar e importar tudo, instalador, atualização dentro do app, Linux e Mac.
+- **1.0.0**: Android, sincronização, modo Vídeo, 98 blocos com exemplo, copiar e baixar reduzido, exportar e importar tudo, instalador, atualização dentro do app, Linux e Mac.
 
 ### 🎨 0.4 a 0.7: criar mais rápido
 - **0.7.0**: variáveis nos prompts, painel ajustável e PicsArt no idioma do app.
@@ -234,4 +276,4 @@ Se o Multi PicsArt poupar o seu tempo, deixe uma ⭐ no repositório: ajuda outr
 
 ---
 
-<sub>PicsArt, Affinity e Canva são marcas registradas dos seus donos. **Projeto independente, sem vínculo com o PicsArt, o Affinity ou o Canva.**</sub>
+<sub>PicsArt, Affinity e Canva são marcas registradas dos seus donos, assim como as marcas de câmeras, lentes e filmes citadas nos blocos: elas só descrevem um visual, e os exemplos foram gerados por IA, não feitos com esses equipamentos. **Projeto independente, sem vínculo com nenhuma delas.**</sub>

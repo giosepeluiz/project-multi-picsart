@@ -1,6 +1,7 @@
 package com.giosepeluiz.multipicsart.tela
 
 import androidx.annotation.DrawableRes
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -15,20 +16,25 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.ScrollableTabRow
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRowDefaults
 import androidx.compose.material3.TabRowDefaults.tabIndicatorOffset
@@ -47,8 +53,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -58,6 +71,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.min
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import com.giosepeluiz.multipicsart.Central
 import com.giosepeluiz.multipicsart.R
 import com.giosepeluiz.multipicsart.Recado
@@ -67,20 +83,25 @@ import com.giosepeluiz.multipicsart.dados.Etiqueta
 import com.giosepeluiz.multipicsart.dados.Feito
 import com.giosepeluiz.multipicsart.dados.FotoMarcada
 import com.giosepeluiz.multipicsart.dados.GRUPOS
+import com.giosepeluiz.multipicsart.dados.MODOS
 import com.giosepeluiz.multipicsart.dados.NOME_PERFIL
 import com.giosepeluiz.multipicsart.dados.Perfil
 import com.giosepeluiz.multipicsart.dados.Prompt
 import com.giosepeluiz.multipicsart.dados.TITULO
 import com.giosepeluiz.multipicsart.dados.Tipo
 import com.giosepeluiz.multipicsart.dados.cortar
+import com.giosepeluiz.multipicsart.imagem.DoApp
 import com.giosepeluiz.multipicsart.texto.Textos
 import com.giosepeluiz.multipicsart.texto.lerCampos
 import com.giosepeluiz.multipicsart.texto.t
-import com.giosepeluiz.multipicsart.texto.temBloco
+import com.giosepeluiz.multipicsart.texto.BlocoCompleto
+import com.giosepeluiz.multipicsart.texto.conflitos
+import com.giosepeluiz.multipicsart.texto.escolhidos
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import java.text.Collator
 import java.text.DateFormat
+import java.text.Normalizer
 import java.util.Date
 import java.util.Locale
 
@@ -91,7 +112,8 @@ enum class Aba(val chave: String, @DrawableRes val icone: Int) {
 
 private val margem = PaddingValues(16.dp, 12.dp, 16.dp, 32.dp)
 fun quando(em: Long): String = DateFormat.getDateTimeInstance(DateFormat.MEDIUM, DateFormat.SHORT, Locale.forLanguageTag(Textos.idioma)).format(Date(em))
-private fun String.semCaixa() = lowercase(Locale.ROOT)
+private val acentos = Regex("\\p{M}+")
+private fun String.semCaixa() = Normalizer.normalize(this, Normalizer.Form.NFD).replace(acentos, "").lowercase(Locale.ROOT)
 
 /** Prompts, blocos, perfis, fotos e histórico da conta em uso. */
 @Composable
@@ -174,7 +196,7 @@ private fun Prompts(central: Central) {
         }
         item {
             Pilula(t("novoPrompt"), Modifier.fillMaxWidth(), R.drawable.ic_adicionar_conta) {
-                val u = ultima?.takeIf { it.config.modo == "image" }
+                val u = ultima?.takeIf { it.config.modo in MODOS }
                 val igual = u?.let { x -> perfis.firstOrNull { it.config == x.config } }
                 val texto = u?.texto.orEmpty()
                 central.abrir(Tela.EditarPrompt(Prompt(null, texto.replace(Regex("\\s+"), " ").trim().cortar(40), texto, igual?.id), u?.config?.takeIf { igual == null }))
@@ -220,30 +242,153 @@ fun comCampos(texto: String) = buildAnnotatedString {
 }
 
 // ---------- Blocos ----------
+private val aLinhaInteira: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+
 @Composable
 private fun Blocos(central: Central) {
     val blocos by central.blocos.collectAsState()
     val ultima by central.ultima.collectAsState()
+    val preferencias by central.preferencias.collectAsState()
     var editando by rememberSaveable { mutableStateOf(false) }
-    val texto = ultima?.texto.orEmpty()
-    LazyColumn(contentPadding = margem, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        item {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Explicacao(t(if (editando) "blocosEditarDica" else "blocosDica"), Modifier.weight(1f).padding(end = 8.dp))
-                Pilula(t(if (editando) "concluir" else "editar")) { editando = !editando }
+    var busca by rememberSaveable { mutableStateOf("") }
+    var ampliado by remember { mutableStateOf<BlocoLinha?>(null) }
+    val imagens = (preferencias["blocosImagens"] ?: central.escolha("blocosImagens")) == "sim"
+    val video = ultima?.config?.modo == "video"
+    // No modo Áudio o app não acompanha o texto: nenhum bloco aparece marcado.
+    val texto = ultima?.takeIf { it.config.modo in MODOS }?.texto.orEmpty()
+    val completos = remember(blocos) { blocos.associate { it.id to central.completo(it) } }
+    val usados = remember(completos, texto) { escolhidos(texto, completos.values.toList()) }
+    val marcados = usados.map { it.id }.toSet()
+    /** O que vai para o prompt no modo em que o site está. */
+    fun textoDe(b: BlocoLinha) = completos[b.id]?.video?.takeIf { video } ?: b.texto
+    val achados = blocos.filter { b -> busca.isBlank() || listOf(t("grupo_${b.grupo}"), b.nome, textoDe(b)).any { busca.trim().semCaixa() in it.semCaixa() } }
+    fun tocar(b: BlocoLinha) = if (editando) central.abrir(Tela.EditarBloco(b)) else central.usarBlocos(listOf(b.id))
+    ampliado?.let { b -> central.miniatura(b)?.let { BlocoAmpliado(it, b, textoDe(b), b.id in marcados, { ampliado = null }) { central.usarBlocos(listOf(b.id)) } } }
+    // Com a letra maior, cada bloco ganha espaço para o nome.
+    val largura = 104.dp * LocalDensity.current.fontScale.coerceIn(1f, 1.5f)
+    Column {
+        LazyVerticalGrid(GridCells.Adaptive(largura), Modifier.weight(1f, false), contentPadding = margem, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            item(span = aLinhaInteira) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Explicacao(t(if (editando) "blocosEditarDica" else "blocosDica"), Modifier.weight(1f).padding(end = 8.dp))
+                    if (editando) Pilula(t("concluir"), destaque = true) { editando = false } else BotaoIcone(R.drawable.ic_editar, t("editar")) { editando = true }
+                }
+            }
+            item(span = aLinhaInteira) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Busca(busca, { busca = it }, Modifier.weight(1f))
+                    Modo(R.drawable.ic_ver_miniaturas, t("verMiniaturas"), imagens) { central.preferir("blocosImagens", "sim") }
+                    Modo(R.drawable.ic_ver_nomes, t("verNomes"), !imagens) { central.preferir("blocosImagens", "nao") }
+                }
+            }
+            if (achados.isEmpty()) item(span = aLinhaInteira) { Text(t(if (blocos.isEmpty()) "vazioBlocos" else "vazioBusca"), Modifier.fillMaxWidth().padding(24.dp), cinza, textAlign = TextAlign.Center) }
+            for (g in if (video) GRUPOS.sortedBy { it != "movimento" } else GRUPOS) {
+                val doGrupo = achados.filter { it.grupo == g }
+                if (doGrupo.isEmpty()) continue
+                item(span = aLinhaInteira) { Titulo(t("grupo_$g")) }
+                if (imagens) items(doGrupo, { it.id }) { b -> CartaoDeBloco(central, b, !editando && b.id in marcados, { ampliado = b }) { tocar(b) } }
+                else item(span = aLinhaInteira) { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { doGrupo.forEach { b -> Ficha(b.nome, !editando && b.id in marcados) { tocar(b) } } } }
+            }
+            item(span = aLinhaInteira) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Pilula(t("blocoNovo"), icone = R.drawable.ic_adicionar_conta) { central.abrir(Tela.EditarBloco(BlocoLinha(0, "estilo", "", ""))) }
+                    if (editando) Pilula(t("blocosRepor"), icone = R.drawable.ic_recomecar) { central.fazer { central.biblioteca.reporBlocos() } }
+                }
             }
         }
-        if (blocos.isEmpty()) vazio(t("vazioBlocos"))
-        for (g in GRUPOS) {
-            val doGrupo = blocos.filter { it.grupo == g }
-            if (doGrupo.isEmpty()) continue
-            item { Titulo(t("grupo_$g")) }
-            item { FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { doGrupo.forEach { b -> Ficha(b.nome, !editando && temBloco(texto, b.texto)) { if (editando) central.abrir(Tela.EditarBloco(b)) else central.usarBloco(b) } } } }
+        if (!editando && usados.isNotEmpty()) Escolhidos(central, usados, blocos.associateBy { it.id }, imagens)
+    }
+}
+
+/** Embaixo, sempre à vista: quantos blocos estão no prompt, quais são e quais não combinam. */
+@Composable
+private fun Escolhidos(central: Central, usados: List<BlocoCompleto>, linhas: Map<Long, BlocoLinha>, imagens: Boolean) {
+    var aberta by rememberSaveable { mutableStateOf(false) }
+    val brigas = conflitos(usados)
+    val naBriga = brigas.values.flatten().map { it.id }.toSet()
+    fun nome(b: BlocoCompleto) = linhas[b.id]?.nome.orEmpty()
+    val maximo = LocalConfiguration.current.screenHeightDp.dp / 2
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.fillMaxWidth().padding(16.dp, 10.dp), Arrangement.spacedBy(10.dp)) {
+            // Em tela baixa é esta parte que rola: o contador fica sempre à vista.
+            if (aberta || brigas.isNotEmpty()) Column(Modifier.weight(1f, false).heightIn(max = maximo).verticalScroll(rememberScrollState()), Arrangement.spacedBy(10.dp)) {
+                for ((tipo, l) in brigas) Alerta(t("blocosConflito", "nomes" to juntarNomes(l.map(::nome)), "tipo" to t("tipo_$tipo").ifEmpty { t("grupo_$tipo") })) {
+                    Pilula(t("ficarSoCom", "nome" to nome(l.last()))) { central.usarBlocos(l.dropLast(1).map { it.id }, tirar = true) }
+                }
+                if (aberta) {
+                    for (b in usados) Row(Modifier.fillMaxWidth(), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                        if (imagens) linhas[b.id]?.let(central::miniatura)?.let { Exemplo(it, Modifier.size(56.dp, 42.dp).clip(MaterialTheme.shapes.small), 240) }
+                        Column(Modifier.weight(1f)) {
+                            Text(nome(b), style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Explicacao(t("grupo_${b.grupo}"))
+                        }
+                        if (b.id in naBriga) Icone(R.drawable.ic_alerta, cor = corDeAlerta())
+                        BotaoIcone(R.drawable.ic_fechar, t("blocoTirarNome", "nome" to nome(b))) { central.usarBlocos(listOf(b.id), tirar = true) }
+                    }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Explicacao(t("blocosUnidos"), Modifier.weight(1f).padding(end = 8.dp))
+                        Pilula(t("blocosTirarTodos")) { central.usarBlocos(usados.map { it.id }, tirar = true) }
+                    }
+                }
+            }
+            Cartao(aoTocar = { aberta = !aberta }) {
+                Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 14.dp), Arrangement.spacedBy(10.dp), Alignment.CenterVertically) {
+                    Icone(R.drawable.ic_blocos)
+                    Text(t(if (usados.size > 1) "blocosEscolhidos" else "blocoEscolhido", "n" to usados.size), Modifier.weight(1f), style = MaterialTheme.typography.titleSmall)
+                    Box(Modifier.rotate(if (aberta) 180f else 0f)) { Icone(R.drawable.ic_acima) }
+                }
+            }
         }
-        item {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Pilula(t("blocoNovo"), icone = R.drawable.ic_adicionar_conta) { central.abrir(Tela.EditarBloco(BlocoLinha(0, "estilo", "", ""))) }
-                if (editando) Pilula(t("blocosRepor")) { central.fazer { central.biblioteca.reporBlocos() } }
+    }
+}
+
+/** Um aviso que também é lido em voz alta quando aparece. */
+@Composable
+private fun Alerta(texto: String, acao: @Composable () -> Unit) = Row(
+    Modifier.fillMaxWidth().background(corDeAlerta().copy(alpha = .14f), MaterialTheme.shapes.medium).padding(12.dp, 10.dp), Arrangement.spacedBy(10.dp),
+) {
+    Icone(R.drawable.ic_alerta, cor = corDeAlerta())
+    Column(Modifier.weight(1f), Arrangement.spacedBy(8.dp)) {
+        Text(texto, Modifier.semantics { liveRegion = LiveRegionMode.Polite }, style = MaterialTheme.typography.bodyMedium)
+        acao()
+    }
+}
+private fun juntarNomes(nomes: List<String>) = android.icu.text.ListFormatter.getInstance(Locale.forLanguageTag(Textos.idioma)).format(nomes)
+
+/** Miniaturas ou só os nomes, como num explorador de arquivos. */
+@Composable
+private fun Modo(@DrawableRes desenho: Int, nome: String, ligado: Boolean, aoTocar: () -> Unit) = MaterialTheme.colorScheme.let { c ->
+    BotaoIcone(desenho, nome, Modifier.semantics { selected = ligado }.background(if (ligado) c.primary else c.surfaceVariant, MaterialTheme.shapes.small), if (ligado) c.onPrimary else c.onSurface, aoTocar = aoTocar)
+}
+
+/** Foto de exemplo e nome. O bloco da pessoa mostra o próprio texto no lugar da foto. */
+@Composable
+private fun CartaoDeBloco(central: Central, b: BlocoLinha, marcado: Boolean, aoAmpliar: () -> Unit, aoTocar: () -> Unit) {
+    val exemplo = central.miniatura(b)
+    Cartao(Modifier.semantics { selected = marcado }, marcado, aoTocar, if (exemplo != null) t("ampliar") to aoAmpliar else null) {
+        if (exemplo != null) Exemplo(exemplo, Modifier.fillMaxWidth().aspectRatio(4f / 3), 240)
+        else Text(b.texto, Modifier.fillMaxWidth().aspectRatio(4f / 3).padding(8.dp).clearAndSetSemantics {}, cinza, style = MaterialTheme.typography.bodySmall, overflow = TextOverflow.Ellipsis)
+        // "Plano-sequência" quebra depois do hífen, e não no meio da palavra.
+        Text(b.nome.replace("-", "-\u200B"), Modifier.padding(8.dp, 6.dp), style = MaterialTheme.typography.labelMedium, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A foto grande, com o texto inteiro que vai para o prompt. Abre ao segurar a miniatura. */
+@Composable
+private fun BlocoAmpliado(exemplo: DoApp, b: BlocoLinha, texto: String, usado: Boolean, aoFechar: () -> Unit, aoUsar: () -> Unit) = Dialog(aoFechar, DialogProperties(usePlatformDefaultWidth = false)) {
+    // Deitado, a largura segue a altura: a foto inteira cabe na tela.
+    val lado = LocalConfiguration.current.screenHeightDp.dp
+    Surface(Modifier.padding(16.dp).widthIn(max = min(560.dp, lado)), MaterialTheme.shapes.large, MaterialTheme.colorScheme.surfaceContainerHigh) {
+        Column(Modifier.verticalScroll(rememberScrollState())) {
+            Box {
+                Exemplo(exemplo.copy(grande = true), Modifier.fillMaxWidth().aspectRatio(4f / 3), 600)
+                BotaoIcone(R.drawable.ic_fechar, t("fechar"), Modifier.align(Alignment.TopEnd).padding(4.dp).background(Color.Black.copy(alpha = .6f), CircleShape), Color.White, aoTocar = aoFechar)
+            }
+            Column(Modifier.padding(16.dp), Arrangement.spacedBy(8.dp)) {
+                Titulo(b.nome)
+                Explicacao(t("grupo_${b.grupo}"))
+                Text(texto, style = MaterialTheme.typography.bodyMedium)
+                Pilula(t(if (usado) "blocoTirar" else "blocoPor"), Modifier.fillMaxWidth(), destaque = true) { aoFechar(); aoUsar() }
             }
         }
     }
@@ -296,9 +441,8 @@ private fun Fotos(central: Central) {
     val copias = prontas.filter { it.copiada != null }.sortedByDescending { it.copiada }
     val qual = filtro.takeIf { f -> etiquetas.any { it.id == f } }
     val lista = fotos.filter { qual == null || qual in it.etiquetas }
-    val inteira: androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
     LazyVerticalGrid(GridCells.Adaptive(136.dp), contentPadding = margem, horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        if (copias.isNotEmpty()) item(span = inteira) {
+        if (copias.isNotEmpty()) item(span = aLinhaInteira) {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Titulo(t("copias"), Modifier.weight(1f))
@@ -313,7 +457,7 @@ private fun Fotos(central: Central) {
                 Explicacao(t("copiasDica"))
             }
         }
-        item(span = inteira) {
+        item(span = aLinhaInteira) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Ficha("${t("todas")} ${fotos.size}", qual == null) { filtro = null }
                 for (e in etiquetas) Ficha("${e.nome} ${fotos.count { e.id in it.etiquetas }}", qual == e.id, ponto = CoresDasEtiquetas[e.cor]) { filtro = if (qual == e.id) null else e.id }
@@ -323,10 +467,11 @@ private fun Fotos(central: Central) {
                 }
             }
         }
-        if (lista.isEmpty()) item(span = inteira) { Text(t(if (fotos.isEmpty()) "vazioFotos" else "vazioEtiqueta"), Modifier.padding(24.dp), cinza, textAlign = TextAlign.Center) }
+        if (lista.isEmpty()) item(span = aLinhaInteira) { Text(t(if (fotos.isEmpty()) "vazioFotos" else "vazioEtiqueta"), Modifier.padding(24.dp), cinza, textAlign = TextAlign.Center) }
         items(lista, { it.id }) { f ->
             Box(Modifier.aspectRatio(1f).clip(MaterialTheme.shapes.small).clickable { aberta = f.id }.semantics { contentDescription = descrever(f, etiquetas) }) {
                 Miniatura(f.foto.previa ?: f.foto.url, null, Modifier.matchParentSize()) { Icone(R.drawable.ic_fotos, cor = cinza) }
+                if (f.foto.video) Box(Modifier.align(Alignment.Center).background(Color.Black.copy(alpha = .6f), CircleShape).padding(8.dp)) { Icone(R.drawable.ic_reproduzir, cor = Color.White) }
                 Row(Modifier.align(Alignment.BottomStart).padding(8.dp), Arrangement.spacedBy(4.dp)) { Pontos(etiquetas.filter { it.id in f.etiquetas }) }
             }
         }
@@ -354,9 +499,11 @@ private fun UmaFoto(central: Central, f: FotoMarcada, etiquetas: List<Etiqueta>,
         }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Pilula(t("acao_copiar"), icone = R.drawable.ic_copiar, destaque = true) { aoFechar(); central.fotoAcao(f.foto, "copiar") }
-        Pilula(t("acao_ver"), icone = R.drawable.ic_buscar) { aoFechar(); central.fotoAcao(f.foto, "ver") }
-        Pilula(t("acao_baixar"), icone = R.drawable.ic_baixar) { aoFechar(); central.fotoAcao(f.foto, "baixar") }
+        if (!f.foto.video) {
+            Pilula(t("acao_copiar"), icone = R.drawable.ic_copiar, destaque = true) { aoFechar(); central.fotoAcao(f.foto, "copiar") }
+            Pilula(t("acao_ver"), icone = R.drawable.ic_buscar) { aoFechar(); central.fotoAcao(f.foto, "ver") }
+        }
+        Pilula(t(if (f.foto.video) "baixarOriginal" else "acao_baixar"), icone = R.drawable.ic_baixar, destaque = f.foto.video) { aoFechar(); central.fotoAcao(f.foto, "baixar") }
     }
     Titulo(t("etiquetas"))
     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

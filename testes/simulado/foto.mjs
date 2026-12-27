@@ -42,6 +42,8 @@ try {
   await ate(() => painel.js('!!document.querySelector("form textarea")'), 'edição aberta');
   confere('traz o prompt inteiro', (await valor('textarea')) === 'Uma xícara de café\nluz da manhã');
   confere('oferece criar o perfil da foto', await painel.js('document.querySelector("form select").selectedOptions[0].textContent.startsWith("Criar perfil: Nano Banana 3 · 8K · 3:4")'), await painel.js('document.querySelector("form select").selectedOptions[0].textContent'));
+  const guarda = () => painel.js('document.querySelector("#guardar-config").ariaChecked');
+  confere('guardar o modelo e as configurações já vem ligado', (await guarda()) === 'true');
   await salvar(painel, 's-painel');
   await painel.js('document.querySelector("form input").select()');
   await painel.digitar('Xícara');
@@ -57,6 +59,17 @@ try {
   confere('perfil igual é reaproveitado', await painel.js('document.querySelector("form select").selectedOptions[0].textContent.startsWith("Nano Banana 3 · 8K")'));
   await clicarTexto('form button', 'Cancelar');
   confere('cancelar não grava nada', (await perfis()).length === n);
+  // Só o texto, com a configuração desligada.
+  await t.clicarEm(...(await ate(salvarFoto, 'botão')).centro);
+  await ate(() => painel.js('!!document.querySelector("form textarea")'), 'edição mais uma vez');
+  await painel.clicar('#guardar-config');
+  confere('desligado, a lista de perfis some', (await guarda()) === 'false' && await painel.js('!document.querySelector("form select").offsetHeight'));
+  await salvar(painel, 's-sem-config');
+  await painel.js('document.querySelector("form input").select()');
+  await painel.digitar('Texto puro');
+  await clicarTexto('form button', 'Salvar');
+  const puro = await ate(() => painel.js('__TAURI_INTERNALS__.invoke("painel").then(x=>x.prompts.find(p=>p.titulo==="Texto puro"))'), 'prompt só com texto');
+  confere('salva só o texto, sem criar perfil', puro.perfil_id === null && (await perfis()).length === n, JSON.stringify(puro));
   // Usar o prompt salvo repõe tudo no campo de geração.
   await t.js('document.querySelector("[data-testid=panel-close]").click()');
   await clicarTexto('.uso', 'Xícara');
@@ -105,7 +118,7 @@ try {
   await dormir(400);
   await t.clicarEm(...(await ate(salvarFoto, 'botão')).centro);
   await ate(() => painel.js('document.querySelector("form textarea")?.value.startsWith("Uma xicara de cafe sobre")'), 'texto do painel');
-  confere('sem ficha: só o texto, sem perfil', (await valor('form select')) === '');
+  confere('sem ficha: só o texto, sem perfil', (await guarda()) === 'false');
   confere('painel não alcança o que é do site', (await painel.js('__TAURI_INTERNALS__.invoke("foto_salvar",{texto:"x",config:null}).then(()=>"PASSOU",()=>"negado")')) === 'negado');
   confere('sem erros nas telas', ![...barra.erros, ...t.erros, ...painel.erros].length, [...barra.erros, ...t.erros, ...painel.erros].join('\n'));
   await fechar();

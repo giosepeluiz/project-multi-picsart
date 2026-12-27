@@ -19,6 +19,7 @@ jni = { version = "0.21.1", default-features = false }
 serde = { version = "1", features = ["derive"] }
 serde_json = { version = "1", features = ["preserve_order"] }
 image = { version = "0.25.10", default-features = false, features = ["png", "jpeg", "webp"] }
+fast_image_resize = { version = "6.2", features = ["image"] }
 # `imagem.rs` usa `tauri::Url`, que é este mesmo tipo.
 tauri = { package = "url", version = "2" }
 

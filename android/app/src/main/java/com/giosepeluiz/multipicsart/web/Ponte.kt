@@ -68,8 +68,9 @@ class Ponte(private val central: Central) {
         "entrega_cancelar" -> imagens.cancelar(conta, d.getInt("id"))
         "arquivo_inicio" -> imagens.iniciarArquivo(conta, d.optString("nome"), d.getLong("bytes"))
         "arquivo_fim" -> imagens.salvarArquivo(conta, d.getInt("id"), d.optString("tipo"))
-        "copiar" -> imagens.original(conta, d.getString("url")).let { imagens.copiar(it, d.texto("previa")); it.medidas }
-        "baixar" -> central.baixar(conta, imagens.original(conta, d.getString("url")), d.texto("formato"))
+        "copiar" -> imagens.original(conta, d.getString("url")).let { o -> d.reducao().let { if (it == 0) o else imagens.reduzida(o, it) } }.let { imagens.copiar(it, d.texto("previa")); it.medidas }
+        "baixar" -> central.baixar(conta, imagens.original(conta, d.getString("url")), d.texto("formato"), d.reducao())
+        "video_baixar" -> central.baixarVideo(d.getString("url"), limparNome(d.getString("nome"), 200) ?: "PicsArt.mp4")
         "compartilhar" -> central.compartilhar(imagens.original(conta, d.getString("url")))
         "visor_abrir" -> d.getJSONArray("urls").let { u -> central.verImagens(List(u.length().coerceAtMost(2)) { imagens.original(conta, u.getString(it)) }) }
         else -> falha("acao")
@@ -78,4 +79,6 @@ class Ponte(private val central: Central) {
     private fun config(d: JSONObject) = Config.de(d.optJSONObject("config")) ?: falha("config")
     private fun JSONObject.texto(k: String) = if (isNull(k)) null else getString(k)
     private fun JSONObject.numero(k: String) = if (isNull(k)) null else getLong(k)
+    /** Quanto reduzir, em %. Zero deixa como veio. Quem recusa um número fora da faixa é o código em Rust. */
+    private fun JSONObject.reducao() = if (isNull("reducao")) 0 else getInt("reducao")
 }

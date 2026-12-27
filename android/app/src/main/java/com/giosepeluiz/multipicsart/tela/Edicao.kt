@@ -49,10 +49,12 @@ import com.giosepeluiz.multipicsart.dados.Config
 import com.giosepeluiz.multipicsart.dados.Etiqueta
 import com.giosepeluiz.multipicsart.dados.Foto
 import com.giosepeluiz.multipicsart.dados.GRUPOS
+import com.giosepeluiz.multipicsart.dados.MODOS
 import com.giosepeluiz.multipicsart.dados.NOME_ETIQUETA
 import com.giosepeluiz.multipicsart.dados.NOME_PERFIL
 import com.giosepeluiz.multipicsart.dados.Perfil
 import com.giosepeluiz.multipicsart.dados.Prompt
+import com.giosepeluiz.multipicsart.dados.TEXTO_BLOCO
 import com.giosepeluiz.multipicsart.dados.TITULO
 import com.giosepeluiz.multipicsart.dados.cortar
 import com.giosepeluiz.multipicsart.dados.falha
@@ -123,7 +125,7 @@ fun UsarPrompt(central: Central, p: Prompt) {
 }
 
 // ---------- Criar e editar um prompt ----------
-/** `config` vem de uma foto ou da tela: vira um perfil novo junto com o prompt. */
+/** `config` vem de uma foto ou da tela: vira um perfil novo junto com o prompt, se a pessoa quiser guardar as configurações. */
 @Composable
 fun EditarPrompt(central: Central, p: Prompt, config: Config?) {
     val conta by central.ativa.collectAsState()
@@ -131,7 +133,8 @@ fun EditarPrompt(central: Central, p: Prompt, config: Config?) {
     val prompts by central.prompts.collectAsState()
     var titulo by remember { mutableStateOf(p.titulo) }
     var texto by remember { mutableStateOf(TextFieldValue(p.texto)) }
-    var perfil by remember { mutableStateOf(if (config != null) -1L else p.perfilId) }
+    var perfil by remember { mutableStateOf(if (config != null) -1L else p.perfilId ?: perfis.firstOrNull()?.id) }
+    var comConfig by remember { mutableStateOf(config != null || p.perfilId != null) }
     var categoria by remember { mutableStateOf(p.categoria.orEmpty()) }
     var ajuda by remember { mutableStateOf(false) }
     // O valor inicial de uma variável mora no texto. O de um campo sem valor no texto, aqui.
@@ -159,7 +162,7 @@ fun EditarPrompt(central: Central, p: Prompt, config: Config?) {
     fun salvar() = central.fazer {
         if (titulo.isBlank()) falha("sem_nome")
         if (texto.text.isBlank()) falha("sem_texto")
-        val ligado = if (perfil == -1L) central.biblioteca.salvarPerfil(conta, Perfil(null, config!!.resumo().cortar(NOME_PERFIL), config)).also { perfil = it } else perfil
+        val ligado = if (!comConfig) null else if (perfil == -1L) central.biblioteca.salvarPerfil(conta, Perfil(null, config!!.resumo().cortar(NOME_PERFIL), config)).also { perfil = it } else perfil
         // Quem mudou o valor no texto quer ver esse valor ao usar, e não o último usado.
         val guardar = lerCampos(texto.text).campos.associate { c ->
             val l = lembrados(valores, c)
@@ -194,9 +197,11 @@ fun EditarPrompt(central: Central, p: Prompt, config: Config?) {
                     else if (v != c.valor) escrever(mudarCampo(texto.text, c, valor = v))
                 }) { escrever(desfazerCampo(c, primeiro(c))) }
             }
-            Lista(
-                t("perfilLigado"), listOfNotNull(config?.let { -1L to t("perfilNovo", "nome" to it.resumo()) }) + listOf<Pair<Long?, String>>(null to t("semPerfil")) + perfis.map { it.id to it.nome }, perfil,
-            ) { perfil = it }
+            val opcoes = listOfNotNull(config?.let { -1L to t("perfilNovo", "nome" to it.resumo()) }) + perfis.map { it.id to it.nome }
+            if (opcoes.isNotEmpty()) {
+                Interruptor(t("guardarConfig"), t(if (comConfig) "guardarConfigSim" else "guardarConfigNao"), comConfig) { comConfig = it }
+                if (comConfig) Lista(t("perfilLigado"), opcoes, perfil) { perfil = it }
+            }
             Campo(categoria, { categoria = it }, rotulo = t("categoria"), maximo = CATEGORIA)
             val outras = prompts.mapNotNull { it.categoria }.distinct().filter { it != categoria }
             if (outras.isNotEmpty()) FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) { outras.take(8).forEach { c -> Ficha(c, false) { categoria = c } } }
@@ -253,7 +258,7 @@ fun EditarPerfil(central: Central, p: Perfil) {
             Campo(nome, { nome = it }, rotulo = t("nome"), maximo = NOME_PERFIL)
             Titulo(t("configuracao"))
             Cartao { Text(config.resumo(), Modifier.padding(14.dp)) }
-            val atual = ultima?.config?.takeIf { it.modo == "image" && it != config }
+            val atual = ultima?.config?.takeIf { it.modo in MODOS && it != config }
             if (p.id != null && atual != null) Pilula(t("trocarPelaAtual"), icone = R.drawable.ic_recarregar) { config = atual }
         }
     }
@@ -273,7 +278,7 @@ fun EditarBloco(central: Central, b: BlocoLinha) {
         }) {
             Column { Text(t("grupo"), style = MaterialTheme.typography.labelLarge); Escolha(GRUPOS.map { it to t("grupo_$it") }, grupo) { grupo = it } }
             Campo(nome, { nome = it }, rotulo = t("nome"), maximo = 40)
-            Campo(texto, { texto = it }, rotulo = t("texto"), linhas = 3, maximo = 300)
+            Campo(texto, { texto = it }, rotulo = t("texto"), linhas = 5, maximo = TEXTO_BLOCO)
             Explicacao(t("blocoDica"))
         }
     }

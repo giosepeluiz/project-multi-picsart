@@ -27,7 +27,7 @@ test('tudo o que o Android pede existe', () => {
   for (const m of kt.matchAll(/\brecado\("(\w+)"|to t\("(\w+)"\)/g)) pedidos.add(m[1] || m[2]);
   for (const m of kt.matchAll(/\b(?:falha|erro)\("(\w+)"\)/g)) pedidos.add('erro_' + m[1]);
   // Só respondem à página do site; a pessoa nunca lê.
-  const internos = ['erro_nome', 'erro_origem'];
+  const internos = ['erro_nome', 'erro_origem', 'erro_url'];
   const faltam = [...pedidos].filter((k) => k && !tem(k) && !internos.includes(k)).sort();
   assert.deepEqual(faltam, []);
 });

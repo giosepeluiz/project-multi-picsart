@@ -6,6 +6,7 @@ use crate::{
     geracao::{avisar, avisar_painel, ler, mudar},
     imagem::{validar_url, Original},
     navegador,
+    reducao::{medidas, Reducao},
     tudo::FotoDe,
     App,
 };
@@ -130,17 +131,22 @@ fn foto(c: &Connection, conta: i64, id: i64) -> Sql<Option<Foto>> {
     .optional()
 }
 /// Mais novas primeiro, com quantas fotos cada etiqueta tem nesta conta.
+/// Vídeo só se baixa: não se copia nem abre no visor de fotos.
+fn e_video(url: &str) -> bool {
+    let limpo = url.split(['?', '#']).next().unwrap_or_default().to_lowercase();
+    [".mp4", ".m4v", ".mov", ".webm"].iter().any(|f| limpo.ends_with(f))
+}
 fn listar(c: &Connection, conta: i64, etiqueta: Option<i64>, antes: Option<i64>) -> Sql<Value> {
     let fotos: Vec<Value> = c
         .prepare_cached(&format!(
-            "SELECT id, previa, nome, criado_em, (SELECT json_group_array(etiqueta_id) FROM marcas WHERE foto_id = id) FROM fotos
+            "SELECT id, previa, nome, criado_em, (SELECT json_group_array(etiqueta_id) FROM marcas WHERE foto_id = id), url FROM fotos
              WHERE conta_id=?1 AND id < ?2 AND (?3 IS NULL OR EXISTS (SELECT 1 FROM marcas WHERE foto_id = id AND etiqueta_id = ?3))
              ORDER BY id DESC LIMIT {PAGINA}"
         ))?
         .query_map(params![conta, antes.unwrap_or(i64::MAX), etiqueta], |r| {
             Ok(json!({
                 "id": r.get::<_, i64>(0)?, "previa": r.get::<_, Option<String>>(1)?, "nome": r.get::<_, String>(2)?,
-                "criado_em": r.get::<_, i64>(3)?, "etiquetas": lista(r.get(4)?),
+                "criado_em": r.get::<_, i64>(3)?, "etiquetas": lista(r.get(4)?), "video": e_video(&r.get::<_, String>(5)?),
             }))
         })?
         .collect::<Sql<_>>()?;
@@ -159,6 +165,7 @@ struct Copia {
     id: u32,
     conta: i64,
     original: Arc<Original>,
+    reducao: Option<Reducao>,
     previa: Option<String>,
     em: i64,
 }
@@ -168,11 +175,11 @@ pub struct Copias {
     proximo: u32,
 }
 impl Copias {
-    /// Põe na frente. A mesma imagem não aparece duas vezes, e as mais velhas saem quando passa do limite.
-    pub fn guardar(&mut self, conta: i64, original: Arc<Original>, previa: Option<String>) {
-        self.lista.retain(|c| c.original.url != original.url);
+    /// Põe na frente. A mesma imagem na mesma medida não aparece duas vezes, e as mais velhas saem quando passa do limite.
+    pub fn guardar(&mut self, conta: i64, original: Arc<Original>, reducao: Option<Reducao>, previa: Option<String>) {
+        self.lista.retain(|c| c.original.url != original.url || c.reducao != reducao);
         self.proximo = self.proximo.wrapping_add(1);
-        self.lista.push_front(Copia { id: self.proximo, conta, original, previa, em: agora() });
+        self.lista.push_front(Copia { id: self.proximo, conta, original, reducao, previa, em: agora() });
         let mut soma = 0;
         let cabem = self.lista.iter().take_while(|c| {
             soma += c.original.bytes.len();
@@ -185,22 +192,25 @@ impl Copias {
         self.lista.retain(|c| c.conta != conta);
     }
     pub fn resumo(&self) -> Vec<Value> {
-        let um = |c: &Copia| json!({ "id": c.id, "previa": c.previa, "nome": c.original.nome, "largura": c.original.largura, "altura": c.original.altura, "em": c.em });
+        let um = |c: &Copia| {
+            let (largura, altura) = medidas(&c.original, c.reducao);
+            json!({ "id": c.id, "previa": c.previa, "nome": c.original.nome, "largura": largura, "altura": altura, "em": c.em })
+        };
         self.lista.iter().map(um).collect()
     }
 }
 
 #[tauri::command(async)]
 pub fn copia_repetir(app: AppHandle, s: State<App>, id: u32) -> R<Medidas> {
-    let (conta, o, previa) = {
+    let (conta, o, reducao, previa) = {
         let m = s.copias.lock().unwrap();
         let c = m.lista.iter().find(|c| c.id == id).ok_or("sumiu")?;
-        (c.conta, c.original.clone(), c.previa.clone())
+        (c.conta, c.original.clone(), c.reducao, c.previa.clone())
     };
-    area::copiar(&app, &o)?;
-    s.copias.lock().unwrap().guardar(conta, o.clone(), previa);
+    area::copiar(&app, &o, reducao)?;
+    s.copias.lock().unwrap().guardar(conta, o.clone(), reducao, previa);
     avisar_painel(&app);
-    Ok(Medidas::from(&*o))
+    Ok(medidas(&o, reducao).into())
 }
 
 #[tauri::command]
@@ -355,12 +365,15 @@ mod testes {
         let o = |n: usize, bytes: usize| Arc::new(Original { url: format!("u{n}"), nome: "n".into(), bytes: vec![0; bytes], formato: ImageFormat::Png, largura: 1, altura: 1 });
         let mut c = Copias::default();
         for n in 0..12 {
-            c.guardar(1 + n as i64 % 2, o(n, 10), None);
+            c.guardar(1 + n as i64 % 2, o(n, 10), None, None);
         }
         assert_eq!((c.lista.len(), c.lista[0].original.url.as_str()), (10, "u11"));
-        c.guardar(1, o(5, 10), None);
+        c.guardar(1, o(5, 10), None, None);
         assert_eq!((c.lista.len(), c.lista[0].original.url.as_str()), (10, "u5"));
-        c.guardar(2, o(20, MAX_MEMORIA), None);
+        // A mesma foto em outra medida é outra cópia.
+        c.guardar(1, o(5, 10), Reducao::try_from(50).ok(), None);
+        assert_eq!((c.lista.len(), c.lista[1].original.url.as_str()), (10, "u5"));
+        c.guardar(2, o(20, MAX_MEMORIA), None, None);
         assert_eq!(c.lista.len(), 1);
         c.esquecer(2);
         assert!(c.resumo().is_empty());

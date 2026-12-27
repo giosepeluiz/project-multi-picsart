@@ -12,6 +12,10 @@ import org.json.JSONObject
 import java.util.UUID
 
 const val MAX_CONTAS = 5
+internal const val BLOCOS_NOVOS = "blocosNovos"
+
+/** Os que já vinham antes dos blocos detalhados. */
+private const val BLOCOS_ANTIGOS = 24
 
 enum class Tipo { PERFIS, PROMPTS }
 
@@ -39,11 +43,20 @@ class Biblioteca(internal val banco: Banco, private val fabrica: Fabrica, privat
 
     /** A primeira abertura já tem uma conta, com exemplos, blocos e etiquetas. */
     suspend fun preparar() = banco.withTransaction {
-        if (q.contas().isNotEmpty()) return@withTransaction
+        if (q.contas().isNotEmpty()) return@withTransaction detalharBlocos()
         val f = exemplos()
         f.blocos.forEach { q.criar(it) }
         f.etiquetas.forEachIndexed { i, nome -> q.criar(Etiqueta(0, nome, i)) }
         adicionarConta()
+    }
+
+    /** Para quem já usava o app. Os exemplos que a pessoa apagou não voltam. */
+    private suspend fun detalharBlocos() {
+        if (q.preferencia(BLOCOS_NOVOS) != "faltam") return
+        val textos = fabrica.extras.entries.associate { "fabrica:${it.value.mini}" to it.key }
+        for (b in q.blocos()) textos[b.texto]?.let { q.mudar(b.copy(texto = it)) }
+        exemplos().blocos.drop(BLOCOS_ANTIGOS).forEach { q.criar(it) }
+        definir(BLOCOS_NOVOS, "chegaram")
     }
 
     private suspend fun exemplos() = fabrica.porIdioma.getValue(Textos.emUso(q.preferencia("idioma") ?: "sistema"))
@@ -194,8 +207,8 @@ class Biblioteca(internal val banco: Banco, private val fabrica: Fabrica, privat
         q.gravar(UltimaLinha(conta, perfil, c.modo, c.modelo, c.modeloNome, c.opcoesJson(), c.quantidade, limparTexto(u.texto), agora()))
     }
 
-    /** Saiu do modo imagem: mantém a última configuração, mas não a repõe ao abrir. */
-    suspend fun ultimoModo(conta: Long, modo: String) = if (modo == "video" || modo == "audio") q.ultimoModo(conta, modo) else falha("acao")
+    /** Foi para um modo que o app não acompanha (Áudio): mantém a última configuração, mas não a repõe ao abrir. */
+    suspend fun ultimoModo(conta: Long, modo: String) = if (modo == "audio") q.ultimoModo(conta, modo) else falha("acao")
 
     // ---------- Histórico ----------
     fun mudouHistorico(conta: Long) = q.verUltimoFeito(conta).distinctUntilChanged()

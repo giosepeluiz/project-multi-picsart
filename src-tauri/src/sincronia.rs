@@ -29,7 +29,8 @@ use std::{
 };
 use tauri::{AppHandle, Manager, State};
 
-const PORTA: u16 = 47653;
+// Nos testes, outra faixa: o app da pessoa pode estar aberto e ouvindo nesta.
+const PORTA: u16 = if cfg!(test) { 47753 } else { 47653 };
 /// O código diz qual destas portas o PC conseguiu.
 const PORTAS: u16 = 16;
 const VALE: Duration = Duration::from_secs(300);

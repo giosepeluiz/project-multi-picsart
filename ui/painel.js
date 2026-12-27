@@ -5,6 +5,7 @@ import { ajudaCampos } from './painel-ajuda.js';
 import { abaBlocos } from './painel-blocos.js';
 import { ligarBorda } from './painel-borda.js';
 import { abaFotos } from './painel-fotos.js';
+import { opcaoEmTexto } from './opcoes.js';
 
 const ABAS = ['prompts', 'blocos', 'perfis', 'fotos', 'historico'];
 let d = await invocar('painel');
@@ -26,12 +27,13 @@ const chamar = async (comando, args = {}) => {
 };
 
 // ---------- Peças ----------
-const pilula = (texto, onclick, classe = '') => el('button', { type: 'button', className: 'pilula ' + classe, onclick }, texto);
+const pilula = (texto, onclick, classe = '', desenho = '') => el('button', { type: 'button', className: 'pilula ' + classe, onclick }, ...(desenho ? [icone(desenho)] : []), texto);
 const soIcone = (desenho, dica, onclick, extra = {}) => el('button', { type: 'button', className: 'icone', title: dica, ariaLabel: dica, onclick, ...extra }, icone(desenho));
 const campo = (rotulo, entrada, dica) => el('label', { className: 'campo' }, el('span', {}, rotulo), entrada, ...(dica ? [el('small', {}, dica)] : []));
-const resumo = (c) => [c.modelo_nome || c.modelo, ...Object.entries(c.opcoes).filter(([k, v]) => k !== 'task' || v !== 'auto').map(([, v]) => v), ...(c.quantidade > 1 ? [`${c.quantidade}×`] : [])].join(' · ');
+const resumo = (c) => [...(c.modo === 'video' ? [t('video')] : []), c.modelo_nome || c.modelo, ...Object.entries(c.opcoes).map(([k, v]) => opcaoEmTexto(k, v, t)).filter((v) => v !== null), ...(c.quantidade > 1 ? [`${c.quantidade}×`] : [])].join(' · ');
 const nomeConta = (c) => c.apelido || c.nome || t('conta', { n: c.id });
-const contem = (s) => s.toLowerCase().includes(busca.trim().toLowerCase());
+const semAcento = (s) => s.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+const contem = (s) => semAcento(s).includes(semAcento(busca.trim()));
 const vazio = (chave) => el('p', { className: 'cinza vazio' }, t(chave));
 /** Texto com o conteúdo dos campos marcado. */
 const comCampos = (texto) => {
@@ -42,7 +44,7 @@ const comCampos = (texto) => {
 /** Um desenho por campo, com o título do grupo antes do primeiro. */
 const porGrupo = (campos, desenho) => { let g = ''; return campos.flatMap((c, i) => { const novo = c.grupo && c.grupo !== g; g = c.grupo; return [...(novo ? [el('h3', { className: 'do-grupo' }, c.grupo)] : []), desenho(c, i)]; }); };
 
-const caixaBusca = () => el('input', { id: 'busca', type: 'search', placeholder: t('buscar'), ariaLabel: t('buscar'), value: busca, oninput: (e) => { busca = e.target.value; if (aba === 'historico') carregar(); else desenharItens(); } });
+const caixaBusca = () => el('div', { className: 'busca' }, icone('buscar'), el('input', { id: 'busca', type: 'search', placeholder: t('buscar'), ariaLabel: t('buscar'), value: busca, oninput: (e) => { busca = e.target.value; if (aba === 'historico') carregar(); else desenharItens(); } }));
 const abrirForm = (f) => { formulario = f; usando = null; recado(); desenhar(); $('#lista').scrollTop = 0; $('#lista input, #lista textarea')?.focus(); };
 const fecharForm = () => { formulario = null; desenhar(); if (aba === 'fotos') fotos.entrar(); };
 
@@ -71,15 +73,15 @@ const acoes = (tipo, item, nome) => {
   const outras = d.contas.filter((c) => c.id !== d.conta);
   // Favoritos ficam sempre acima: só troca de lugar com um do mesmo grupo.
   const podeTrocar = (j) => !!d[tipo][j] && d[tipo][j].favorito === item.favorito;
-  const seta = (sinal, dica, passo) => el('button', { type: 'button', className: 'pilula', title: t(dica), ariaLabel: t(dica), disabled: !podeTrocar(i + passo), onclick: () => mover(passo) }, sinal);
+  const seta = (jeito, dica, passo) => el('button', { type: 'button', className: `pilula ${jeito}`, title: t(dica), ariaLabel: t(dica), disabled: !podeTrocar(i + passo), onclick: () => mover(passo) }, icone('acima'));
   return el('div', { className: 'acoes' },
     pilula(t('duplicar'), async () => {
       const copia = { ...item, id: null, [tipo === 'perfis' ? 'nome' : 'titulo']: t('copia', { nome }) };
       if (await chamar(tipo === 'perfis' ? 'perfil_salvar' : 'prompt_salvar', tipo === 'perfis' ? { perfil: copia } : { prompt: copia }) !== undefined) fecharForm();
-    }),
-    seta('↑', 'subir', -1), seta('↓', 'descer', 1),
+    }, '', 'duplicar'),
+    seta('', 'subir', -1), seta('de-ponta', 'descer', 1),
     ...(outras.length ? [copiarPara(tipo, () => [item.id], outras)] : []),
-    pilula(t('excluir'), () => excluir(tipo, item, nome), 'perigo'),
+    pilula(t('excluir'), () => excluir(tipo, item, nome), 'perigo', 'excluir'),
   );
 };
 const copiarPara = (tipo, ids, outras) => el('select', { ariaLabel: t('copiarPara'), onchange: async (e) => {
@@ -133,7 +135,13 @@ const pedirValores = (p) => {
 /** Nome de variável longo quebra depois de um `_`. */
 const quebravel = (nome) => nome.split(/(?<=_)/).flatMap((s, i) => (i ? [el('wbr'), s] : [s]));
 const umaLinha = (s) => s.replace(/\s+/g, ' ').trim().slice(0, 40);
-/** `config` vem de uma foto: vira um perfil novo junto com o prompt, se nenhum salvo for igual. */
+const mesmaConfig = (x, c) => x.modo === c.modo && x.modelo === c.modelo && x.quantidade === c.quantidade && JSON.stringify(Object.entries(x.opcoes).sort()) === JSON.stringify(Object.entries(c.opcoes).sort());
+/** Prompt novo com o modelo e as opções usados. Se um perfil salvo é igual, o prompt se liga a ele em vez de criar outro. */
+const promptNovo = (texto, config) => {
+  const igual = config && d.perfis.find((x) => mesmaConfig(x, config));
+  editarPrompt({ texto, titulo: umaLinha(texto), perfil_id: igual?.id ?? null, favorito: false, valores: {} }, igual ? null : config);
+};
+/** `config` vira um perfil novo junto com o prompt, se a pessoa quiser guardar as configurações. */
 const editarPrompt = (p, config = null) => abrirForm(() => {
   const titulo = el('input', { value: p.titulo || '', maxLength: 80, required: true });
   const texto = el('textarea', { className: 'texto-prompt', value: p.texto || '', maxLength: 20000, required: true });
@@ -212,26 +220,34 @@ const editarPrompt = (p, config = null) => abrirForm(() => {
   const criar = el('div', { className: 'criar-campo' },
     el('button', { type: 'button', className: 'pilula', onmousedown: (e) => e.preventDefault(), onclick: criarCampo }, icone('campo'), t('campoCriar')), info);
   desenharCampos();
-  const perfil = el('select', {}, ...(config ? [el('option', { value: 'novo', selected: true }, t('perfilNovo', { nome: resumo(config) }))] : []), el('option', { value: '' }, t('semPerfil')), ...d.perfis.map((x) => el('option', { value: x.id, selected: x.id === p.perfil_id }, x.nome)));
+  const perfil = el('select', { ariaLabel: t('perfilLigado') }, ...(config ? [el('option', { value: 'novo', selected: true }, t('perfilNovo', { nome: resumo(config) }))] : []), ...d.perfis.map((x) => el('option', { value: x.id, selected: x.id === p.perfil_id }, x.nome)));
+  const dicaGuardar = el('small', {});
+  const guardar = el('button', { type: 'button', id: 'guardar-config', className: 'interruptor', role: 'switch', 'aria-labelledby': 'nome-guardar', onclick: () => mudarGuardar(guardar.ariaChecked !== 'true') });
+  const mudarGuardar = (sim) => { guardar.ariaChecked = String(sim); perfil.hidden = !sim; dicaGuardar.textContent = t(sim ? 'guardarConfigSim' : 'guardarConfigNao'); };
+  mudarGuardar(!!config || d.perfis.some((x) => x.id === p.perfil_id));
   const cat = el('input', { value: p.categoria || '', maxLength: 40, list: 'lista-categorias' });
   const lista = el('datalist', { id: 'lista-categorias' }, ...categorias().map((c) => el('option', { value: c })));
   return [el('form', { onsubmit: async (e) => {
     e.preventDefault();
-    if (perfil.value === 'novo') {
-      const id = await chamar('perfil_salvar', { perfil: { ...config, id: null, nome: resumo(config).slice(0, 60) } });
+    const comConfig = guardar.ariaChecked === 'true';
+    if (comConfig && perfil.value === 'novo') {
+      const { modo, modelo, modelo_nome, opcoes, quantidade } = config;
+      const id = await chamar('perfil_salvar', { perfil: { id: null, nome: resumo(config).slice(0, 60), modo, modelo, modelo_nome, opcoes, quantidade } });
       if (id === undefined) return;
       p = { ...p, perfil_id: id }; config = null; // se o prompt falhar, não cria o perfil de novo
       perfil.options[0].value = id;
     }
     // Quem mudou o valor no texto quer ver esse valor ao usar, e não o último usado.
-    const guardar = lerCampos(texto.value).campos.map((c) => {
+    const lembrar = lerCampos(texto.value).campos.map((c) => {
       const l = lembrados(valores, c);
       return [c.nome, c.inicial && antes.get(c.nome) !== c.valor ? [c.inicial, ...l.filter((v) => v !== c.inicial)].slice(0, 10) : l];
     });
-    const prompt = { ...p, valores: Object.fromEntries(guardar.filter(([, v]) => v.length)), titulo: titulo.value, texto: texto.value, perfil_id: Number(perfil.value) || null, categoria: cat.value || null };
+    const prompt = { ...p, valores: Object.fromEntries(lembrar.filter(([, v]) => v.length)), titulo: titulo.value, texto: texto.value, perfil_id: (comConfig && Number(perfil.value)) || null, categoria: cat.value || null };
     if (await chamar('prompt_salvar', { prompt }) !== undefined) { aba = 'prompts'; fecharForm(); }
   } },
-    campo(t('nome'), titulo), campo(t('texto'), texto), criar, ajuda, quadro, campo(t('perfilLigado'), perfil), campo(t('categoria'), el('span', { className: 'com-lista' }, cat, lista)),
+    campo(t('nome'), titulo), campo(t('texto'), texto), criar, ajuda, quadro, 
+    ...(perfil.options.length ? [el('div', { className: 'campo guardar' }, el('div', { className: 'linha' }, el('b', { id: 'nome-guardar' }, t('guardarConfig')), guardar), dicaGuardar, perfil)] : []),
+    campo(t('categoria'), el('span', { className: 'com-lista' }, cat, lista)),
     el('div', { className: 'acoes' }, el('button', { type: 'submit', className: 'pilula destaque' }, t('salvar')), pilula(t('cancelar'), fecharForm))),
   ...(p.id ? [el('hr'), acoes('prompts', p, p.titulo)] : [])];
 });
@@ -262,7 +278,7 @@ const editarPerfil = (p) => abrirForm(() => {
     el('div', { className: 'acoes' }, el('button', { type: 'submit', className: 'pilula destaque' }, t('salvar')), pilula(t('cancelar'), fecharForm))),
   ...(p.id ? [el('hr'), acoes('perfis', p, p.nome)] : [])];
 });
-const atual = () => (d.ultima?.modo === 'image' ? d.ultima : null);
+const atual = () => (['image', 'video'].includes(d.ultima?.modo) ? d.ultima : null);
 const novoPerfil = () => { const a = atual(); if (a) editarPerfil({ ...a, id: null, nome: '' }); else { aba = 'perfis'; fecharForm(); recado(t('semAtual')); } };
 const cartaoPerfil = (p) => el('article', { className: 'cartao' },
   el('button', { className: 'uso', ariaPressed: String(p.id === d.ultima?.perfil_id), onclick: () => chamar('perfil_usar', { id: p.id }) }, el('b', {}, p.nome), el('span', { className: 'trecho' }, resumo(p))),
@@ -281,14 +297,14 @@ const carregar = async (mais = false) => {
 const cartaoFeito = (f) => el('article', { className: 'cartao' },
   el('button', { className: 'uso', onclick: () => chamar('historico_usar', { id: f.id }) },
     el('span', { className: 'trecho tres' }, f.texto), el('small', {}, `${data(f.criado_em)} · ${resumo(f)}`)),
-  el('div', { className: 'lado' }, soIcone('salvar-atual', t('salvarPrompt'), () => editarPrompt({ texto: f.texto, titulo: umaLinha(f.texto), favorito: false, valores: {} }))));
+  el('div', { className: 'lado' }, soIcone('salvar-atual', t('salvarPrompt'), () => promptNovo(f.texto, f))));
 
 // ---------- Blocos e fotos ----------
 const data = (ms) => new Date(ms).toLocaleString(idiomaEmUso(d.idioma), { dateStyle: 'short', timeStyle: 'short' });
 /** Como `chamar`, sem apagar o recado que está na tela. */
 const ler = (comando, args) => invocar(comando, { conta: d.conta, ...args }).catch(() => { recado(t('erro_interno')); return null; });
-const pecas = { dados: () => d, t, chamar, ler, recado, pilula, campo, vazio, data, abrirForm, fecharForm };
-const blocos = abaBlocos({ ...pecas, redesenhar: () => { if (aba === 'blocos' && !formulario) desenhar(); } });
+const pecas = { dados: () => d, t, chamar, ler, recado, pilula, campo, vazio, caixaBusca, contem, soIcone, data, abrirForm, fecharForm };
+const blocos = abaBlocos({ ...pecas, redesenhar: () => { if (aba === 'blocos' && !formulario) desenhar(); }, redesenharItens: () => desenharItens() });
 const fotos = abaFotos({ ...pecas, redesenhar: () => { if (aba === 'fotos' && !formulario) desenhar(); } });
 const partes = { blocos, fotos };
 
@@ -307,10 +323,10 @@ const topo = {
   prompts: () => {
     if (!categorias().includes(categoria)) categoria = '';
     const ficha = (c, nome) => el('button', { className: 'ficha', ariaPressed: String(c === categoria), onclick: () => { categoria = c; desenhar(); } }, nome);
-    return [pilula(t('novoPrompt'), () => editarPrompt({ texto: d.ultima?.texto || '', perfil_id: d.ultima?.perfil_id, favorito: false, valores: {} })),
+    return [pilula(t('novoPrompt'), () => promptNovo(d.ultima?.texto || '', atual()), '', 'adicionar-conta'),
       caixaBusca(), ...(categorias().length ? [el('div', { className: 'fichas' }, ficha('', t('todas')), ...categorias().map((c) => ficha(c, c)))] : [])];
   },
-  perfis: () => [pilula(t('salvarAtual'), novoPerfil),
+  perfis: () => [pilula(t('salvarAtual'), novoPerfil, '', 'salvar-atual'),
     campo(t('aoAbrir'), el('select', { id: 'inicio', onchange: (e) => chamar('inicio_definir', { perfil: Number(e.target.value) || null }) },
       el('option', { value: '' }, t('ultimaUsada')), ...d.perfis.map((p) => el('option', { value: p.id, selected: p.id === d.inicio }, t('semprePerfil', { nome: p.nome })))))],
   historico: () => [caixaBusca()],
@@ -318,16 +334,17 @@ const topo = {
 const pe = {
   blocos: blocos.pe, fotos: fotos.pe,
   prompts: () => (d.contas.length > 1 && d.prompts.length ? [copiarTodos('prompts')] : []),
-  perfis: () => [...(d.contas.length > 1 && d.perfis.length ? [copiarTodos('perfis')] : []), pilula(t('reporFabrica'), () => chamar('repor_fabrica'))],
+  perfis: () => [...(d.contas.length > 1 && d.perfis.length ? [copiarTodos('perfis')] : []), pilula(t('reporFabrica'), () => chamar('repor_fabrica'), '', 'recomecar')],
   historico: () => (!feitos.length ? [] : confirmaLimpar
     ? [el('p', { className: 'cinza' }, t('confirmaLimpar')), pilula(t('limpar'), async () => { confirmaLimpar = false; await chamar('historico_limpar'); carregar(); }, 'perigo'), pilula(t('cancelar'), () => { confirmaLimpar = false; desenharItens(); })]
-    : [pilula(t('limparHistorico'), () => { confirmaLimpar = true; desenharItens(); })]),
+    : [pilula(t('limparHistorico'), () => { confirmaLimpar = true; desenharItens(); }, '', 'excluir')]),
 };
 const copiarTodos = (tipo) => { const s = copiarPara(tipo, () => d[tipo].map((x) => x.id), d.contas.filter((c) => c.id !== d.conta)); s.options[0].textContent = s.ariaLabel = t('copiarTodos'); return s; };
 
 const desenharItens = () => {
   $('#itens')?.replaceChildren(...itens[aba]());
   $('#pe')?.replaceChildren(...pe[aba]());
+  $('#base')?.replaceChildren(...(partes[aba]?.base?.() || []));
 };
 const desenhar = () => {
   aparencia(d);
@@ -335,7 +352,7 @@ const desenhar = () => {
   $('#borda').title = $('#borda').ariaLabel = t('borda');
   $('#abas').replaceChildren(...ABAS.map((a) => el('button', { role: 'tab', ariaSelected: String(a === aba), onclick: () => irPara(a) }, icone(a), el('span', {}, t(a)))));
   if (formulario) { $('#lista').replaceChildren(...formulario()); return; }
-  $('#lista').replaceChildren(el('div', { className: 'topo' }, ...topo[aba]()), el('div', { id: 'itens' }), el('div', { id: 'pe', className: 'acoes' }));
+  $('#lista').replaceChildren(el('div', { className: 'topo' }, ...topo[aba]()), el('div', { id: 'itens' }), el('div', { id: 'pe', className: 'acoes' }), el('div', { id: 'base' }));
   desenharItens();
 };
 const irPara = (a) => {
@@ -357,10 +374,8 @@ const novaEtiqueta = async () => {
 const daFoto = async () => {
   const f = await invocar('foto_pendente').catch(() => null);
   if (!f || f.conta !== d.conta) return;
-  const c = f.config;
-  const igual = c && d.perfis.find((x) => x.modelo === c.modelo && x.quantidade === c.quantidade && JSON.stringify(Object.entries(x.opcoes).sort()) === JSON.stringify(Object.entries(c.opcoes).sort()));
   aba = 'prompts';
-  editarPrompt({ texto: f.texto, titulo: umaLinha(f.texto), perfil_id: igual?.id ?? null, favorito: false, valores: {} }, igual ? null : c);
+  promptNovo(f.texto, f.config);
 };
 window.abrirAba = (a) => { if (a === 'novo-perfil') novoPerfil(); else if (a === 'foto') daFoto(); else if (a === 'nova-etiqueta') novaEtiqueta(); else { irPara(a); $('#busca')?.focus(); } };
 window.historicoMudou = () => { if (aba === 'historico' && !formulario) carregar(); };
@@ -370,7 +385,7 @@ window.atualizar = (novo) => {
   d = novo;
   if (antes.conta !== d.conta) { partes[aba]?.sair(); irPara(aba); return; }
   // O texto do site muda a cada tecla: só redesenha se mudou algo que aparece aqui.
-  const aparece = (x) => JSON.stringify([x.perfis, x.prompts, x.contas, x.inicio, x.ultima?.perfil_id, x.tema, x.fonte, x.idioma, x.blocos, x.etiquetas, x.copias, aba === 'blocos' && x.ultima?.texto]);
+  const aparece = (x) => JSON.stringify([x.perfis, x.prompts, x.contas, x.inicio, x.ultima?.perfil_id, x.tema, x.fonte, x.idioma, x.blocos, x.blocosImagens, x.etiquetas, x.copias, aba === 'blocos' && [x.ultima?.modo, x.ultima?.texto]]);
   if (formulario || aparece(antes) === aparece(d)) return;
   const foco = document.activeElement?.id;
   desenhar();
@@ -384,6 +399,7 @@ document.querySelectorAll('[data-icone]').forEach((i) => i.style.setProperty('--
 aoMudarSistema(() => aparencia(d));
 document.addEventListener('contextmenu', (e) => { if (!e.target.closest('input, textarea')) e.preventDefault(); });
 document.addEventListener('keydown', (e) => {
+  if ($('dialog[open]')) return; // a janela da foto cuida do Esc
   const usos = [...document.querySelectorAll('.uso')];
   const i = usos.indexOf(document.activeElement);
   if (e.key === 'Escape') { if (formulario) fecharForm(); else if (usando) { usando = null; desenharItens(); } else fechar(); }

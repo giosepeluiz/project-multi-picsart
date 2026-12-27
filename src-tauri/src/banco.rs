@@ -4,8 +4,13 @@ use serde::Serialize;
 use std::path::Path;
 
 pub const MAX_CONTAS: i64 = 5;
-const MIGRACOES: [&str; 4] =
-    [include_str!("../migracoes/001.sql"), include_str!("../migracoes/002.sql"), include_str!("../migracoes/003.sql"), include_str!("../migracoes/004.sql")];
+const MIGRACOES: [&str; 5] = [
+    include_str!("../migracoes/001.sql"),
+    include_str!("../migracoes/002.sql"),
+    include_str!("../migracoes/003.sql"),
+    include_str!("../migracoes/004.sql"),
+    include_str!("../migracoes/005.sql"),
+];
 
 #[derive(Serialize, Clone, Debug)]
 pub struct Conta {
@@ -44,6 +49,8 @@ pub fn abrir(arquivo: &Path) -> rusqlite::Result<Connection> {
     }
     if v < 3 {
         crate::blocos::fabrica(&c)?;
+    } else if v < 5 {
+        crate::fabrica::detalhar(&c)?;
     }
     Ok(c)
 }
@@ -187,5 +194,34 @@ mod testes {
         }
         assert!(d.join("a.v1.bak").exists());
         std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn quem_ja_usava_ganha_blocos_novos_e_textos_detalhados() {
+        let p = std::env::temp_dir().join(format!("mpa-b-{}.db", std::process::id()));
+        let mut c = Connection::open(&p).unwrap();
+        for sql in &MIGRACOES[..4] {
+            c.execute_batch(sql).unwrap();
+        }
+        c.pragma_update(None, "user_version", 4).unwrap();
+        // Um exemplo como veio, um com outro nome, um com outro texto e um da pessoa. Os outros exemplos ela apagou.
+        c.execute_batch(
+            "INSERT INTO blocos (grupo, nome, texto) VALUES ('luz', 'Manhã', 'luz suave da manhã'), ('camera', 'Meu macro', 'macro with a 100 mm lens'),
+             ('estilo', 'Editorial', 'estilo de revista, bem claro'), ('outros', 'Mármore', 'mármore polido');",
+        )
+        .unwrap();
+        adicionar(&mut c, "a").unwrap();
+        drop(c);
+        for _ in 0..2 {
+            let c = abrir(&p).unwrap();
+            let blocos = crate::blocos::listar(&c).unwrap();
+            assert_eq!(blocos.len(), 4 + 74);
+            assert!(blocos[0].texto.starts_with("soft early morning light, ") && blocos[1].texto.starts_with("extreme macro photograph "));
+            assert_eq!((&*blocos[1].nome, &*blocos[2].texto, &*blocos[3].texto), ("Meu macro", "estilo de revista, bem claro", "mármore polido"));
+            assert_eq!((blocos.iter().filter(|b| b.grupo == "epoca").count(), blocos.iter().any(|b| b.texto.starts_with("fabrica:"))), (15, false));
+        }
+        for f in [p.clone(), p.with_extension("v4.bak")] {
+            let _ = std::fs::remove_file(f);
+        }
     }
 }

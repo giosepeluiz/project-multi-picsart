@@ -8,6 +8,11 @@ O Multi PicsArt chegou ao celular, e os dois conversam: o prompt que você salva
 
 - 📱 **App para Android**, com o PicsArt no formato de celular e telas feitas para o toque. Está na [release do Android](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/android-v1.0.0).
 - 🔄 **Sincronizar PC e celular** pela sua rede: contas, perfis, prompts, blocos, histórico, etiquetas e preferências. Leia o QR code uma vez e esqueça. Um interruptor desliga tudo.
+- 📐 **Copiar e baixar reduzido**: 10%, 25%, 50% ou outro tamanho, com a medida final na tela antes do clique.
+- 🎬 **Modo Vídeo**: perfis, prompts, blocos e histórico também para vídeo, e o Download traz o arquivo original.
+- 🧩 **98 blocos de prompt com exemplo**: movimentos de câmera com minivídeo, câmeras profissionais, filmes, épocas (dos anos 1920 aos 2000, máfia, VHS, cyberpunk) e preto e branco, com textos bem mais detalhados. Um ícone alterna entre miniaturas e só os nomes.
+- ➕ **Junte vários blocos**: os textos se somam sem repetir, um contador mostra quantos estão em uso, e um alerta avisa quando dois são do mesmo tipo.
+- 📝 **Salvar o prompt com ou sem o modelo e as configurações** usadas na geração.
 - 📦 **Exportar e importar tudo** em um arquivo só, para trocar de PC ou guardar uma cópia.
 - 🧹 **Apagar todos os dados** com um botão, em Seus dados.
 - 🪟 **Instalador**, sem pedir administrador. A versão portátil continua.

@@ -1,10 +1,15 @@
 # Histórico de versões
 
-## 1.0.0 (2026-12-26)
+## 1.0.0 (2026-12-27)
 
 ### Novo
 - **Multi PicsArt para Android:** o PicsArt no formato de celular, com até 5 contas, perfis, prompts, blocos, fotos e histórico em telas feitas para o toque. As diferenças para o PC estão em [`android/README.md`](android/README.md).
 - **Sincronizar PC e celular:** com os dois na mesma rede, contas, perfis, prompts, blocos, histórico, etiquetas e preferências ficam iguais. O PC mostra um QR code, o celular lê, e pronto. Um ícone mostra quando está sincronizando, um aviso conta o que mudou, e um interruptor nas Configurações desliga tudo. O login do PicsArt não é copiado.
+- **Copiar e baixar reduzido:** 10%, 25% ou 50% menor, ou outro tamanho escolhido num controle, sempre com a medida final à vista. No PC fica na seta do Copiar original, no menu Download e no botão direito. No Android, na foto aberta. A redução parte do original e só acontece depois do clique.
+- **Tudo vale também para vídeo:** perfis, prompts, última configuração e histórico guardam o modelo, a resolução, a proporção, a duração e o áudio do modo Vídeo. A fileira de perfis mostra só os do modo aberto, e usar um perfil do outro modo troca o site junto. Com um vídeo aberto não há Copiar: o destaque é o Download, que traz o arquivo original.
+- **98 blocos de prompt, com exemplo:** aos de estilo, luz e câmera juntam-se movimento para vídeo (órbita, travelling, drone, dolly zoom, câmera lenta), equipamento (Canon, Sony, Nikon, Fujifilm, Leica, Hasselblad, ARRI, RED, DJI), filme e cor, época (dos anos 1920 aos 2000, máfia, VHS, TV antiga, cyberpunk) e preto e branco. Dá para buscar pelo nome, pelo grupo ou pelo texto. A lupa no canto, ou segurar o dedo no celular, abre a foto grande com o texto inteiro. Dois ícones ao lado da busca alternam entre miniaturas e só os nomes. Os de movimento têm um minivídeo, que fica parado se o sistema pede menos animação.
+- **Escolher vários blocos:** os textos se juntam sem repetir frase, e um contador mostra quantos estão em uso. Um clique nele abre a lista, para tirar um ou todos. Dois do mesmo tipo, como manhã e fim de tarde, dão um alerta com um botão para ficar só com um.
+- **Salvar o prompt com ou sem as configurações:** ao salvar, "Guardar o modelo e as configurações" vem ligado. Desligado, fica só o texto.
 - **Exportar e importar tudo:** um arquivo só leva todas as contas, com histórico, etiquetas, blocos e preferências, para outro PC ou para o celular. Ao importar, você vê o que há no arquivo antes de confirmar.
 - **Apagar todos os dados:** em Configurações, Seus dados. O app volta a ser como no primeiro uso.
 - **Instalador para Windows:** não pede administrador, cria os atalhos que você escolher e desinstala pelo Windows.
@@ -13,10 +18,14 @@
 
 ### Mudou
 - Os exemplos de perfis, prompts e blocos aparecem no idioma do app. Os que você já mudou ficam como estão.
+- O texto dos blocos de exemplo ficou bem mais detalhado e agora é em inglês em todos os idiomas, como os modelos de imagem entendem melhor. O nome segue no seu idioma. Um bloco pode ter até 600 letras, o dobro de antes.
+- Salvar um prompt novo ou do histórico também oferece o modelo e as opções usadas, como já acontecia ao salvar pela foto.
 - O idioma do PicsArt acompanha o do app também com a conta logada.
-- A barra das Configurações ganhou Sincronização e Atualizações.
+- A barra das Configurações ganhou Sincronização e Atualizações, e cada item tem um ícone.
+- Os botões do painel ganharam ícones. Criar e editar etiquetas virou "+" e lápis, ao lado delas.
 
 ### Corrigido
+- Com um vídeo aberto, o atalho de copiar podia levar outra foto da grade.
 - Trocar o idioma enquanto o PicsArt ainda abria podia deixar o site no idioma antigo até fechar a conta.
 - Com a internet lenta, a foto às vezes abria sem o botão de salvar o prompt e sem poder ser arrastada.
 

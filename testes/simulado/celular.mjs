@@ -4,7 +4,7 @@ import { execFileSync, spawn } from 'node:child_process';
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
-import { ate, dormir, ligar, telas } from './cdp.mjs';
+import { ate, dormir, ligar, porDica, telas } from './cdp.mjs';
 
 const [apk, sim, saida] = process.argv.slice(2).map((p) => path.resolve(p));
 const ADB = process.env.ADB || 'adb', APP = 'com.giosepeluiz.multipicsart.teste', SITE = 8943, PORTA = 9777;
@@ -53,7 +53,7 @@ const tocarSombra = async (t, re, ms = 10000) => {
   await tocarNaPagina(t, (c[0] + c[4]) / 2, (c[1] + c[5]) / 2);
 };
 /** Enquanto grava, o Android põe `.pending` no nome. */
-const guardados = () => sh('find /sdcard/Pictures/Multi* /sdcard/Download/Multi* -type f 2>/dev/null || true').split('\n').filter((f) => f && !f.includes('.pending'));
+const guardados = () => sh('find /sdcard/Pictures/Multi* /sdcard/Download/Multi* -type f 2>/dev/null || true').split(/\r?\n/).filter((f) => f && !f.includes('.pending'));
 
 try {
   await ate(() => registro.includes('pronto'), 'servidor');
@@ -94,19 +94,80 @@ try {
     await tocarSombra(t, rotulo);
     const novo = await ate(() => guardados().find((f) => !antes.includes(f) && f.endsWith('.' + fim)), 'arquivo ' + fim, 60000).catch(() => null);
     if (!novo) { confere('baixa em ' + fim, false, guardados().join(' | ')); continue; }
-    const aviso = await ate(async () => (await t.sombra()).find((x) => x.tag === 'DIV' && /^(Salvo na galeria|Arquivo salvo em Downloads)/.test(x.texto))?.texto, 'aviso', 5000).catch(() => '');
+    // O arquivo aparece antes do aviso: o Android ainda o examina para a galeria, e só então responde.
+    const aviso = await ate(async () => (await t.sombra()).find((x) => x.tag === 'DIV' && /^(Salvo na galeria|Arquivo salvo em Downloads)/.test(x.texto))?.texto, 'aviso', 20000).catch(() => '');
     const inicio = sh(`head -c 4 "${novo}" | xxd -p`), soma = fim === 'jpg' ? sh(`sha256sum "${novo}"`).slice(0, 64) : '';
     confere('baixa em ' + fim, fim === 'jpg' ? soma === original : fim === 'jxl' ? /^(ff0a|0000)/.test(inicio) : inicio.startsWith(marca), inicio);
     const embaixo = /pdf|jxl/.test(fim);
     confere(`${fim} vai para o lugar certo, e o aviso diz qual`, novo.includes(embaixo ? '/Download/' : '/Pictures/') && aviso.startsWith(embaixo ? 'Arquivo salvo em Downloads' : 'Salvo na galeria'), novo + ' | ' + aviso);
     await ate(async () => !(await t.sombra()).some((x) => x.tag === 'DIV' && x.texto.startsWith(aviso)), 'aviso sair', 9000).catch(() => {});
   }
+  // Reduzido: a seta do Copiar e a linha do Download, com a medida final antes do toque.
+  const botoes = async () => (await t.sombra()).filter((x) => x.tag === 'BUTTON').map((x) => x.texto);
+  await tocarNaPagina(t, ...(await porDica(t, 'Copiar reduzido')));
+  await dormir(600); foto('4-reduzido');
+  confere('copiar reduzido mostra as medidas', await botoes().then((l) => ['10% menor 8986 × 5990', '25% menor 7488 × 4992', '50% menor 4992 × 3328', 'Outro tamanho'].every((x) => l.includes(x))), (await botoes()).join(' | '));
+  const antesDoToque = copiado();
+  await tocarSombra(t, /^50% menor/);
+  await ate(async () => (await t.sombra()).some((x) => x.tag === 'DIV' && x.texto.startsWith('Imagem reduzida copiada 4992 × 3328 px')), 'aviso da cópia reduzida', 30000);
+  confere('só reduz depois do toque', !antesDoToque.includes('4992x3328') && copiado().includes('4992x3328.jpg'), copiado());
+  await dormir(300); foto('4-reduzido-copiado');
+  await tocarSombra(t, /^Copiar original$/);
+  confere('copiar original continua inteiro depois de reduzir', await ate(async () => (await t.sombra()).some((x) => x.tag === 'DIV' && /9984 × 6656/.test(x.texto)), 'aviso', 15000).then(() => true, () => false));
+  const antesDeReduzir = guardados();
+  await tocarSel(t, '[data-testid=generation-download-options]');
+  await tocarSombra(t, /^Baixar reduzido$/);
+  await dormir(500); foto('4-baixar-reduzido');
+  await tocarSombra(t, /^Outro tamanho/);
+  await dormir(500); foto('4-outro-tamanho');
+  await tocarSombra(t, /^Baixar 5990 × 3994$/);
+  const menor = await ate(() => guardados().find((f) => !antesDeReduzir.includes(f)), 'arquivo reduzido', 60000);
+  const j = execFileSync(ADB, ['exec-out', `cat "${menor}"`], { maxBuffer: 1 << 28 });
+  let i = 2; while (![0xc0, 0xc2].includes(j[i + 1])) i += 2 + j.readUInt16BE(i + 2);
+  confere('baixa reduzido na medida mostrada, com ela no nome', j.readUInt16BE(i + 7) === 5990 && j.readUInt16BE(i + 5) === 3994 && menor.endsWith(' 5990x3994.jpg'), menor);
+  await dormir(500); foto('4-reduzido-salvo');
+
   await tocarSel(t, '[data-testid=generation-use-menu]'); await dormir(500); foto('5-usar'); await tocarSombra(t, /^Compartilhar/);
   confere('compartilhar abre a folha do Android', await ate(() => /Chooser|intentresolver/i.test(sh('dumpsys activity activities | grep -E "ResumedActivity" || true')), 'folha', 8000).then(() => true, () => false));
   await dormir(800); foto('5-folha-do-android'); await voltar();
   t.fechar(); t = await pagina();
   await voltar();
   confere('voltar fecha a foto, e não o app', await ate(() => t.js('!document.querySelector("#aberta")'), 'fechar', 5000).then(() => true, () => false));
+
+  // A outra tela de foto do site no celular: uma folha, com os três pontos sempre no alto e sem seta de formatos.
+  await t.js("versao='folha'");
+  await tocarSel(t, '#g-grande');
+  await ate(async () => (await botoes()).includes('Copiar original'), 'copiar na folha', 15000);
+  await dormir(600); foto('5-foto-folha');
+  await tocarSel(t, '[data-testid=three-dot-button]');
+  const pontos = () => t.js("!!document.querySelector('[data-testid=dropdown-item]')"), aberta = () => t.js('!!document.querySelector("#aberta")');
+  await ate(pontos, 'menu dos três pontos', 5000);
+  await voltar();
+  confere('voltar fecha só o menu dos três pontos', await ate(async () => !(await pontos()), 'menu fechar', 5000).then(aberta, () => false));
+  const antesDaFolha = guardados();
+  await t.js("document.querySelector('[data-testid=generation-download]').scrollIntoView({block:'center'})"); await dormir(300);
+  await tocarSel(t, '[data-testid=generation-download]');
+  await dormir(500); foto('5-folha-formatos');
+  await tocarSombra(t, /^Original/);
+  const daFolha = await ate(() => guardados().find((f) => !antesDaFolha.includes(f)), 'original pela folha', 30000).catch(() => '');
+  confere('na folha, o Download também leva o original', !!daFolha && sh(`sha256sum "${daFolha}"`).slice(0, 64) === original && (await t.js('baixouSite')) === 0, daFolha);
+  await voltar();
+  confere('voltar fecha a folha da foto', await ate(async () => !(await aberta()), 'fechar', 5000).then(() => true, () => false));
+
+  // Vídeo: sem Copiar, e quem baixa é o Android. Ele não passa pelo site simulado: só com um vídeo público de verdade em MP_FILME.
+  await t.js('abrirVideo()');
+  await ate(async () => !(await botoes()).includes('Copiar original'), 'vídeo sem copiar', 5000);
+  await dormir(600); foto('5-video');
+  confere('no vídeo, o destaque é o Download', (await t.js("getComputedStyle(document.querySelector('[data-testid=generation-download]')).backgroundColor")) === 'rgb(255, 71, 255)');
+  if (process.env.MP_FILME) {
+    const antes = guardados(), certo = Number((await fetch(process.env.MP_FILME, { method: 'HEAD' })).headers.get('content-length'));
+    await tocarSel(t, '[data-testid=generation-download]');
+    const filme = await ate(() => guardados().find((f) => !antes.includes(f) && f.endsWith('.mp4') && Number(sh(`stat -c %s "${f}"`)) === certo), 'vídeo em Downloads', 60000).catch(() => '');
+    confere('o vídeo original vai inteiro para Downloads', filme.includes('/Download/'), guardados().join(' | '));
+    foto('5-video-baixado');
+  }
+  await voltar();
+  confere('voltar fecha o vídeo', await ate(() => t.js("!document.querySelector('[data-testid=file-preview-root]')"), 'fechar', 5000).then(() => true, () => false));
 
   // Prompts, na folha que sobe.
   await tocar(/^Prompts, blocos, perfis e fotos$/);
@@ -116,6 +177,21 @@ try {
   sh(`input swipe ${Math.round(ultima.x)} ${Math.round(ultima.y)} 100 ${Math.round(ultima.y)} 300`); await dormir(600);
   abas.push(...pecas());
   confere('folha com as cinco abas', ['Prompts', 'Blocos', 'Perfis', 'Fotos', 'Histórico'].every((x) => abas.some((p) => p.texto === x)), abas.map((p) => p.texto).filter(Boolean).join(' | '));
+  // Blocos: juntar dois, contar e tirar todos.
+  sh(`input swipe 100 ${Math.round(ultima.y)} ${Math.round(ultima.x)} ${Math.round(ultima.y)} 300`); await dormir(600);
+  await t.js("document.querySelector('#editor').textContent='um gato';leu()");
+  await tocar(/^Blocos$/);
+  // O site simulado abre em vídeo: os movimentos vêm primeiro. Dois do mesmo tipo pedem o alerta.
+  await tocar(/^Câmera parada/);
+  confere('um bloco escolhido', await achar(/^1 bloco escolhido$/).then(() => true, () => false));
+  await tocar(/^Aproximação/);
+  confere('dois blocos escolhidos', await achar(/^2 blocos escolhidos$/).then(() => true, () => false));
+  confere('dois do mesmo tipo dão alerta', await achar(/Câmera parada e Aproximação são do mesmo tipo/).then(() => true, () => false), pecas().map((p) => p.texto).filter(Boolean).slice(-8).join(' | '));
+  const comBlocos = await t.js("document.querySelector('#editor').textContent");
+  confere('os textos se juntam no prompt', comBlocos.startsWith('um gato, ') && comBlocos.length > 200, comBlocos);
+  await tocar(/^2 blocos escolhidos$/); await dormir(500); foto('6-escolhidos');
+  await tocar(/^Tirar todos$/);
+  confere('tirar todos devolve o texto da pessoa', await ate(async () => (await t.js("document.querySelector('#editor').textContent")) === 'um gato', 'texto', 5000).then(() => true, () => false));
   await voltar();
   confere('voltar fecha a folha', !pecas().some((p) => p.texto === 'Blocos'));
 

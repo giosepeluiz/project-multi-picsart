@@ -31,6 +31,8 @@ export const abaFotos = (p) => {
     return b;
   };
 
+  const marcaDeVideo = (f) => (f.video ? [el('span', { className: 'e-video', title: t('video') }, icone('reproduzir'))] : []);
+
   // ---------- Etiquetas ----------
   const editar = (e, foto = null) => p.abrirForm(() => {
     let cor = e.cor, certeza = false;
@@ -55,7 +57,7 @@ export const abaFotos = (p) => {
 
   // ---------- Uma foto ----------
   const abrir = (f) => p.abrirForm(() => {
-    const acao = (nome, classe) => p.pilula(t('acao_' + nome), () => chamar('foto_acao', { id: f.id, acao: nome }), classe);
+    const acao = (nome, desenho, classe, texto = 'acao_' + nome) => p.pilula(t(texto), () => chamar('foto_acao', { id: f.id, acao: nome }), classe, desenho);
     const fichas = p.dados().etiquetas.map((e) => el('button', { type: 'button', className: 'ficha etiqueta', ariaPressed: String(f.etiquetas.includes(e.id)), onclick: async (ev) => {
       const b = ev.currentTarget, sim = b.ariaPressed !== 'true';
       if (await chamar('foto_etiqueta', { id: f.id, etiqueta: e.id, marcada: sim }) === undefined) return;
@@ -63,11 +65,11 @@ export const abaFotos = (p) => {
       b.ariaPressed = String(sim);
       if (!f.etiquetas.length) { p.fecharForm(); p.recado(t('fotoSaiu')); }
     } }, ponto(e.cor), e.nome));
-    const imagem = miniatura(f.previa, f.nome, () => chamar('foto_acao', { id: f.id, acao: 'ver' }));
+    const imagem = miniatura(f.previa, f.nome, () => chamar('foto_acao', { id: f.id, acao: f.video ? 'baixar' : 'ver' }), ...marcaDeVideo(f));
     imagem.classList.add('grande');
     return [el('div', { className: 'topo' }, el('button', { type: 'button', className: 'pilula voltar', onclick: p.fecharForm }, icone('voltar'), t('voltar')), imagem,
       el('p', {}, el('b', {}, f.nome), el('br'), el('small', { className: 'cinza' }, t('etiquetadaEm', { data: p.data(f.criado_em) }))),
-      el('div', { className: 'acoes' }, acao('copiar', 'destaque'), acao('ver'), acao('baixar')),
+      el('div', { className: 'acoes' }, ...(f.video ? [acao('baixar', 'baixar-original', 'destaque', 'baixarOriginal')] : [acao('copiar', 'copiar', 'destaque'), acao('ver', 'zoom-mais'), acao('baixar', 'baixar-original')])),
       el('div', { className: 'fichas', role: 'group', ariaLabel: t('etiquetas') }, ...fichas))];
   });
 
@@ -87,13 +89,13 @@ export const abaFotos = (p) => {
       const ficha = (id, ...dentro) => el('button', { type: 'button', className: 'ficha etiqueta', ariaPressed: String(filtro === id), onclick: () => { filtro = id; carregar(); } }, ...dentro);
       const escolhida = todas.find((e) => e.id === filtro);
       return [...copias(), el('h2', {}, t('etiquetas')),
-        el('div', { className: 'fichas' }, ficha(null, t('todas')), ...todas.map((e) => ficha(e.id, ponto(e.cor), el('span', {}, e.nome), ...(contagem[e.id] ? [el('small', {}, contagem[e.id])] : [])))),
-        el('div', { className: 'acoes' }, p.pilula(t('etiquetaNova'), () => nova(null)), ...(escolhida ? [p.pilula(t('etiquetaEditar', { nome: escolhida.nome }), () => editar(escolhida))] : []))];
+        el('div', { className: 'fichas' }, ficha(null, t('todas')), ...todas.map((e) => ficha(e.id, ponto(e.cor), el('span', {}, e.nome), ...(contagem[e.id] ? [el('small', {}, contagem[e.id])] : []))),
+          p.soIcone('adicionar-conta', t('etiquetaNova'), () => nova(null)), ...(escolhida ? [p.soIcone('editar', t('etiquetaEditar', { nome: escolhida.nome }), () => editar(escolhida))] : []))];
     },
     itens: () => {
       if (!lista.length) return [p.vazio(filtro ? 'vazioEtiqueta' : 'vazioFotos')];
       const cor = new Map(p.dados().etiquetas.map((e) => [e.id, e.cor]));
-      return [el('div', { className: 'grade' }, ...lista.map((f) => miniatura(f.previa, f.nome, () => abrir(f), el('span', { className: 'pontos' }, ...f.etiquetas.filter((i) => cor.has(i)).map((i) => ponto(cor.get(i))))))),
+      return [el('div', { className: 'grade' }, ...lista.map((f) => miniatura(f.previa, f.nome, () => abrir(f), ...marcaDeVideo(f), el('span', { className: 'pontos' }, ...f.etiquetas.filter((i) => cor.has(i)).map((i) => ponto(cor.get(i))))))),
         ...(temMais ? [p.pilula(t('carregarMais'), () => carregar(true))] : [])];
     },
     pe: () => [],

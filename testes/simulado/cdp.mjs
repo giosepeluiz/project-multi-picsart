@@ -57,3 +57,10 @@ export async function ligar(alvo) {
     foto: async () => Buffer.from((await manda('Page.captureScreenshot', { format: 'png' })).data, 'base64'),
   };
 }
+/** O meio de um botão do app que só tem desenho, pela dica dele. */
+export const porDica = async (t, dica) => {
+  const { root } = await t.manda('DOM.getDocument', { depth: -1, pierce: true });
+  const achar = (n) => (n.nodeName === 'BUTTON' && n.attributes?.some((a, i, l) => a === 'title' && l[i + 1] === dica) ? n : [...(n.shadowRoots || []), ...(n.children || []), ...(n.contentDocument ? [n.contentDocument] : [])].map(achar).find(Boolean));
+  const { model: { content: c } } = await t.manda('DOM.getBoxModel', { nodeId: achar(root).nodeId });
+  return [(c[0] + c[4]) / 2, (c[1] + c[5]) / 2];
+};

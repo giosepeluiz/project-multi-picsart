@@ -165,6 +165,7 @@ const liberar = async (id, forcar) => {
 };
 const contaOuTodas = (id, todas) => el('select', { id, ariaLabel: t('contas') }, el('option', { value: '' }, todas), ...estado.contas.map((c) => el('option', { value: c.id }, nomeDe(c))));
 
+const DESENHOS = { aparencia: 'aparencia', downloads: 'baixar-original', contas: 'contas', dados: 'dados', sincronizacao: 'sincronizar', privacidade: 'privacidade', atualizacoes: 'recarregar', sobre: 'info' };
 const TELAS = {
   aparencia: () => [
     escolha('tema', [['sistema', t('sistema')], ['claro', t('claro')], ['escuro', t('escuro')]]),
@@ -198,7 +199,7 @@ const TELAS = {
         el('input', { value: c.apelido || '', placeholder: c.nome || t('conta', { n: c.id }), maxLength: 40, ariaLabel: t('apelido'), onchange: (e) => chamar('renomear', { id: c.id, apelido: e.target.value }) }),
         el('small', { className: 'cinza', title: c.creditos_em && saldoDe(c) ? t('saldoVisto', { data: new Date(c.creditos_em).toLocaleString(idiomaEmUso(), { dateStyle: 'short', timeStyle: 'short' }) }) : '' }, [saldoDe(c), t(c.id === estado.ativa ? 'emUso' : aberta ? 'aberta' : 'fechada')].filter(Boolean).join(' · ')),
         aberta && c.id !== estado.ativa ? el('button', { className: 'pilula', title: t('liberarDica'), onclick: () => liberar(c.id, false) }, t('liberar')) : '',
-        el('button', { className: 'pilula', onclick: () => { confirmar = c.id; levarPara = ''; desenharPainel(); } }, t('remover')));
+        el('button', { className: 'pilula', onclick: () => { confirmar = c.id; levarPara = ''; desenharPainel(); } }, icone('excluir'), t('remover')));
     }),
     escolha('memoria', [['15', t('minutos', { n: 15 })], ['30', t('minutos', { n: 30 })], ['60', t('minutos', { n: 60 })], ['nunca', t('nunca')]]),
   ],
@@ -221,7 +222,7 @@ const TELAS = {
         el('button', { className: 'pilula', onclick: () => { confirmar = null; desenharPainel(); } }, t('cancelar')),
         el('button', { className: 'pilula perigo', onclick: (e) => { e.target.disabled = true; chamar('apagar_tudo'); } }, t('apagarTudo')))
       : el('div', { className: 'linha' }, el('div', {}, el('b', {}, t('apagarTudo')), el('p', {}, t('apagarTudoDica'))),
-        el('button', { id: 'apagar-tudo', className: 'pilula', onclick: () => { confirmar = 'tudo'; desenharPainel(); } }, t('apagar'))),
+        el('button', { id: 'apagar-tudo', className: 'pilula', onclick: () => { confirmar = 'tudo'; desenharPainel(); } }, icone('excluir'), t('apagar'))),
   ],
   sincronizacao: () => [
     ligaDesliga('sincronia', t('sincroniaLigada'), t('sincroniaLigadaDica'), sinc.querida, async (sim) => { if (!sim) desistir(); await chamar('sincronia_ligar', { ligada: sim }); await verSincronia(); }),
@@ -289,7 +290,7 @@ const TELAS = {
   },
 };
 const desenharPainel = () => {
-  $('#categorias').replaceChildren(...Object.keys(TELAS).filter((c) => c !== 'atualizacoes' || estado.atualizacao).map((c) => el('button', { role: 'tab', ariaSelected: String(c === categoria), onclick: () => { categoria = c; confirmar = ocupadaConta = null; largarArquivo(); recado(); desenharPainel(); $('#corpo').scrollTop = 0; } }, t(c))));
+  $('#categorias').replaceChildren(...Object.keys(TELAS).filter((c) => c !== 'atualizacoes' || estado.atualizacao).map((c) => el('button', { role: 'tab', ariaSelected: String(c === categoria), onclick: () => { categoria = c; confirmar = ocupadaConta = null; largarArquivo(); recado(); desenharPainel(); $('#corpo').scrollTop = 0; } }, icone(DESENHOS[c]), t(c))));
   const foco = document.activeElement?.id;
   $('#corpo').replaceChildren(...TELAS[categoria]());
   if (foco) document.getElementById(foco)?.focus();

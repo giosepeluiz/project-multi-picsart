@@ -29,7 +29,7 @@ impl Config {
     /// O conteúdo vem do site ou de um arquivo importado: só passa o que tem a forma esperada.
     pub fn valida(&self) -> bool {
         let codigo = |s: &str, max| !s.is_empty() && s.len() <= max && s.chars().all(|c| c.is_ascii_alphanumeric() || "._-:/ ".contains(c));
-        self.modo == "image"
+        ["image", "video"].contains(&self.modo.as_str())
             && codigo(&self.modelo, 100)
             && linha_segura(&self.modelo_nome, 100)
             && (1..=50).contains(&self.quantidade)
@@ -289,7 +289,7 @@ pub fn gravar_ultima(c: &Connection, conta: i64, u: &Ultima) -> Sql<()> {
     )
     .map(|_| ())
 }
-/// Saiu do modo imagem: mantém a última configuração, mas não a repõe ao abrir.
+/// Foi para um modo que o app não acompanha (Áudio): mantém a última configuração, mas não a repõe ao abrir.
 pub fn ultimo_modo(c: &Connection, conta: i64, modo: &str) -> Sql<()> {
     c.execute("UPDATE ultima SET modo=?2 WHERE conta_id=?1", params![conta, modo]).map(|_| ())
 }
@@ -535,7 +535,8 @@ mod testes {
         assert!(!com("a\"]", "v".into()) && !com("a", serde_json::json!({"b": 1})) && !com("a", "x\ny".into()));
         assert!(!Config { modelo: "a\"] , *".into(), ..boa.clone() }.valida());
         assert!(!Config { quantidade: 0, ..boa.clone() }.valida());
-        assert!(!Config { modo: "video".into(), ..boa }.valida());
+        assert!(Config { modo: "video".into(), ..boa.clone() }.valida());
+        assert!(!Config { modo: "audio".into(), ..boa }.valida());
         assert_eq!(limpar_texto("a\r\nb\u{0}\u{7}ç"), "a\nbç");
     }
 }

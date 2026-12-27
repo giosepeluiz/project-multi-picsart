@@ -16,7 +16,7 @@ fn main() {
         "exportar", "importar", "painel_conta", "painel_largura", "liberar",
         "foto_salvar", "foto_pendente", "affinity_ver", "affinity_abrir", "affinity_forma", "affinity_previa", "affinity_aplicar",
         "affinity_selecionado", "affinity_enviar", "geracao_andamento", "visor_abrir", "visor_dados", "visor_imagem",
-        "creditos", "foco", "bloco_usar", "bloco_salvar", "bloco_excluir", "blocos_repor", "foto_marcar", "fotos", "etiqueta_salvar",
+        "creditos", "foco", "blocos_usar", "bloco_salvar", "bloco_excluir", "blocos_repor", "foto_marcar", "fotos", "etiqueta_salvar",
         "etiqueta_excluir", "foto_etiqueta", "foto_acao", "copia_repetir", "copias_limpar", "atualizacao_procurar", "atualizacao_aplicar",
         "importar_abrir", "importar_desistir", "sincronia_ver", "sincronia_ligar", "sincronia_convidar", "sincronia_cancelar", "sincronia_esquecer", "apagar_tudo",
     ]);

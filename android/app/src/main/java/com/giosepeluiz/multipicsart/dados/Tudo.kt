@@ -20,6 +20,7 @@ val PREFERENCIAS = mapOf(
     "ultimoFormato" to listOf("original", "png", "jpeg-baixa", "jpeg-media", "jpeg-alta", "webp", "pdf", "jxl"),
     "memoria" to listOf("15", "30", "60", "nunca"),
     "atualizar" to listOf("sim", "nao"),
+    "blocosImagens" to listOf("sim", "nao"),
 )
 
 data class DaConta(
