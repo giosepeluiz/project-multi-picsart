@@ -4,7 +4,7 @@
 
 **Linux:** Rust, `cmake`, `ninja-build`, `libwebkit2gtk-4.1-dev` e `libgtk-3-dev`.
 
-**Mac:** Rust, Xcode, `cmake` e `ninja`. A versão de entrega sai do GitHub Actions (`.github/workflows/mac.yml`).
+**Mac:** Rust, Xcode, `cmake` e `ninja`. Não há arquivo pronto: em `src-tauri`, `CMAKE_GENERATOR=Ninja npx @tauri-apps/cli@2.13.0 build --bundles dmg` monta o seu. Ainda sem teste em um Mac de verdade.
 
 ```powershell
 cd src-tauri

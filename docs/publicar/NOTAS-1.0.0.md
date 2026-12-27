@@ -12,7 +12,7 @@ O Multi PicsArt chegou ao celular, e os dois conversam: o prompt que você salva
 - 🧹 **Apagar todos os dados** com um botão, em Seus dados.
 - 🪟 **Instalador**, sem pedir administrador. A versão portátil continua.
 - ⬆️ **Atualização dentro do app**, que nunca interrompe o que você está fazendo.
-- 🐧 **Linux** e 🍎 **Mac**.
+- 🐧 **Linux**. No Mac, por enquanto, só compilando o código.
 
 ## 🛠️ Melhorias
 
@@ -27,11 +27,11 @@ O Multi PicsArt chegou ao celular, e os dois conversam: o prompt que você salva
 | 🪟 **Windows 11 · instalador** | `Multi-PicsArt-1.0.0-Windows-Setup.exe` | Abra e siga as telas |
 | 🪟 **Windows 11 · portátil** | `Multi-PicsArt-1.0.0-Windows-Portable.zip` | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
 | 🐧 **Linux (x86_64)** | `Multi-PicsArt-1.0.0-Linux.AppImage` | `chmod +x Multi-PicsArt-1.0.0-Linux.AppImage` e abra |
-| 🍎 **Mac** | `Multi-PicsArt-1.0.0-macOS-AppleSilicon.dmg` ou `-Intel.dmg` | O GitHub anexa estes arquivos sozinho, alguns minutos depois da publicação. Ainda sem teste em um Mac de verdade |
+| 🍎 **Mac** | Sem arquivo pronto | Dá para [compilar no próprio Mac](https://github.com/giosepeluiz/project-multi-picsart/blob/main/CONTRIBUTING.md). Ainda sem teste em um Mac de verdade |
 | 📱 **Android 10+** | `Multi-PicsArt-1.0.0-Android.apk` | Na [release do Android](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/android-v1.0.0) |
 
 > [!WARNING]
-> **O Windows pode mostrar um aviso azul na primeira vez.** O programa não tem assinatura digital paga. Clique em **Mais informações** e **Executar assim mesmo**. No Mac, clique com o botão direito no app e escolha **Abrir**.
+> **O Windows pode mostrar um aviso azul na primeira vez.** O programa não tem assinatura digital paga. Clique em **Mais informações** e **Executar assim mesmo**.
 
 ## 🔐 Verificação
 

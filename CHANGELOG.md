@@ -29,7 +29,7 @@
 - **Apagar todos os dados:** em Configurações, Seus dados. O app volta a ser como no primeiro uso.
 - **Instalador para Windows:** não pede administrador, cria os atalhos que você escolher e desinstala pelo Windows.
 - **Atualização dentro do app:** procura versão nova ao abrir, baixa e aplica quando você fecha. Dá para desligar e só receber o aviso.
-- **Linux e Mac:** tudo menos o Affinity no Linux. No Mac, a versão nova se baixa pela página de downloads.
+- **Linux e Mac:** tudo menos o Affinity no Linux. No Mac, por enquanto, só compilando o código.
 
 ### Mudou
 - Os exemplos de perfis, prompts e blocos aparecem no idioma do app. Os que você já mudou ficam como estão.

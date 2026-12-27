@@ -74,7 +74,7 @@ struct Origem {
 /// De onde vêm as versões. Trocar de serviço é trocar os dois endereços daqui.
 /// No GitHub, `latest` é sempre a última release publicada: rascunhos e pré-lançamentos ficam de fora.
 fn origem() -> Option<Origem> {
-    // O programa do Mac é montado pelo GitHub depois da publicação, sem a chave que assina: lá, a versão nova se baixa na página.
+    // Não há programa pronto para Mac: quem usa lá compila o código, e a versão nova também.
     if cfg!(target_os = "macos") {
         return None;
     }

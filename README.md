@@ -20,7 +20,7 @@
 
 </div>
 
-> 🇬🇧 **English summary:** *Multi PicsArt* is a free companion app for the PicsArt AI Playground, for Windows, Linux, Mac and Android. **It requires your own PicsArt account** and does not generate images by itself. Keep up to 5 accounts signed in side by side, reuse prompts with fill-in fields and generation profiles, and copy, save or drag the full-resolution original instead of the preview. On Windows it can place the image straight into an Affinity shape. PC and phone sync over your own Wi-Fi. No tracking, no ads, no free credits: it is a better browser, not a way around PicsArt. In Portuguese, English and Spanish. MIT license. Not affiliated with PicsArt.
+> 🇬🇧 **English summary:** *Multi PicsArt* is a free companion app for the PicsArt AI Playground, for Windows, Linux and Android (on a Mac, you can build it from source). **It requires your own PicsArt account** and does not generate images by itself. Keep up to 5 accounts signed in side by side, reuse prompts with fill-in fields and generation profiles, and copy, save or drag the full-resolution original instead of the preview. On Windows it can place the image straight into an Affinity shape. PC and phone sync over your own Wi-Fi. No tracking, no ads, no free credits: it is a better browser, not a way around PicsArt. In Portuguese, English and Spanish. MIT license. Not affiliated with PicsArt.
 
 > [!IMPORTANT]
 > **O Multi PicsArt depende de uma conta PicsArt.** Sozinho, ele não gera imagens: abre o site do PicsArt AI Playground e acrescenta o que falta. A conta é criada no [site do PicsArt](https://picsart.com), e cada geração usa os créditos dela. Se o PicsArt sair do ar ou mudar o site, o app sente junto.
@@ -89,11 +89,11 @@ Tudo está na página da **[versão 1.1.0](https://github.com/giosepeluiz/projec
 | 🪟 **Windows 11 · instalador** | [`Multi-PicsArt-1.1.0-Windows-Setup.exe`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/v1.1.0/Multi-PicsArt-1.1.0-Windows-Setup.exe) | Abra e siga as telas. Não precisa de administrador |
 | 🪟 **Windows 11 · portátil** | [`Multi-PicsArt-1.1.0-Windows-Portable.zip`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/v1.1.0/Multi-PicsArt-1.1.0-Windows-Portable.zip) | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
 | 🐧 **Linux (x86_64)** | [`Multi-PicsArt-1.1.0-Linux.AppImage`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/v1.1.0/Multi-PicsArt-1.1.0-Linux.AppImage) | Dê permissão de execução e abra (veja abaixo) |
-| 🍎 **Mac** | `Multi-PicsArt-1.1.0-macOS-AppleSilicon.dmg` ou `-Intel.dmg` | Na página da versão. Ainda sem teste em um Mac de verdade |
+| 🍎 **Mac** | Sem arquivo pronto | Dá para [compilar no próprio Mac](CONTRIBUTING.md). Ainda sem teste em um Mac de verdade |
 | 📱 **Android 10+** | [`Multi-PicsArt-1.1.0-Android.apk`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/android-v1.1.0/Multi-PicsArt-1.1.0-Android.apk) | Baixe no celular e toque para instalar |
 
 > [!WARNING]
-> **Na primeira vez, o Windows pode mostrar um aviso azul ("O Windows protegeu o computador").** Isso acontece com programas sem assinatura digital paga. Clique em **Mais informações** e **Executar assim mesmo**. No Mac, clique com o botão direito no app e escolha **Abrir**.
+> **Na primeira vez, o Windows pode mostrar um aviso azul ("O Windows protegeu o computador").** Isso acontece com programas sem assinatura digital paga. Clique em **Mais informações** e **Executar assim mesmo**.
 >
 > 💡 **Dica:** clique com o botão direito no arquivo baixado, abra **Propriedades**, marque **Desbloquear** e só depois abra ou extraia. O `checksums.sha256` da página serve para conferir se o arquivo chegou inteiro.
 
