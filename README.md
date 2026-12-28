@@ -8,10 +8,10 @@
 
 **Um complemento para quem usa o PicsArt. Precisa de uma conta PicsArt para funcionar.**
 
-[![Versão](https://img.shields.io/badge/versão-1.1.0_beta-FF47FF?style=for-the-badge)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.1.0)
-[![Windows](https://img.shields.io/badge/Windows-11-0078d4?style=for-the-badge)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.1.0)
-[![Linux](https://img.shields.io/badge/Linux-AppImage-fcc624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.1.0)
-[![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/android-v1.1.0)
+[![Versão](https://img.shields.io/badge/versão-1.2.0_beta-FF47FF?style=for-the-badge)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.2.0)
+[![Windows](https://img.shields.io/badge/Windows-11-0078d4?style=for-the-badge)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.2.0)
+[![Linux](https://img.shields.io/badge/Linux-AppImage-fcc624?style=for-the-badge&logo=linux&logoColor=black)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.2.0)
+[![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white)](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/android-v1.2.0)
 [![Licença MIT](https://img.shields.io/badge/licença-MIT-24C7C2?style=for-the-badge)](LICENSE)
 
 **[⬇️ Baixar](#️-download)** · **[📖 Como usar](#-como-funciona-passo-a-passo)** · **[🕰️ Versões](#️-histórico-de-versões)** · **[🤝 Contribuir](#-código-aberto-contribua)**
@@ -82,15 +82,15 @@ Então fiz o **Multi PicsArt**. Ele abre o próprio site do PicsArt, com as cont
 
 **Antes de baixar:** tenha uma conta PicsArt com e-mail e senha, porque a entrada com Google não funciona dentro de um app.
 
-Tudo está na página da **[versão 1.1.0](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.1.0)**:
+Tudo está na página da **[versão 1.2.0](https://github.com/giosepeluiz/project-multi-picsart/releases/tag/v1.2.0)**:
 
 | Sistema | Arquivo | Como abrir |
 |---|---|---|
-| 🪟 **Windows 11 · instalador** | [`Multi-PicsArt-1.1.0-Windows-Setup.exe`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/v1.1.0/Multi-PicsArt-1.1.0-Windows-Setup.exe) | Abra e siga as telas. Não precisa de administrador |
-| 🪟 **Windows 11 · portátil** | [`Multi-PicsArt-1.1.0-Windows-Portable.zip`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/v1.1.0/Multi-PicsArt-1.1.0-Windows-Portable.zip) | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
-| 🐧 **Linux (x86_64)** | [`Multi-PicsArt-1.1.0-Linux.AppImage`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/v1.1.0/Multi-PicsArt-1.1.0-Linux.AppImage) | Dê permissão de execução e abra (veja abaixo) |
+| 🪟 **Windows 11 · instalador** | [`Multi-PicsArt-1.2.0-Windows-Setup.exe`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/v1.2.0/Multi-PicsArt-1.2.0-Windows-Setup.exe) | Abra e siga as telas. Não precisa de administrador |
+| 🪟 **Windows 11 · portátil** | [`Multi-PicsArt-1.2.0-Windows-Portable.zip`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/v1.2.0/Multi-PicsArt-1.2.0-Windows-Portable.zip) | Extraia numa pasta fora da nuvem e abra `Multi PicsArt.exe` |
+| 🐧 **Linux (x86_64)** | [`Multi-PicsArt-1.2.0-Linux.AppImage`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/v1.2.0/Multi-PicsArt-1.2.0-Linux.AppImage) | Dê permissão de execução e abra (veja abaixo) |
 | 🍎 **Mac** | Sem arquivo pronto | Dá para [compilar no próprio Mac](CONTRIBUTING.md). Ainda sem teste em um Mac de verdade |
-| 📱 **Android 10+** | [`Multi-PicsArt-1.1.0-Android.apk`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/android-v1.1.0/Multi-PicsArt-1.1.0-Android.apk) | Baixe no celular e toque para instalar |
+| 📱 **Android 10+** | [`Multi-PicsArt-1.2.0-Android.apk`](https://github.com/giosepeluiz/project-multi-picsart/releases/download/android-v1.2.0/Multi-PicsArt-1.2.0-Android.apk) | Baixe no celular e toque para instalar |
 
 > [!WARNING]
 > **Na primeira vez, o Windows pode mostrar um aviso azul ("O Windows protegeu o computador").** Isso acontece com programas sem assinatura digital paga. Clique em **Mais informações** e **Executar assim mesmo**.
@@ -100,8 +100,8 @@ Tudo está na página da **[versão 1.1.0](https://github.com/giosepeluiz/projec
 ### 🐧 No Linux
 
 ```bash
-chmod +x Multi-PicsArt-1.1.0-Linux.AppImage
-./Multi-PicsArt-1.1.0-Linux.AppImage
+chmod +x Multi-PicsArt-1.2.0-Linux.AppImage
+./Multi-PicsArt-1.2.0-Linux.AppImage
 ```
 
 Tem tudo do Windows, menos o Affinity, que não existe para Linux. Se os vídeos do site não tocarem, instale os plugins do GStreamer da sua distribuição (`gstreamer1.0-plugins-good` e `gstreamer1.0-libav` no Ubuntu).
@@ -111,6 +111,8 @@ Tem tudo do Windows, menos o Affinity, que não existe para Linux. Se os vídeos
 <div align="center"><a href="android/README.md"><img src="docs/imagens/android.png" width="860" alt="Multi PicsArt no celular: o site, a foto aberta, os campos para completar, os blocos com foto de exemplo e as fotos com etiqueta"></a></div>
 
 Não é o PicsArt de PC encolhido: o site abre no formato de celular, e as contas, os prompts e as fotos têm telas próprias, feitas para o toque. Funciona em celular pequeno, dobrável e tablet.
+
+📷 **Foto ou vídeo da câmera direto no campo de referência**, com zoom, flash, temporizador e troca de câmera. Também dá para escolher da galeria.
 
 | | 🖥️ PC | 📱 Android |
 |---|---|---|
@@ -237,7 +239,8 @@ Sem coleta de dados, sem anúncios e sem estatísticas. As sessões ficam no seu
 
 ## 🕰️ Histórico de versões
 
-### 📱 1.0 e 1.1: no PC e no celular
+### 📱 1.0 a 1.2: no PC e no celular
+- **1.2.0**: câmera, galeria e vídeo como referência no Android, e botões de excluir de segurar.
 - **1.1.0**: copiar e baixar reduzido, modo Vídeo, 98 blocos com exemplo, vários blocos juntos e ícones.
 - **1.0.0**: Android, sincronização, exportar e importar tudo, instalador, atualização dentro do app, Linux e Mac.
 

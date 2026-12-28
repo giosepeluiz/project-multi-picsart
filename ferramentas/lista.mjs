@@ -1,4 +1,4 @@
-// Monta o latest.json de uma versão, com cada arquivo assinado: node ferramentas/lista.mjs 1.1.0
+// Monta o latest.json de uma versão, com cada arquivo assinado: node ferramentas/lista.mjs 1.2.0
 import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';

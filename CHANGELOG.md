@@ -1,5 +1,14 @@
 # Histórico de versões
 
+## 1.2.0 (2026-12-28)
+
+### Novo
+- **Câmera e galeria como referência (Android):** um botão na barra tira uma foto, grava um vídeo ou abre a galeria, e o arquivo entra direto no campo do PicsArt. A câmera tem zoom, flash, lanterna, temporizador, foco no toque, luz, grade, formato e troca de câmera, e o botão de volume dispara. O vídeo aparece quando o modelo aceita, com o limite de segundos dele. Se há mais de um lugar, como início e referência, você escolhe.
+
+### Mudou
+- **Excluir é de segurar, no PC e no Android:** os botões de excluir, remover, apagar, limpar o histórico e desconectar se enchem enquanto são segurados, e soltar antes cancela. Pelo teclado, segure Enter ou Espaço no PC. Com leitor de tela, ou no teclado do Android, acione duas vezes.
+- Excluir uma etiqueta e limpar o histórico não abrem mais uma segunda pergunta. Remover a conta e apagar todos os dados continuam mostrando o que se perde.
+
 ## 1.1.0 (2026-12-27)
 
 ### Novo

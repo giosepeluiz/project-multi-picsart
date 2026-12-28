@@ -6,7 +6,7 @@
 
 ### O PicsArt no formato do celular, com as suas contas, os seus prompts e a imagem original.
 
-![Versão](https://img.shields.io/badge/versão-1.1.0_beta-FF47FF?style=for-the-badge)
+![Versão](https://img.shields.io/badge/versão-1.2.0_beta-FF47FF?style=for-the-badge)
 ![Android](https://img.shields.io/badge/Android-10%2B-3ddc84?style=for-the-badge&logo=android&logoColor=white)
 [![Licença MIT](https://img.shields.io/badge/licença-MIT-24C7C2?style=for-the-badge)](../LICENSE)
 
@@ -32,6 +32,7 @@ O celular não mostra o PicsArt de PC encolhido: ele abre a versão do site feit
 | **Baixar** | Para a pasta que você escolher | Direto para a galeria. PDF, JPEG XL e vídeos vão para Downloads |
 | **Ver o bloco grande** | Lupa na miniatura | Segurar o dedo na miniatura |
 | **Levar para outro app** | Arrastar | **Compartilhar** |
+| **Pôr uma referência no campo** | Colar, arrastar ou trazer a seleção do Affinity | Botão da câmera: foto, vídeo ou galeria |
 | **Affinity** | Aplicar na forma e trazer a seleção (menos no Linux) | Não tem |
 | **Ver em 100% e comparar** | Roda do mouse | Dois dedos ou dois toques |
 | **Modo foco** | Sim | Não precisa: o site de celular já não tem menus laterais |
@@ -41,11 +42,21 @@ O celular não mostra o PicsArt de PC encolhido: ele abre a versão do site feit
 
 ## ⬇️ Instalar
 
-1. Baixe o `Multi-PicsArt-1.1.0-Android.apk` no celular.
+1. Baixe o `Multi-PicsArt-1.2.0-Android.apk` no celular.
 2. Toque nele. Na primeira vez, o Android pede para **permitir a instalação de apps desta fonte**: permita e volte.
 3. Abra e entre com o **e-mail e a senha da sua conta PicsArt**. Ainda não tem uma? Crie no [site do PicsArt](https://picsart.com). A entrada com Google não funciona dentro de um app.
 
 Precisa do **Android 10 ou mais novo**, com o Android System WebView atualizado. Em WebView antigo, o app abre uma conta só.
+
+## 📷 Câmera e galeria como referência
+
+Toque na câmera, na barra de cima. Tire a foto, grave o vídeo ou escolha da galeria, confira e toque em **Usar**: o arquivo entra no campo do PicsArt.
+
+- **Na foto:** zoom, flash, temporizador, luz, grade, formato (4:3, 16:9 e 1:1) e troca de câmera. Toque na imagem para focar. O botão de volume também dispara.
+- **No vídeo:** lanterna, microfone, pausa e zoom. A gravação para sozinha no limite de segundos do modelo.
+- **O que aparece depende do modelo.** Se ele não aceita vídeo, só há foto. Se aceita início e fim, você escolhe onde usar.
+
+A foto e o vídeo feitos aqui não vão para a galeria. O app nunca aperta Gerar: isso é com você.
 
 ## 🔄 Sincronizar com o PC
 
@@ -66,7 +77,8 @@ Sem coleta, sem anúncios e sem serviços do Google. Permissões:
 | Permissão | Para quê |
 |---|---|
 | Internet e estado da rede | Abrir o PicsArt, sincronizar e procurar versão nova |
-| Câmera | Só para ler o QR code do PC. É opcional |
+| Câmera | Tirar a foto ou gravar o vídeo de referência e ler o QR code do PC. É opcional |
+| Microfone | Som do vídeo de referência. É opcional, e dá para gravar sem ele |
 | Instalar apps | Entregar a versão nova ao instalador do Android |
 
 Detalhes em [PRIVACY.md](../PRIVACY.md).
@@ -86,7 +98,7 @@ Precisa do Android SDK 35 com NDK, do JDK 17, do Rust com `aarch64-linux-android
 
 `TelasTest` abre todas as telas em cinco tamanhos, de um celular pequeno com letra muito grande a um tablet, e recusa texto cortado, botão sem nome ou menor que um dedo. Com `MP_FOTOS=<pasta>` ele guarda as capturas.
 
-**Num aparelho de verdade ou no emulador**, com o site simulado: `ADB=<caminho do adb> node testes/simulado/celular.mjs <app-debug.apk> <pasta com o certificado e as imagens> <pasta de saída>`. Ele confere os textos, a cópia e os downloads do original, as contas separadas, a tela deitada e a de dobrável. Precisa de um Android de testes, como o do emulador, porque troca o endereço do site. Rode com o adb sem root (`adb unroot`): apagado pelo root, um arquivo continua no índice da galeria e o app não consegue gravar outro com o mesmo nome.
+**Num aparelho de verdade ou no emulador**, com o site simulado: `ADB=<caminho do adb> node testes/simulado/celular.mjs <app-debug.apk> <pasta com o certificado e as imagens> <pasta de saída>`. Ele confere os textos, a cópia e os downloads do original, as contas separadas, a câmera e a galeria como referência, a tela deitada e a de dobrável. Precisa de um Android de testes, como o do emulador, porque troca o endereço do site. Rode com o adb sem root (`adb unroot`): apagado pelo root, um arquivo continua no índice da galeria e o app não consegue gravar outro com o mesmo nome.
 
 A chave de assinatura nasce com `node ferramentas/chave.mjs` e fica fora do projeto, em `~/.multi-picsart/android.properties` (`arquivo`, `nome` e `senha`). Sem ela, o APK sai com a chave de teste do SDK. O Android só atualiza um app assinado com a mesma chave.
 
@@ -96,6 +108,7 @@ A chave de assinatura nasce com `node ferramentas/chave.mjs` e fica fora do proj
 | `dados/` | Banco, exportar e importar |
 | `sincronia/` | Conversa com o PC e a junção dos dois lados |
 | `atualizacao/` | Procurar, baixar e conferir a versão nova |
+| `camera/` | A câmera e a entrega do arquivo ao campo do PicsArt |
 | `imagem/` | Originais, conversão, miniaturas |
 | `tela/` | As telas |
 

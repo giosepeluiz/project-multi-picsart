@@ -207,11 +207,24 @@ try {
   r = await recebida(2, 60000);
   confere('o vídeo chega no espaço de vídeo', r.id === 'ref:videoUrls:0' && r.tipo === 'video/mp4' && r.bytes > 10000, JSON.stringify(r));
 
-  // Cancelar, recusa do site e modelo sem espaço.
+  // Galeria: o arquivo da pessoa vai como está.
+  adb('push', path.join(sim, 'previa.png'), '/sdcard/Pictures/referencia-teste.png');
+  sh('touch /sdcard/Pictures/referencia-teste.png'); // a mais nova vem primeiro na galeria
+  sh('content call --uri content://media --method scan_volume --arg external_primary');
+  await t.js("for(const k in cheios)delete cheios[k];pintaEspacos()");
+  await tocar(/^Câmera e galeria$/); await tocar(/^Escolher da galeria$/, 30000);
+  await tocar(/^(Photo|Foto|Media|Mídia)\b.*\d/, 20000);
+  await achar(/^Usar$/, 30000); await dormir(700); foto('10-galeria');
+  await tocar(/^Usar$/);
+  r = await recebida(3);
+  confere('a imagem da galeria chega byte por byte', r.h === crypto.createHash('sha256').update(fs.readFileSync(path.join(sim, 'previa.png'))).digest('hex') && r.tipo === 'image/png', JSON.stringify(r));
+  sh('rm -f /sdcard/Pictures/referencia-teste.png');
+
+  // Cancelar e modelo sem espaço.
   await t.js("for(const k in cheios)delete cheios[k];pintaEspacos();demora=20000");
   await tocar(/^Câmera e galeria$/); await tocar(/^Tirar foto$/, 30000); await tocar(/^Usar$/, 30000);
   await tocarSombra(t, /^Cancelar$/);
-  confere('cancelar fecha a janela do site', (await avisoDaPagina(/^Envio cancelado/)) && !(await t.js("!!document.querySelector('[data-testid=media-picker]')")) && (await t.js('recebidas.length')) === 2);
+  confere('cancelar fecha a janela do site', (await avisoDaPagina(/^Envio cancelado/)) && !(await t.js("!!document.querySelector('[data-testid=media-picker]')")) && (await t.js('recebidas.length')) === 3);
   await t.js('semEspacos=true;pintaEspacos()');
   await tocar(/^Câmera e galeria$/);
   confere('modelo sem espaço: explica', await achar(/^Não há lugar para referência agora$/, 20000).then(() => true, () => false)); foto('10-sem-espaco');
