@@ -3,6 +3,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import { novidades } from '../../ferramentas/notas.mjs';
 
 const textos = JSON.parse(fs.readFileSync('ui/textos.json', 'utf8'));
 const linguas = Object.keys(textos);
@@ -30,4 +31,13 @@ test('tudo o que o Android pede existe', () => {
   const internos = ['erro_nome', 'erro_origem', 'erro_url'];
   const faltam = [...pedidos].filter((k) => k && !tem(k) && !internos.includes(k)).sort();
   assert.deepEqual(faltam, []);
+});
+
+test('as novidades do app saem das notas em texto simples', () => {
+  assert.equal(novidades('# v1\r\n\r\n- 📱 **App**, na [release do Android](https://exemplo.com/a) e no `x.apk`.\r\nfora\r\n## ⬇️ Downloads\r\n- depois'), '• 📱 App, na release do Android e no x.apk.');
+  for (const f of fs.readdirSync('docs/publicar').filter((n) => /^NOTAS-\d/.test(n))) {
+    const n = novidades(fs.readFileSync(`docs/publicar/${f}`, 'utf8'));
+    assert.ok(n.startsWith('• '), f);
+    assert.doesNotMatch(n, /\]\(|https?:|\*\*|`/, f);
+  }
 });
