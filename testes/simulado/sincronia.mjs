@@ -62,7 +62,7 @@ try {
   await barra.clicar('.aparelho .pilula');
   await ate(() => barra.js('!!document.querySelector(".confirma .perigo")'), 'confirmação');
   await salvar(barra, 'sinc-desconectar');
-  await barra.clicar('.confirma .perigo');
+  await barra.segurar('.confirma .perigo');
   confere('desconectar tira da lista e o ícone da barra', await ate(() => barra.js('!document.querySelector(".aparelho") && document.querySelector("#sinal-sincronia").hidden'), 'desconectado'));
   const saiu = await Promise.race([fim, dormir(40000)]);
   confere('o celular passou em tudo', saiu === 0, saiu === 0 ? '' : registro.slice(-2500));

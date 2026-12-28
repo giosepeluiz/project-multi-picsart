@@ -18,6 +18,7 @@ testCore = "1.6.1"
 [libraries]
 camera-camera2 = { module = "androidx.camera:camera-camera2", version.ref = "camera" }
 camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version.ref = "camera" }
+camera-video = { module = "androidx.camera:camera-video", version.ref = "camera" }
 camera-view = { module = "androidx.camera:camera-view", version.ref = "camera" }
 zxing = { module = "com.google.zxing:core", version.ref = "zxing" }
 core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }

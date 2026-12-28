@@ -3,6 +3,7 @@ package com.giosepeluiz.multipicsart
 import android.content.ComponentCallbacks2
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
 import android.webkit.WebView
 import androidx.activity.ComponentActivity
 import androidx.activity.SystemBarStyle
@@ -51,14 +52,27 @@ class MainActivity : ComponentActivity() {
         setContent {
             val escolhas by central.preferencias.collectAsState()
             val escuro = when (escolhas["tema"]) { "claro" -> false; "escuro" -> true; else -> isSystemInDarkTheme() }
-            LaunchedEffect(escuro) {
-                val barras = if (escuro) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+            // Câmera e visor têm fundo preto em qualquer tema: a hora e a bateria precisam aparecer.
+            val preta = central.pilha.lastOrNull().let { it is Tela.Camera || it is Tela.Visor }
+            LaunchedEffect(escuro, preta) {
+                val barras = if (escuro || preta) SystemBarStyle.dark(Color.TRANSPARENT) else SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
                 enableEdgeToEdge(barras, barras)
             }
             // Sem mais nada para voltar, o app vai para o fundo com as páginas vivas.
             MultiPicsArt(central, p?.area) { moveTaskToBack(true) }
         }
     }
+
+    /** Com a câmera aberta, os botões de volume tiram a foto. */
+    override fun onKeyDown(tecla: Int, e: KeyEvent): Boolean {
+        val disparo = central.disparo.takeIf { tecla == KeyEvent.KEYCODE_VOLUME_UP || tecla == KeyEvent.KEYCODE_VOLUME_DOWN } ?: return super.onKeyDown(tecla, e)
+        if (e.repeatCount == 0) disparo()
+        return true
+    }
+
+    /** Sem isto o Android ainda daria o toque do volume ao soltar. */
+    override fun onKeyUp(tecla: Int, e: KeyEvent) =
+        if (central.disparo != null && (tecla == KeyEvent.KEYCODE_VOLUME_UP || tecla == KeyEvent.KEYCODE_VOLUME_DOWN)) true else super.onKeyUp(tecla, e)
 
     override fun onTrimMemory(nivel: Int) {
         super.onTrimMemory(nivel)

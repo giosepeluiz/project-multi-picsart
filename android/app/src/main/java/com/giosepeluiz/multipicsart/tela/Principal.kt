@@ -78,6 +78,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.giosepeluiz.multipicsart.Andamento
@@ -130,7 +131,7 @@ private fun Principal(central: Central, area: View?, aoSair: () -> Unit) {
         Row {
             if (deitado) { Trilho(central, largo); VerticalDivider(color = borda) }
             Column(Modifier.weight(1f)) {
-                if (!deitado) { Faixa(central, largo, estreito); HorizontalDivider(color = borda) }
+                if (!deitado) { Faixa(central, largo, estreito, this@BoxWithConstraints.maxWidth); HorizontalDivider(color = borda) }
                 Box(Modifier.weight(1f).fillMaxWidth().windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Bottom)).imePadding()) { site() }
             }
             if (largo) {
@@ -221,16 +222,21 @@ private fun BotaoDeSincronia(central: Central) {
 
 /** Em pé: contas no alto. A da frente mostra nome e créditos; as outras, só a foto. */
 @Composable
-private fun Faixa(central: Central, largo: Boolean, estreito: Boolean) {
+private fun Faixa(central: Central, largo: Boolean, estreito: Boolean, largura: Dp) {
     val contas by central.contas.collectAsState()
     val ativa by central.ativa.collectAsState()
     val acoes = acoesDoTopo(central, largo)
+    // O nome cede lugar aos botões, sem empurrar a conta ao lado para fora.
+    val e by central.sincronia.estado.collectAsState()
+    val botoes = 3 + (if (e.pc != null && e.ligada) 1 else 0) + (if (contas.size > 1) 1 else 0)
+    val nome = (largura - 92.dp - 48.dp * botoes).coerceIn(64.dp, 150.dp)
     Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(start = 8.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         Row(Modifier.weight(1f).horizontalScroll(rememberScrollState()), Arrangement.spacedBy(2.dp), Alignment.CenterVertically) {
-            for (c in contas) BotaoDeConta(central, c, c.id == ativa, largo || c.id == ativa && !(estreito && contas.size > 1))
+            for (c in contas) BotaoDeConta(central, c, c.id == ativa, largo || c.id == ativa && !(estreito && contas.size > 1), nome)
             if (contas.size < MAX_CONTAS) BotaoIcone(R.drawable.ic_adicionar_conta, t("adicionar"), cor = cinza) { central.adicionarConta() }
         }
         BotaoDeSincronia(central)
+        BotaoIcone(R.drawable.ic_camera, t("camera")) { central.abrirCamera() }
         if (!largo) BotaoIcone(R.drawable.ic_prompts, t("painel")) { central.painel = central.aba }
         Menu(t("maisOpcoes"), if (largo) acoes else acoes.drop(1))
     }
@@ -248,13 +254,14 @@ private fun Trilho(central: Central, largo: Boolean) {
             if (contas.size < MAX_CONTAS) BotaoIcone(R.drawable.ic_adicionar_conta, t("adicionar"), cor = cinza) { central.adicionarConta() }
         }
         BotaoDeSincronia(central)
+        BotaoIcone(R.drawable.ic_camera, t("camera")) { central.abrirCamera() }
         if (!largo) BotaoIcone(R.drawable.ic_prompts, t("painel")) { central.painel = central.aba }
         Menu(t("maisOpcoes"), if (largo) acoes else acoes.drop(1))
     }
 }
 
 @Composable
-private fun BotaoDeConta(central: Central, c: Conta, ativo: Boolean, comNome: Boolean) {
+private fun BotaoDeConta(central: Central, c: Conta, ativo: Boolean, comNome: Boolean, largura: Dp = 150.dp) {
     val nome = central.nomeDe(c)
     val a = central.andamentos[c.id] ?: Andamento()
     val creditos = creditosDe(c)
@@ -270,7 +277,7 @@ private fun BotaoDeConta(central: Central, c: Conta, ativo: Boolean, comNome: Bo
             if (a.andando) CircularProgressIndicator(Modifier.size(if (comNome) 38.dp else 34.dp), Destaque, 2.5.dp)
             if (a.pronta) Box(Modifier.align(Alignment.TopEnd).size(12.dp).clip(CircleShape).background(Color(0xFF24C7C2)))
         }
-        if (comNome) Column(Modifier.widthIn(max = 150.dp).padding(end = 10.dp)) {
+        if (comNome) Column(Modifier.widthIn(max = largura).padding(end = 10.dp)) {
             Text(nome, style = MaterialTheme.typography.labelLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
             if (creditos != null) Text(creditos, color = cinza, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
@@ -306,6 +313,7 @@ private fun Telas(central: Central) {
             Tela.Sobre -> Sobre(central)
             Tela.Licencas -> Licencas(central)
             Tela.ConectarPc -> ConectarPc(central)
+            Tela.Camera -> Camera(central)
             is Tela.EditarPrompt -> EditarPrompt(central, tela.prompt, tela.config)
             is Tela.UsarPrompt -> UsarPrompt(central, tela.prompt)
             is Tela.EditarPerfil -> EditarPerfil(central, tela.perfil)

@@ -148,7 +148,7 @@ try {
   // Remover a conta 2 e criar outra no lugar: não pode voltar logada.
   await categoria('Cuentas');
   await barra.clicar('#corpo .linha:nth-of-type(2) > .pilula:last-child');
-  await barra.clicar('#corpo .perigo');
+  await barra.segurar('#corpo .perigo');
   await ate(() => barra.js('document.querySelectorAll(".conta").length===4'), 'remover');
   await dormir(2500);
   confere('remover não deixa erro', (await barra.js('document.querySelector("#recado").textContent')) === '');

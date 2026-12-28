@@ -524,7 +524,6 @@ private fun Historico(central: Central, conta: Long) {
     val mudou by remember(conta) { b.mudouHistorico(conta) }.collectAsState(null)
     var lista by remember { mutableStateOf(emptyList<Feito>()) }
     var temMais by remember { mutableStateOf(false) }
-    var limpar by remember { mutableStateOf(false) }
     val escopo = rememberCoroutineScope()
     LaunchedEffect(busca, mudou) {
         if (busca.isNotEmpty()) delay(200)
@@ -547,7 +546,6 @@ private fun Historico(central: Central, conta: Long) {
                 Text(f.texto, Modifier.padding(start = 16.dp, end = 16.dp, bottom = 14.dp), maxLines = 4, overflow = TextOverflow.Ellipsis, style = MaterialTheme.typography.bodyMedium)
             }
         }
-        if (lista.isNotEmpty() && busca.isBlank()) item { Pilula(t("limparHistorico"), icone = R.drawable.ic_excluir) { limpar = true } }
+        if (lista.isNotEmpty() && busca.isBlank()) item { PilulaSegurar(t("limparHistorico")) { central.fazer { b.limparHistorico(conta) } } }
     }
-    if (limpar) Confirmar(t("limparHistorico"), t("confirmaLimpar"), t("limpar"), { limpar = false }) { central.fazer { b.limparHistorico(conta) } }
 }

@@ -121,6 +121,7 @@ dependencies {
     implementation(libs.webkit)
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
+    implementation(libs.camera.video)
     implementation(libs.camera.view)
     implementation(libs.zxing)
     ksp(libs.room.compiler)

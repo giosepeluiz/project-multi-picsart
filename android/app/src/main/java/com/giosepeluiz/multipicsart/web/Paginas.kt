@@ -220,7 +220,10 @@ class Paginas(private val atividade: ComponentActivity, private val central: Cen
             return true
         }
 
-        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) = central.imagens.abandonar(conta)
+        override fun onPageStarted(view: WebView, url: String?, favicon: android.graphics.Bitmap?) {
+            central.imagens.abandonar(conta)
+            central.referencias.abandonar(conta)
+        }
 
         override fun onPageFinished(view: WebView, url: String?) {
             if (central.situacao[conta] == Situacao.CARREGANDO) central.situacao[conta] = Situacao.PRONTA

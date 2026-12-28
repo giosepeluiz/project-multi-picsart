@@ -8,9 +8,9 @@ let t, painel;
 const T = (id) => `[data-testid=${id}]`;
 const naBarra = (s) => p.barra.js(s);
 const abaDe = (nome) => `[...document.querySelectorAll('#abas button')].find(b=>b.innerText.trim()===${JSON.stringify(nome)})`;
-const clicarTexto = async (sel, texto) => {
+const clicarTexto = async (sel, texto, ms) => {
   const c = await ate(() => painel.js(`(()=>{const b=[...document.querySelectorAll(${JSON.stringify(sel)})].find(b=>b.innerText.trim().startsWith(${JSON.stringify(texto)}));if(!b)return null;b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`), 'botão ' + texto);
-  await painel.clicarEm(...c);
+  if (ms) await painel.segurarEm(...c, ms); else await painel.clicarEm(...c);
 };
 const preencher = async (sel, v) => { await painel.clicar(sel); await painel.js(`document.querySelector(${JSON.stringify(sel)}).select()`); await painel.digitar(v); };
 const ligarPainel = async () => { painel = await ligar(await ate(async () => (await telas(PORTA)).find((x) => x.url.includes('painel.html')), 'painel')); await ate(() => painel.js('!!document.querySelector("#itens, form")'), 'painel desenhado'); };
@@ -120,7 +120,7 @@ try {
   await clicarTexto('.pilula', 'Editar');
   await clicarTexto('.ficha', 'Mármore');
   await salvar(painel, 'o-bloco-editar');
-  await clicarTexto('form .pilula', 'Excluir');
+  await clicarTexto('form .pilula', 'Excluir', 1100);
   await ate(async () => (await marcado('Mármore')) === undefined, 'excluído');
   await clicarTexto('#recado .pilula', 'Desfazer');
   confere('excluir tem desfazer', await ate(async () => (await marcado('Mármore')) !== undefined, 'voltou', 4000).catch(() => false));
@@ -166,9 +166,11 @@ try {
   await naBarra('document.querySelector("#fechar-visor").click()');
   await clicarTexto('.pilula', 'Voltar');
   await painel.clicar('.icone[title^="Editar “Cliente"]');
-  await clicarTexto('form .pilula', 'Excluir');
-  confere('excluir etiqueta pede confirmação', await painel.js("document.querySelector('#recado').innerText.includes('1 nesta')"));
-  await clicarTexto('form .pilula', 'Excluir mesmo assim');
+  confere('excluir etiqueta diz quantas fotos perde', await painel.js("document.querySelector('form').innerText.includes('1 nesta')"));
+  await clicarTexto('form .pilula', 'Excluir', 250);
+  confere('um toque curto não exclui e explica', await painel.js("!!document.querySelector('form') && document.querySelector('#recado').innerText.startsWith('Segure')"));
+  await salvar(painel, 'o-segurar');
+  await clicarTexto('form .pilula', 'Excluir', 1100);
   confere('etiqueta excluída sai da foto', await ate(async () => (await naGrade('#g-grande')) === '1', 'saiu', 5000).catch(() => false), await naGrade('#g-grande'));
   confere('fotos de outra conta não aparecem nesta', (await t2.js("document.querySelectorAll('[data-mp-etiquetas]').length")) === 0);
   // Texto no maior tamanho e nas quatro línguas: nenhum nome de aba cortado e nada para os lados.

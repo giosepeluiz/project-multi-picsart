@@ -1,5 +1,5 @@
 // Painel lateral: prompts, blocos, perfis, fotos e histórico da conta aberta.
-import { $, aoMudarSistema, aparencia, el, icone, idiomaEmUso, invocar, traduzir } from './comum.js';
+import { $, aoMudarSistema, aparencia, el, icone, idiomaEmUso, invocar, segurar, semTirarODedo, traduzir } from './comum.js';
 import { desfazerCampo, lembrados, lerCampos, limparNome, limparValor, mudarCampo, preencher, sugerido, VALOR_MAXIMO, variaveisEm } from './campos.js';
 import { ajudaCampos } from './painel-ajuda.js';
 import { abaBlocos } from './painel-blocos.js';
@@ -14,7 +14,6 @@ let busca = '';
 let categoria = '';
 let formulario = null;      // função que desenha a edição aberta, no lugar da lista
 let usando = null;          // prompt à espera dos valores ou da escolha entre substituir e juntar
-let confirmaLimpar = false;
 let feitos = [];            // histórico já carregado
 let temMais = false;
 let pendente = null;        // exclusão que ainda dá para desfazer
@@ -28,6 +27,8 @@ const chamar = async (comando, args = {}) => {
 
 // ---------- Peças ----------
 const pilula = (texto, onclick, classe = '', desenho = '') => el('button', { type: 'button', className: 'pilula ' + classe, onclick }, ...(desenho ? [icone(desenho)] : []), texto);
+/** Botão vermelho, de segurar. */
+const perigo = (texto, acao) => segurar(pilula(texto, null, 'perigo', 'excluir'), t, recado, acao);
 const soIcone = (desenho, dica, onclick, extra = {}) => el('button', { type: 'button', className: 'icone', title: dica, ariaLabel: dica, onclick, ...extra }, icone(desenho));
 const campo = (rotulo, entrada, dica) => el('label', { className: 'campo' }, el('span', {}, rotulo), entrada, ...(dica ? [el('small', {}, dica)] : []));
 const resumo = (c) => [...(c.modo === 'video' ? [t('video')] : []), c.modelo_nome || c.modelo, ...Object.entries(c.opcoes).map(([k, v]) => opcaoEmTexto(k, v, t)).filter((v) => v !== null), ...(c.quantidade > 1 ? [`${c.quantidade}×`] : [])].join(' · ');
@@ -81,7 +82,7 @@ const acoes = (tipo, item, nome) => {
     }, '', 'duplicar'),
     seta('', 'subir', -1), seta('de-ponta', 'descer', 1),
     ...(outras.length ? [copiarPara(tipo, () => [item.id], outras)] : []),
-    pilula(t('excluir'), () => excluir(tipo, item, nome), 'perigo', 'excluir'),
+    perigo(t('excluir'), () => excluir(tipo, item, nome)),
   );
 };
 const copiarPara = (tipo, ids, outras) => el('select', { ariaLabel: t('copiarPara'), onchange: async (e) => {
@@ -303,7 +304,7 @@ const cartaoFeito = (f) => el('article', { className: 'cartao' },
 const data = (ms) => new Date(ms).toLocaleString(idiomaEmUso(d.idioma), { dateStyle: 'short', timeStyle: 'short' });
 /** Como `chamar`, sem apagar o recado que está na tela. */
 const ler = (comando, args) => invocar(comando, { conta: d.conta, ...args }).catch(() => { recado(t('erro_interno')); return null; });
-const pecas = { dados: () => d, t, chamar, ler, recado, pilula, campo, vazio, caixaBusca, contem, soIcone, data, abrirForm, fecharForm };
+const pecas = { dados: () => d, t, chamar, ler, recado, pilula, perigo, campo, vazio, caixaBusca, contem, soIcone, data, abrirForm, fecharForm };
 const blocos = abaBlocos({ ...pecas, redesenhar: () => { if (aba === 'blocos' && !formulario) desenhar(); }, redesenharItens: () => desenharItens() });
 const fotos = abaFotos({ ...pecas, redesenhar: () => { if (aba === 'fotos' && !formulario) desenhar(); } });
 const partes = { blocos, fotos };
@@ -335,18 +336,16 @@ const pe = {
   blocos: blocos.pe, fotos: fotos.pe,
   prompts: () => (d.contas.length > 1 && d.prompts.length ? [copiarTodos('prompts')] : []),
   perfis: () => [...(d.contas.length > 1 && d.perfis.length ? [copiarTodos('perfis')] : []), pilula(t('reporFabrica'), () => chamar('repor_fabrica'), '', 'recomecar')],
-  historico: () => (!feitos.length ? [] : confirmaLimpar
-    ? [el('p', { className: 'cinza' }, t('confirmaLimpar')), pilula(t('limpar'), async () => { confirmaLimpar = false; await chamar('historico_limpar'); carregar(); }, 'perigo'), pilula(t('cancelar'), () => { confirmaLimpar = false; desenharItens(); })]
-    : [pilula(t('limparHistorico'), () => { confirmaLimpar = true; desenharItens(); }, '', 'excluir')]),
+  historico: () => (feitos.length ? [perigo(t('limparHistorico'), async () => { await chamar('historico_limpar'); carregar(); })] : []),
 };
 const copiarTodos = (tipo) => { const s = copiarPara(tipo, () => d[tipo].map((x) => x.id), d.contas.filter((c) => c.id !== d.conta)); s.options[0].textContent = s.ariaLabel = t('copiarTodos'); return s; };
 
-const desenharItens = () => {
+const desenharItens = semTirarODedo(() => {
   $('#itens')?.replaceChildren(...itens[aba]());
   $('#pe')?.replaceChildren(...pe[aba]());
   $('#base')?.replaceChildren(...(partes[aba]?.base?.() || []));
-};
-const desenhar = () => {
+});
+const desenhar = semTirarODedo(() => {
   aparencia(d);
   $('#fechar').title = $('#fechar').ariaLabel = t('fechar');
   $('#borda').title = $('#borda').ariaLabel = t('borda');
@@ -354,10 +353,10 @@ const desenhar = () => {
   if (formulario) { $('#lista').replaceChildren(...formulario()); return; }
   $('#lista').replaceChildren(el('div', { className: 'topo' }, ...topo[aba]()), el('div', { id: 'itens' }), el('div', { id: 'pe', className: 'acoes' }), el('div', { id: 'base' }));
   desenharItens();
-};
+});
 const irPara = (a) => {
   if (a !== aba) partes[aba]?.sair();
-  aba = a; formulario = null; usando = null; confirmaLimpar = false; busca = '';
+  aba = a; formulario = null; usando = null; busca = '';
   if (!pendente) recado();
   desenhar();
   if (a === 'historico') carregar();

@@ -4,13 +4,21 @@ import android.animation.ValueAnimator
 import android.graphics.ImageDecoder
 import android.graphics.drawable.AnimatedImageDrawable
 import android.widget.ImageView
+import android.widget.Toast
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.focusable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -56,19 +64,33 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.onKeyEvent
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
@@ -84,6 +106,11 @@ import com.giosepeluiz.multipicsart.imagem.Miniaturas
 import com.giosepeluiz.multipicsart.texto.t
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 
 val cinza @Composable get() = MaterialTheme.colorScheme.onSurfaceVariant
 val borda @Composable get() = MaterialTheme.colorScheme.outlineVariant
@@ -171,6 +198,71 @@ fun Titulo(texto: String, modifier: Modifier = Modifier) = Text(texto, modifier.
 @Composable
 fun Explicacao(texto: String, modifier: Modifier = Modifier) = Text(texto, modifier, color = cinza, style = MaterialTheme.typography.bodySmall)
 
+private const val SEGURAR = 900 // ms
+
+/**
+ * Só age depois de segurado: enche de `cor` enquanto o dedo está nele, e soltar antes desiste e explica.
+ * O tempo é contado à parte do desenho, porque quem desliga as animações do Android continua tendo de segurar.
+ * Leitor de tela e teclado não seguram: para eles, vale acionar duas vezes em seguida.
+ */
+@Composable
+fun Modifier.segurar(cor: Color, aoConfirmar: () -> Unit): Modifier {
+    val cheio = remember { Animatable(0f) }
+    val escopo = rememberCoroutineScope()
+    val toque = LocalHapticFeedback.current
+    val contexto = LocalContext.current
+    val acao by rememberUpdatedState(aoConfirmar)
+    var armado by remember { mutableStateOf<TimeMark?>(null) }
+    val segure = t("segure")
+    val deNovo = t("deNovo")
+    fun acionar(): Boolean {
+        if (armado?.let { it.elapsedNow() < 5.seconds } == true) { armado = null; acao() } else { armado = TimeSource.Monotonic.markNow(); Toast.makeText(contexto, deNovo, Toast.LENGTH_SHORT).show() }
+        return true
+    }
+    return drawBehind { drawRect(cor, size = Size(size.width * cheio.value, size.height)) }
+        .onKeyEvent { if (it.type == KeyEventType.KeyUp && (it.key == Key.Enter || it.key == Key.DirectionCenter || it.key == Key.Spacebar)) acionar() else false }
+        .focusable()
+        .semantics { role = Role.Button; onClick(segure) { acionar() } }
+        .pointerInput(Unit) {
+            awaitEachGesture {
+                awaitFirstDown()
+                var feito = false
+                val espera = escopo.launch {
+                    launch { cheio.animateTo(1f, tween(SEGURAR, easing = LinearEasing)) }
+                    delay(SEGURAR.toLong())
+                    feito = true
+                    toque.performHapticFeedback(HapticFeedbackType.LongPress)
+                    acao()
+                }
+                val solto = waitForUpOrCancellation()
+                espera.cancel()
+                escopo.launch { cheio.animateTo(0f) }
+                if (solto != null && !feito) Toast.makeText(contexto, segure, Toast.LENGTH_SHORT).show()
+            }
+        }
+}
+
+/** Botão de excluir, de segurar. */
+@Composable
+fun PilulaSegurar(texto: String, modifier: Modifier = Modifier, @DrawableRes icone: Int? = R.drawable.ic_excluir, aoConfirmar: () -> Unit) {
+    val c = MaterialTheme.colorScheme
+    Row(
+        modifier.clip(CircleShape).background(c.surfaceVariant).segurar(c.error.copy(alpha = .35f), aoConfirmar).heightIn(min = 48.dp).padding(horizontal = 18.dp, vertical = 10.dp),
+        Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), Alignment.CenterVertically,
+    ) {
+        if (icone != null) Icone(icone, tamanho = 20.dp, cor = c.error)
+        Text(texto, color = c.error, style = MaterialTheme.typography.labelLarge, maxLines = 2, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+/** A lixeira do alto das telas de edição, de segurar. */
+@Composable
+fun IconeSegurar(descricao: String, aoConfirmar: () -> Unit) {
+    val c = MaterialTheme.colorScheme.error
+    Box(Modifier.size(48.dp).clip(CircleShape).segurar(c.copy(alpha = .35f), aoConfirmar), Alignment.Center) { Icone(R.drawable.ic_excluir, descricao, cor = c) }
+}
+
+/** Os itens de `perigo` são de segurar. */
 data class Item(val texto: String, @DrawableRes val icone: Int? = null, val perigo: Boolean = false, val aoTocar: () -> Unit)
 
 /** Botão de três pontos com o seu menu. */
@@ -180,8 +272,14 @@ fun Menu(descricao: String, itens: List<Item>, modifier: Modifier = Modifier, @D
     Box(modifier) {
         BotaoIcone(desenho, descricao, cor = cor) { aberto = true }
         DropdownMenu(aberto, { aberto = false }, shape = MaterialTheme.shapes.medium, containerColor = MaterialTheme.colorScheme.surfaceContainerHigh) {
-            for (i in itens) {
-                val c = if (i.perigo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
+            for (i in itens) if (i.perigo) {
+                val c = MaterialTheme.colorScheme.error
+                Row(Modifier.fillMaxWidth().segurar(c.copy(alpha = .35f)) { aberto = false; i.aoTocar() }.heightIn(min = 48.dp).padding(horizontal = 12.dp), Arrangement.spacedBy(12.dp), Alignment.CenterVertically) {
+                    if (i.icone != null) Icone(i.icone, cor = c)
+                    Text(i.texto, color = c, style = MaterialTheme.typography.bodyLarge)
+                }
+            } else {
+                val c = MaterialTheme.colorScheme.onSurface
                 DropdownMenuItem({ Text(i.texto, color = c, style = MaterialTheme.typography.bodyLarge) }, { aberto = false; i.aoTocar() }, leadingIcon = i.icone?.let { { Icone(it, cor = c) } })
             }
         }
@@ -213,7 +311,7 @@ fun <T> Lista(rotulo: String, opcoes: List<Pair<T, String>>, atual: T, modifier:
 
 @Composable
 fun Confirmar(titulo: String, texto: String?, sim: String, aoFechar: () -> Unit, perigo: Boolean = true, meio: @Composable () -> Unit = {}, aoConfirmar: () -> Unit) = AlertDialog(
-    aoFechar, { TextButton({ aoFechar(); aoConfirmar() }) { Text(sim, color = if (perigo) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface) } },
+    aoFechar, { if (perigo) PilulaSegurar(sim, icone = null) { aoFechar(); aoConfirmar() } else TextButton({ aoFechar(); aoConfirmar() }) { Text(sim, color = MaterialTheme.colorScheme.onSurface) } },
     dismissButton = { TextButton(aoFechar) { Text(t("cancelar"), color = MaterialTheme.colorScheme.onSurface) } },
     title = { Text(titulo, style = MaterialTheme.typography.titleLarge) },
     text = { Column(verticalArrangement = Arrangement.spacedBy(12.dp)) { if (texto != null) Text(texto, style = MaterialTheme.typography.bodyMedium); meio() } },

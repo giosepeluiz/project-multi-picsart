@@ -52,6 +52,10 @@ i { display: block; flex: none; width: 20px; height: 20px; background: currentCo
 .pilula:hover { background: var(--botao-hover); }
 .pilula.destaque { background: var(--destaque); color: var(--sobre-destaque); }
 .pilula.perigo { background: #C62828; color: #fff; }
+/* Excluir: enche enquanto é segurado. Os 900 ms são os de `segurar`, em comum.js. */
+.segurar { position: relative; overflow: hidden; isolation: isolate; touch-action: manipulation; user-select: none; }
+.segurar::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #6D0F0F; transform: scaleX(0); transform-origin: left; transition: transform .2s; }
+.segurar.apertado::before { transform: scaleX(1); transition: transform .9s linear; }
 
 #fundo { display: grid; grid-template-rows: minmax(0, 1fr); place-items: center; height: calc(100% - 60px); padding: 20px; background: var(--painel); }
 .janela { width: min(860px, 100%); height: min(640px, 100%); border: 1px solid var(--borda); border-radius: 16px; background: var(--fundo); }

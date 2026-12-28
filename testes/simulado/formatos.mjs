@@ -81,7 +81,7 @@ try {
   await ate(() => barra.js('!!document.querySelector("#corpo .confirma .perigo")'), 'confirmação');
   confere('com texto digitado, pergunta antes', (await abertas()) === 2);
   await salvar(barra, 'f-confirma');
-  await barra.clicar('#corpo .confirma .perigo');
+  await barra.segurar('#corpo .confirma .perigo');
   await ate(async () => (await abertas()) === 1, 'conta fechada');
   await ate(() => barra.js('document.querySelector("#corpo").innerText.includes("Fechada")'), 'estado na tela');
   await salvar(barra, 'f-fechada');

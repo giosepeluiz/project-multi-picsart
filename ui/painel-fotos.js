@@ -35,21 +35,20 @@ export const abaFotos = (p) => {
 
   // ---------- Etiquetas ----------
   const editar = (e, foto = null) => p.abrirForm(() => {
-    let cor = e.cor, certeza = false;
+    let cor = e.cor;
     const nome = el('input', { value: e.nome, maxLength: 40, required: true });
     const cores = el('div', { className: 'cores', role: 'radiogroup', ariaLabel: t('cor') }, ...CORES.map((_, i) => comCor(el('input', { type: 'radio', name: 'cor', checked: i === cor, ariaLabel: `${t('cor')} ${i + 1}`, onchange: () => { cor = i; } }), i)));
     const n = contagem[e.id] || 0;
-    const apagar = p.pilula(t('excluir'), async () => {
-      // As fotos perdem a etiqueta em todas as contas: pede confirmação no próprio botão.
-      if (!certeza) { certeza = true; apagar.textContent = t('excluirMesmo'); p.recado(t('etiquetaExcluirDica', { n })); return; }
+    const apagar = p.perigo(t('excluir'), async () => {
       if (await chamar('etiqueta_excluir', { id: e.id }) !== undefined) { if (filtro === e.id) filtro = null; p.fecharForm(); }
-    }, 'perigo');
+    });
     return [el('form', { onsubmit: async (ev) => {
       ev.preventDefault();
       if (await chamar('etiqueta_salvar', { etiqueta: { id: e.id, nome: nome.value, cor }, foto }) !== undefined) p.fecharForm();
     } },
       p.campo(t('nome'), nome, foto ? t('etiquetaDaFoto') : t('etiquetaDica')), el('div', { className: 'campo' }, el('span', {}, t('cor')), cores),
-      el('div', { className: 'acoes' }, el('button', { type: 'submit', className: 'pilula destaque' }, t('salvar')), p.pilula(t('cancelar'), p.fecharForm), ...(e.id ? [apagar] : [])))];
+      el('div', { className: 'acoes' }, el('button', { type: 'submit', className: 'pilula destaque' }, t('salvar')), p.pilula(t('cancelar'), p.fecharForm), ...(e.id ? [apagar] : [])),
+      ...(e.id && n ? [el('p', { className: 'cinza' }, t('etiquetaExcluirDica', { n }))] : []))];
   });
   /** A primeira cor ainda sem uso. */
   const corLivre = () => { const usadas = p.dados().etiquetas.map((e) => e.cor); return Math.max(0, CORES.findIndex((_, i) => !usadas.includes(i))); };

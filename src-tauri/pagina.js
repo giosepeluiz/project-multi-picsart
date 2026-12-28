@@ -282,6 +282,7 @@
     .aviso b{display:block;font-weight:700}.aviso span span{color:var(--t2)}
     .aviso .ok{color:var(--ok)}.aviso .erro{color:var(--erro)}
     .aviso svg{flex:none}
+    .aviso .acao{flex:none;width:auto;height:44px;margin-inline-start:auto;background:var(--hover)}
     .menu{position:fixed;z-index:2147483647;min-width:200px;max-height:calc(100vh - 16px);overflow-y:auto;scrollbar-width:thin;padding:6px;border:1px solid var(--borda);border-radius:16px;background:var(--botao)}
     .menu button{justify-content:flex-start;border-radius:8px;background:transparent;font-weight:500}
     .menu button:hover{background:var(--hover)}
@@ -996,8 +997,9 @@
   // ---------- Campo de geração: aplicar ----------
   // Usa os botões do próprio site e confere cada um. Clique ou tecla da pessoa no meio: para e avisa.
   let aplicando = false, interrompido = false;
+  let levando = false; // uma referência do Android a caminho do campo
   let proximo = null; // pedido feito durante outro: o novo assume
-  for (const tipo of ['pointerdown', 'keydown']) window.addEventListener(tipo, (e) => { if (aplicando && e.isTrusted && !e.target?.hasAttribute?.('data-mp-carregando')) interrompido = true; }, true);
+  for (const tipo of ['pointerdown', 'keydown']) window.addEventListener(tipo, (e) => { if (aplicando && !levando && e.isTrusted && !e.target?.hasAttribute?.('data-mp-carregando')) interrompido = true; }, true);
   const ate = async (f, ms = 2500) => {
     const fim = performance.now() + ms;
     for (;;) {
@@ -1303,6 +1305,96 @@
     if (!colar.defaultPrevented) aviso('aplicar_campo', 'erro');
   };
 
+  // ---------- Referência da câmera ou da galeria, no Android ----------
+  // O arquivo entra pela janela de escolha do próprio site: quem confere, envia e guarda é ele. O app só aperta o que a pessoa apertaria.
+  const espacos = () => [...document.querySelectorAll('button[data-slot-id]')];
+  /** Um espaço cheio tem, logo depois dele, o botão de tirar o arquivo. */
+  const cheio = (b) => {
+    const l = [...document.querySelectorAll('button[data-slot-id],[data-testid=thumbnail-remove]')];
+    return b.dataset.filled === 'true' || l[l.indexOf(b) + 1]?.dataset.testid === 'thumbnail-remove';
+  };
+  /** Quantos segundos de vídeo o espaço aceita: só existe no React. */
+  const segundosDe = (b) => {
+    let f = b[Object.keys(b).find((k) => k.startsWith('__reactFiber$'))];
+    for (let i = 0; f && i < 8; i++, f = f.return) { const s = f.memoizedProps?.config?.maxDurationSec; if (typeof s === 'number') return Math.floor(s); }
+    return null;
+  };
+  const livres = () => espacos().filter((b) => !b.disabled && ['image', 'video'].includes(b.dataset.kind) && !cheio(b))
+    .map((b) => ({ id: b.dataset.slotId, tipo: b.dataset.kind, nome: b.textContent.trim().slice(0, 30), segundos: b.dataset.kind === 'video' ? segundosDe(b) : null }));
+  const referencias = async () => {
+    let achados = [], abriu = false;
+    try {
+      while (aplicando) await pausa(40);
+      interrompido = false;
+      if (!livres().length) abriu = await abrirPrompt();
+      await ate(() => (achados = livres()).length, 1500);
+      if (abriu && !achados.length) await fecharPrompt();
+    } catch { /* a pessoa mexeu na página: vale o que já se viu */ }
+    invocar('referencia_espacos', { espacos: achados, campo: !!barraDoSite() }).catch(() => {});
+  };
+
+  const semEscolha = new CSSStyleSheet();
+  semEscolha.replaceSync('[data-testid=media-picker],[role=dialog]:has([data-testid=media-picker]){opacity:0!important}');
+  // Enquanto o site envia, um toque perdido fecharia a janela dele ou apertaria outra coisa. Cancelar e Voltar continuam valendo.
+  for (const tipo of ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'click']) {
+    addEventListener(tipo, (e) => {
+      if (!levando || !e.isTrusted || e.target === avisoAtual) return;
+      e.stopImmediatePropagation();
+      if (e.cancelable) e.preventDefault();
+    }, { capture: true, passive: false });
+  }
+  const referenciar = async ({ id, espaco, nome, tipo, bytes }) => {
+    while (aplicando) await pausa(40);
+    aplicando = levando = true; interrompido = false;
+    const desistir = el('button', 'acao', t('cancelar'));
+    desistir.onclick = () => { interrompido = true; };
+    mostrar([el('span', 'espera', estrelas(true)), el('span', '', el('b', '', t('referenciaEnviando'))), desistir], '', 0);
+    document.adoptedStyleSheets = [...document.adoptedStyleSheets, semJanelas, semEscolha];
+    const cheios = () => q('prompt-panel-shell')?.querySelectorAll('[data-testid=thumbnail-remove]').length ?? document.querySelectorAll('[data-testid=thumbnail-remove]').length;
+    try {
+      const partes = [];
+      for (let i = 0; i < bytes; i += PARTE) {
+        if (interrompido) throw 'interrompido';
+        partes.push(Uint8Array.from(atob(await invocar('referencia_parte', { id, inicio: i })), (c) => c.charCodeAt(0)));
+      }
+      await abrirPrompt();
+      const lugar = await ate(() => espacos().find((b) => b.dataset.slotId === espaco && !b.disabled));
+      if (!lugar) throw 'espaco';
+      const antes = cheios();
+      lugar.click();
+      const entrada = await ate(() => q('media-picker-file-input'), 5000);
+      if (!entrada) throw 'espaco';
+      // "1/30 selected": muda quando o site termina de receber.
+      const conta = () => /\d+\s*\/\s*\d+/.exec(q('media-picker')?.textContent || '')?.[0];
+      const tinha = conta(), desde = performance.now();
+      const dentro = new DataTransfer();
+      dentro.items.add(new File(partes, nome, { type: tipo }));
+      entrada.files = dentro.files;
+      entrada.dispatchEvent(new Event('change', { bubbles: true }));
+      const recebeu = () => {
+        if (!q('media-picker')) return true; // vídeo: o site fecha a janela sozinho
+        const usar = q('media-picker-confirm');
+        return usar && !usar.disabled && (conta() !== tinha || (!tinha && performance.now() - desde > 1500));
+      };
+      // Meio minuto, mais o tempo de uma internet lenta.
+      if (!(await ate(recebeu, 30000 + bytes / 150))) throw 'recusada';
+      q('media-picker-confirm')?.click();
+      if (!(await ate(() => !q('media-picker') && cheios() > antes, 15000))) throw 'recusada';
+      aviso('referenciaPronta');
+    } catch (e) {
+      // Recusada: a janela do site fica à vista, com o motivo. Nos outros casos ela se fecha.
+      if (e !== 'recusada') q('media-picker-close')?.click();
+      aviso(e === 'interrompido' ? 'referenciaDesistiu' : e === 'espaco' ? 'referenciaEspaco' : 'referenciaRecusada', 'erro');
+    } finally {
+      document.adoptedStyleSheets = document.adoptedStyleSheets.filter((x) => x !== semJanelas && x !== semEscolha);
+      aplicando = levando = false;
+      invocar('referencia_fim', { id }).catch(() => {});
+      const p = proximo;
+      proximo = null;
+      if (p) aplicar(p); else agendar();
+    }
+  };
+
   // Gerações em andamento: o site guarda a lista das que ainda não terminaram. O app só lê e conta.
   let vivas = new Set(), andava = false;
   const pendentes = () => { try { return JSON.parse(localStorage.getItem('ai-playground-pending') || '[]').map((x) => [String(x.taskId), x.asset.timestamp]); } catch { return []; } };
@@ -1331,7 +1423,7 @@
   const ocupada = () => {
     const texto = contexto()?.prompt ?? q('prompt-editor')?.textContent ?? '';
     const andando = [...document.querySelectorAll('[data-testid=progress-container],[data-testid=progress-circular]')].some((x) => x.getClientRects().length);
-    return !!semEspaco(texto) || andando || vivas.size > 0 || !!escolhida || buscas.size > 0 || ocupado || Date.now() - gerouEm < 30 * 60000
+    return !!semEspaco(texto) || levando || andando || vivas.size > 0 || !!escolhida || buscas.size > 0 || ocupado || Date.now() - gerouEm < 30 * 60000
       || !!(q('prompt-bar-v2') || q('prompt-panel-shell'))?.querySelector('img[src^="blob:"],img[src*="cloud-storage"]');
   };
 
@@ -1548,6 +1640,7 @@
     aviso: (c, tipo, v) => aviso(c, tipo, v),
     falhou: (codigo) => erro(codigo),
     receber,
+    ...(celular ? { referencias, referenciar } : {}),
     perfis: (novos) => { dados = novos; if (!dados.perfis.some((p) => p.id === ativo)) ativo = null; agendar(); },
     usar: (pedido) => { if (pedido.blocos) usarBlocos(pedido); else aplicar(pedido); },
     foco: definirFoco,
@@ -1559,6 +1652,7 @@
     ocupada,
     /** Botão de voltar do Android: fecha o que estiver aberto, de cima para baixo. `false` deixa o app decidir. */
     voltar: () => {
+      if (levando) { interrompido = true; return true; }
       if (fecharFolhaNossa()) return true;
       if (escolhida) { largarEscolhida(); return true; }
       // Algumas folhas do site ficam na página mesmo fechadas: só conta o que está à vista.

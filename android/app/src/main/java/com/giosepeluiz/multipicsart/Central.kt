@@ -7,16 +7,24 @@ import android.content.Context
 import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.Uri
+import android.view.Window
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.FileProvider
+import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.giosepeluiz.multipicsart.atualizacao.Atualizacao
 import com.giosepeluiz.multipicsart.atualizacao.Fase as FaseDaVersao
+import com.giosepeluiz.multipicsart.camera.Espaco
+import com.giosepeluiz.multipicsart.camera.Espacos
+import com.giosepeluiz.multipicsart.camera.Lente
+import com.giosepeluiz.multipicsart.camera.LenteDoAparelho
+import com.giosepeluiz.multipicsart.camera.Referencias
+import com.giosepeluiz.multipicsart.camera.Tomada
 import com.giosepeluiz.multipicsart.dados.Biblioteca
 import com.giosepeluiz.multipicsart.dados.BlocoLinha
 import com.giosepeluiz.multipicsart.dados.Config
@@ -73,6 +81,8 @@ private val DE_FABRICA = mapOf("tema" to "sistema", "fonte" to "medio", "idioma"
 private const val APAGAR = "perfisParaApagar"
 private const val UM_MINUTO = 60_000L
 private const val UM_DIA = 24 * 60 * UM_MINUTO
+/** Quanto esperar a página dizer onde cabe uma referência. */
+private const val ESPERA_ESPACOS = 8_000L
 
 data class Andamento(val andando: Boolean = false, val pronta: Boolean = false)
 
@@ -85,6 +95,7 @@ sealed interface Tela {
     data object Sobre : Tela
     data object Licencas : Tela
     data object ConectarPc : Tela
+    data object Camera : Tela
     data class EditarPrompt(val prompt: Prompt, val config: Config? = null) : Tela
     data class UsarPrompt(val prompt: Prompt) : Tela
     data class EditarPerfil(val perfil: Perfil) : Tela
@@ -100,6 +111,8 @@ class Central(
     private val contexto: Context, val biblioteca: Biblioteca, fabrica: Fabrica, val imagens: Imagens,
     /** Só o app publicado procura versões novas. */
     val atualizacao: Atualizacao? = if (BuildConfig.PUBLICADA) Atualizacao(File(contexto.cacheDir, "atualizacao"), BuildConfig.VERSION_NAME) else null,
+    /** Os testes de tela põem uma câmera de mentira. */
+    val novaLente: (Context, LifecycleOwner, Window?) -> Lente = ::LenteDoAparelho,
 ) : ViewModel() {
     var site: Site? = null
         private set
@@ -244,6 +257,7 @@ class Central(
         val perfil = biblioteca.removerConta(id, copiarPara) ?: return@fazer
         biblioteca.definir(APAGAR, (perfisParaApagar() + perfil).joinToString(","))
         imagens.esquecer(id)
+        referencias.abandonar(id)
         site?.esquecer(id, perfil)
         andamentos.remove(id)
         val lista = contas.first { l -> l.none { it.perfil == perfil } && l.isNotEmpty() }
@@ -277,6 +291,46 @@ class Central(
         fecharOutras { System.currentTimeMillis() - (usadaEm[it] ?: 0) > limite * UM_MINUTO }
     }
     fun fecharOutras(quais: (Long) -> Boolean = { true }) = contas.value.map { it.id }.filter { it != qual.value && quais(it) }.forEach { liberar(it) }
+
+    // ---------- Câmera e galeria, como referência ----------
+    val referencias = Referencias(contexto)
+    /** Onde cabe uma referência na página da frente. `null` enquanto ela não responde. */
+    var espacos by mutableStateOf<Espacos?>(null)
+        private set
+    /** A câmera aberta agora, e o que os botões de volume fazem com ela. */
+    var camera: Lente? = null
+    var disparo: (() -> Unit)? = null
+    private var pergunta: Job? = null
+
+    fun abrirCamera() {
+        if (Tela.Camera in pilha) return
+        abrir(Tela.Camera)
+        perguntarEspacos()
+    }
+    fun perguntarEspacos() {
+        espacos = null
+        pergunta?.cancel()
+        pergunta = viewModelScope.launch {
+            site?.rodar(qual.value, "window.__multiPicsart?.referencias()")
+            delay(ESPERA_ESPACOS)
+            espacos = Espacos(emptyList(), false)
+        }
+    }
+    fun espacosDaPagina(conta: Long, e: Espacos) {
+        if (conta != qual.value || Tela.Camera !in pilha) return
+        pergunta?.cancel()
+        espacos = e
+    }
+    /** Fecha a câmera e entrega o arquivo à página, que o põe no campo como a pessoa faria. */
+    fun referenciar(tomada: Tomada, espaco: Espaco) {
+        val conta = qual.value
+        val pedido = referencias.entregar(conta, tomada, espaco)
+        pilha.remove(Tela.Camera)
+        val pagina = site ?: return
+        pagina.rodar(conta, "window.__multiPicsart ? (window.__multiPicsart.referenciar($pedido), true) : false") { foi ->
+            if (foi == "false") { referencias.fim(conta, pedido.getInt("id")); erro("referencia") }
+        }
+    }
 
     // ---------- Pedidos das páginas ----------
     suspend fun dadosDoSite(conta: Long) = JSONObject(biblioteca.paraOSite(conta).first())

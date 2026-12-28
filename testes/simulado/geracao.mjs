@@ -11,9 +11,9 @@ const abrirPainel = async () => { painel = await ligar(await ate(async () => (aw
 const estado = (t) => t.js('({modo,modelo,...ctx})');
 const tem = (e, x) => Object.entries(x).every(([k, v]) => e[k] === v);
 const espera = async (t, x, nome, ms = 9000) => { try { await ate(async () => tem(await estado(t), x), nome, ms); confere(nome, true); } catch { confere(nome, false, JSON.stringify(await estado(t))); } };
-const clicarTexto = async (t, seletor, texto) => {
+const clicarTexto = async (t, seletor, texto, jeito = 'clicarEm') => {
   const p = await ate(() => t.js(`(()=>{const b=[...document.querySelectorAll(${JSON.stringify(seletor)})].find(b=>b.innerText.trim().startsWith(${JSON.stringify(texto)}));if(!b)return null;b.scrollIntoView({block:'nearest'});const r=b.getBoundingClientRect();return [r.x+r.width/2,r.y+r.height/2]})()`), 'botão ' + texto);
-  await t.clicarEm(...p);
+  await t[jeito](...p);
 };
 const preencher = async (t, sel, v) => { await t.clicar(sel); await t.js(`document.querySelector(${JSON.stringify(sel)}).select()`); await t.digitar(v); };
 const pronto = (t) => ate(async () => (await t.sombra()).some((x) => x.texto === 'Padrão'), 'fileira', 12000);
@@ -117,7 +117,7 @@ try {
   await ate(() => painel.js('document.querySelector(".uso b").textContent==="Meu prompt"'), 'favorito primeiro');
   confere('favorito vai para o topo', true);
   await painel.clicar('.lado [title=Editar]');
-  await clicarTexto(painel, '.acoes button', 'Excluir');
+  await clicarTexto(painel, '.acoes button', 'Excluir', 'segurarEm');
   confere('excluir some na hora', (await usos()) === 3);
   await clicarTexto(painel, '#recado button', 'Desfazer');
   confere('desfazer traz de volta', (await usos()) === 4);

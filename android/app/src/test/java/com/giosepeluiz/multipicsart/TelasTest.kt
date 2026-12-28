@@ -13,6 +13,15 @@ import android.widget.ImageView
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsNode
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -35,6 +44,10 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.test.core.app.ActivityScenario
 import androidx.test.core.app.ApplicationProvider
 import com.giosepeluiz.multipicsart.atualizacao.Atualizacao
+import com.giosepeluiz.multipicsart.camera.Espaco
+import com.giosepeluiz.multipicsart.camera.Espacos
+import com.giosepeluiz.multipicsart.camera.Flash
+import com.giosepeluiz.multipicsart.camera.Lente
 import com.giosepeluiz.multipicsart.dados.Banco
 import com.giosepeluiz.multipicsart.dados.Biblioteca
 import com.giosepeluiz.multipicsart.dados.BlocoLinha
@@ -89,12 +102,42 @@ private class SiteFalso(private val central: Central) : Site {
     override fun voltar(conta: Long, semVolta: () -> Unit) = semVolta()
 }
 
+/** Câmera de mentira: um degradê no lugar da imagem, com tudo o que uma câmera boa tem. */
+private class LenteFalsa(private val fundo: Bitmap) : Lente {
+    override val pronta = true
+    override var falhou by mutableStateOf(false)
+    override val temOutra = true
+    override val flashes = Flash.entries.toList()
+    override val temLanterna = true
+    override val zooms = .6f..10f
+    override var zoom by mutableStateOf(1f)
+    override val luzes = -12..12
+    override var luz by mutableStateOf(0)
+    override val foco = Offset(200f, 200f)
+    override var gravando by mutableStateOf(false)
+    override var pausada by mutableStateOf(false)
+    override val tempo = 7_000L
+    @Composable override fun Vista(modifier: Modifier) = Image(fundo.asImageBitmap(), null, modifier, contentScale = ContentScale.Crop)
+    override suspend fun abrir() = Unit
+    override fun modo(video: Boolean) = Unit
+    override fun trocar() = Unit
+    override fun ampliar(vezes: Float) { zoom = vezes }
+    override fun clarear(passo: Int) { luz = passo }
+    override fun clarao(f: Flash) = Unit
+    override fun lanterna(acesa: Boolean) = Unit
+    override suspend fun fotografar(destino: File) { destino.outputStream().use { fundo.compress(Bitmap.CompressFormat.JPEG, 90, it) } }
+    override fun gravar(destino: File, som: Boolean, segundos: Int, aoTerminar: (Boolean) -> Unit) { gravando = true }
+    override fun pausar(sim: Boolean) { pausada = sim }
+    override fun parar() { gravando = false }
+    override fun soltar() = Unit
+}
+
 /**
  * Todas as telas em vários tamanhos: nada cortado, nada menor que um dedo, todo botão com nome.
  * Com `MP_FOTOS=<pasta>` guarda uma captura de cada uma. `MP_FUNDO` é a imagem mostrada no lugar do site.
  */
 @RunWith(ParameterizedRobolectricTestRunner::class)
-@Config(sdk = [35], application = Application::class)
+@Config(sdk = [35], application = Application::class, shadows = [LeitorDeImagem::class])
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class TelasTest(private val aparelho: String, private val medidas: String, private val fonte: String, private val tema: String, private val idioma: String) {
     companion object {
@@ -144,7 +187,7 @@ class TelasTest(private val aparelho: String, private val medidas: String, priva
         val apk = ByteArray(1000)
         val versoes = """[{"tag_name":"android-v9.8.0","body":"## Novidades\n- Sincronização mais rápida\n- Correções","assets":[{"name":"Multi-PicsArt-9.8.0-Android.apk","size":1000,"digest":"sha256:${MessageDigest.getInstance("SHA-256").digest(apk).joinToString("") { "%02x".format(it) }}","browser_download_url":"https://github.com/giosepeluiz/x.apk"}]}]"""
         val atualizacao = Atualizacao(File(c.cacheDir, "atualizacao"), "1.0.0") { (if ("api." in it) versoes.toByteArray() else apk).inputStream() }
-        central = Central(c, b, fabrica, Imagens(c, java.lang.reflect.Proxy.newProxyInstance(Motor::class.java.classLoader, arrayOf(Motor::class.java)) { _, _, _ -> error("sem imagens neste teste") } as Motor), atualizacao)
+        central = Central(c, b, fabrica, Imagens(c, java.lang.reflect.Proxy.newProxyInstance(Motor::class.java.classLoader, arrayOf(Motor::class.java)) { _, _, _ -> error("sem imagens neste teste") } as Motor), atualizacao) { _, _, _ -> LenteFalsa(desenho(1)) }
         val site = SiteFalso(central)
         ActivityScenario.launch(ComponentActivity::class.java).use { cena ->
             cena.onActivity { a ->
@@ -209,12 +252,50 @@ class TelasTest(private val aparelho: String, private val medidas: String, priva
             for (k in listOf("desconectar", "apagarTudo")) {
                 rolarAte(t(k)).performClick()
                 conferir("confirma-$k")
+                if (k == "apagarTudo") {
+                    val sim = regra.onAllNodesWithText(t(k)).onLast()
+                    sim.performClick()
+                    regra.waitForIdle()
+                    regra.onNodeWithText(t("cancelar")).assertExists("Um toque curto não pode apagar")
+                }
                 regra.onNodeWithText(t("cancelar")).performClick()
             }
             central.fechar()
             val imagens = (0..1).map { i -> File(c.cacheDir, "$i.png").apply { outputStream().use { desenho(i).compress(Bitmap.CompressFormat.PNG, 100, it) } } }
             central.abrir(Tela.Visor(imagens.mapIndexed { i, f -> Original(1, "https://cdn140.picsart.com/$i.png", f, "Imagem ${i + 1}", "png", 320, 320) }))
             conferir("visor")
+            central.fechar()
+            // Câmera: sem permissão, ao vivo, gravando, conferindo e sem espaço no PicsArt.
+            val conta = central.ativa.value
+            val espacos = Espacos(listOf(Espaco("frame:first", false, "Start", null), Espaco("ref:imageUrls:0", false, "IMAGE", null), Espaco("ref:videoUrls:0", true, "VIDEO", 30)), true)
+            fun abrirCamera() { regra.waitForIdle(); central.abrirCamera(); central.espacosDaPagina(conta, espacos) }
+            abrirCamera()
+            conferir("camera-permissao")
+            central.fechar()
+            shadowOf(c as Application).grantPermissions(android.Manifest.permission.CAMERA, android.Manifest.permission.RECORD_AUDIO)
+            abrirCamera()
+            conferir("camera")
+            regra.onNodeWithContentDescription(t("camLuz")).performClick()
+            regra.onNodeWithContentDescription(t("camGradeDesligada")).performClick()
+            regra.onNodeWithContentDescription(t("camZoom", "n" to 2)).performClick()
+            conferir("camera-ajustes")
+            regra.onNodeWithContentDescription(t("camTirar")).performClick()
+            espera { regra.onAllNodesWithText(t("camUsar")).fetchSemanticsNodes().isNotEmpty() }
+            conferir("camera-revisao")
+            regra.onNodeWithText(t("camInicio")).levar().performClick()
+            regra.onNodeWithText(t("camUsar")).levar().performClick()
+            regra.waitForIdle()
+            assertTrue(site.ultimo, "referenciar" in site.ultimo && "frame:first" in site.ultimo && central.pilha.isEmpty())
+            abrirCamera()
+            regra.waitForIdle()
+            regra.onNodeWithText(t("video")).levar().performClick()
+            conferir("camera-video")
+            regra.onNodeWithContentDescription(t("camGravar")).performClick()
+            conferir("camera-gravando")
+            central.fechar()
+            abrirCamera()
+            central.espacosDaPagina(conta, Espacos(emptyList(), true))
+            conferir("camera-sem-espaco")
             central.fechar()
             central.situacao[central.ativa.value] = Situacao.ERRO
             conferir("sem-pagina")
@@ -227,6 +308,8 @@ class TelasTest(private val aparelho: String, private val medidas: String, priva
         assertEquals("", problemas.distinct().joinToString("\n"))
     }
 
+    /** Só rola onde a tela é baixa e tudo está numa coluna que rola. */
+    private fun SemanticsNodeInteraction.levar() = apply { runCatching { performScrollTo() } }
     private fun espera(certo: () -> Boolean) { regra.waitUntil(15_000) { shadowOf(android.os.Looper.getMainLooper()).idle(); certo() } }
 
     /** Leva o texto para o meio da tela. O performScrollTo não conta com o título fixo e deixa o alvo embaixo dele. */

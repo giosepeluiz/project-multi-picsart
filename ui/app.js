@@ -1,7 +1,7 @@
 // Barra do topo e painel de Configurações.
 import { abrirAffinity, desenharAffinity, prepararAffinity } from './affinity.js';
 import { abrirVisor, esquecerVisor, prepararVisor, redesenharVisor } from './visor.js';
-import { $, aoMudarSistema, aparencia, CORES, el, icone, idiomaEmUso as resolver, invocar, magia, traduzir } from './comum.js';
+import { $, aoMudarSistema, aparencia, CORES, el, icone, idiomaEmUso as resolver, invocar, magia, segurar, semTirarODedo, traduzir } from './comum.js';
 
 const IDIOMAS = { 'pt-BR': 'Português (Brasil)', 'pt-PT': 'Português (Portugal)', en: 'English', es: 'Español' };
 
@@ -21,6 +21,8 @@ const t = (chave, v) => traduzir(idiomaEmUso(), 'app', chave, v);
 document.querySelectorAll('[data-icone]').forEach((i) => i.style.setProperty('--i', `url(icones/${i.dataset.icone}.svg)`));
 
 const recado = (texto = '', erro = false) => { $('#recado').textContent = texto; $('#recado').classList.toggle('erro', erro); };
+/** Botão vermelho, de segurar. */
+const perigo = (texto, acao) => segurar(el('button', { type: 'button', className: 'pilula perigo' }, texto), t, recado, acao);
 const chamar = async (comando, args) => {
   recado();
   try { return await invocar(comando, args); } catch (e) { recado(t('erro_' + e) || t('erro_interno'), true); return undefined; }
@@ -187,12 +189,12 @@ const TELAS = {
           el('select', { ariaLabel: t('levar'), onchange: (e) => { levarPara = e.target.value; } }, el('option', { value: '' }, t('levarNada')), ...outras.map((o) => el('option', { value: o.id, selected: String(o.id) === levarPara }, t('levarPara', { nome: nomeDe(o) })))),
           el('button', { className: 'pilula', onclick: () => exportar(c.id) }, t('exportarAntes')),
           el('button', { className: 'pilula', onclick: () => { confirmar = null; desenharPainel(); } }, t('cancelar')),
-          el('button', { className: 'pilula perigo', onclick: async (e) => { e.target.disabled = true; confirmar = null; await chamar('remover', { id: c.id, copiarPara: Number(levarPara) || null }); desenharPainel(); } }, t('remover')));
+          perigo(t('remover'), async (b) => { b.disabled = true; confirmar = null; await chamar('remover', { id: c.id, copiarPara: Number(levarPara) || null }); desenharPainel(); }));
       }
       if (ocupadaConta === c.id) {
         return el('div', { className: 'linha confirma', role: 'alertdialog' }, el('p', {}, t('confirmaLiberar', { nome: nomeDe(c) })),
           el('button', { className: 'pilula', onclick: () => { ocupadaConta = null; desenharPainel(); } }, t('cancelar')),
-          el('button', { className: 'pilula perigo', onclick: () => liberar(c.id, true) }, t('liberarMesmo')));
+          perigo(t('liberarMesmo'), () => liberar(c.id, true)));
       }
       const aberta = estado.abertas.includes(c.id);
       return el('div', { className: 'linha' }, f,
@@ -220,7 +222,7 @@ const TELAS = {
       ? el('div', { className: 'linha confirma', role: 'alertdialog' }, el('p', {}, t('confirmaApagarTudo')),
         el('button', { className: 'pilula', onclick: () => exportar(null) }, t('exportarAntes')),
         el('button', { className: 'pilula', onclick: () => { confirmar = null; desenharPainel(); } }, t('cancelar')),
-        el('button', { className: 'pilula perigo', onclick: (e) => { e.target.disabled = true; chamar('apagar_tudo'); } }, t('apagarTudo')))
+        perigo(t('apagarTudo'), (b) => { b.disabled = true; chamar('apagar_tudo'); }))
       : el('div', { className: 'linha' }, el('div', {}, el('b', {}, t('apagarTudo')), el('p', {}, t('apagarTudoDica'))),
         el('button', { id: 'apagar-tudo', className: 'pilula', onclick: () => { confirmar = 'tudo'; desenharPainel(); } }, icone('excluir'), t('apagar'))),
   ],
@@ -237,7 +239,7 @@ const TELAS = {
       ...sinc.aparelhos.map((a) => (confirmar === 'aparelho-' + a.id
         ? el('div', { className: 'linha confirma', role: 'alertdialog' }, el('p', {}, t('confirmaDesconectar', { nome: a.nome })),
           el('button', { className: 'pilula', onclick: () => { confirmar = null; desenharPainel(); } }, t('cancelar')),
-          el('button', { className: 'pilula perigo', onclick: async () => { confirmar = null; await chamar('sincronia_esquecer', { id: a.id }); await verSincronia(); } }, t('desconectar')))
+          perigo(t('desconectar'), async () => { confirmar = null; await chamar('sincronia_esquecer', { id: a.id }); await verSincronia(); }))
         : el('div', { className: 'linha aparelho' }, icone('celular'), el('div', {}, el('b', {}, a.nome), el('p', {}, a.visto_em ? t('sincronizouEm', { data: quando(a.visto_em) }) : t('nuncaSincronizou'))),
           el('button', { className: 'pilula', onclick: () => { confirmar = 'aparelho-' + a.id; desenharPainel(); } }, t('desconectar'))))),
       el('p', { className: 'cinza', style: 'margin-top:16px' }, t('redeDica')),
@@ -289,12 +291,12 @@ const TELAS = {
     return [corpo];
   },
 };
-const desenharPainel = () => {
+const desenharPainel = semTirarODedo(() => {
   $('#categorias').replaceChildren(...Object.keys(TELAS).filter((c) => c !== 'atualizacoes' || estado.atualizacao).map((c) => el('button', { role: 'tab', ariaSelected: String(c === categoria), onclick: () => { categoria = c; confirmar = ocupadaConta = null; largarArquivo(); recado(); desenharPainel(); $('#corpo').scrollTop = 0; } }, icone(DESENHOS[c]), t(c))));
   const foco = document.activeElement?.id;
   $('#corpo').replaceChildren(...TELAS[categoria]());
   if (foco) document.getElementById(foco)?.focus();
-};
+});
 const abrirPainel = async () => {
   $('#painel').hidden = false;
   $('#fundo').hidden = false;

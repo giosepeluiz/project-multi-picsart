@@ -71,6 +71,24 @@ window.coladas=[];E.onpaste=e=>{e.preventDefault();const F=[...e.clipboardData.i
 window.gerados=[];T('generate-button').onclick=e=>{gerados.push(e.isTrusted)};
 `;
 
+// Espaços de referência e a janela de escolha, como no site: a imagem pede "Add", o vídeo fecha a janela sozinho.
+const REFERENCIAS = `
+window.recebidas=[];window.recusar=false;window.semEspacos=false;window.demora=400;
+const ESPACOS=()=>semEspacos?[]:modo=='video'?[['frame:first','image','Start'],['frame:last','image','End'],['ref:imageUrls:0','image','IMAGE'],['ref:videoUrls:0','video','VIDEO'],['ref:audioUrls:0','audio','AUDIO']]:[['ref:imageUrls:0','image','IMAGE']];
+const cheios={};
+const pintaEspacos=()=>{const L=q('#espacos');L.replaceChildren();for(const [id,tipo,nome] of ESPACOS()){const b=document.createElement('button');b.dataset.slotId=id;b.dataset.kind=tipo;b.textContent=nome;b.style.minHeight='40px';
+ b.disabled=id=='frame:last'&&!cheios['frame:first']||id.startsWith('frame:')&&Object.keys(cheios).some(k=>k.startsWith('ref:'));b.__reactFiber$teste={return:{memoizedProps:{config:{max:10,maxDurationSec:tipo=='video'?12.2:undefined}}}};
+ b.onclick=()=>escolherArquivo(id,tipo);L.append(b);if(cheios[id]){const x=document.createElement('button');x.dataset.testid='thumbnail-remove';x.textContent='x';x.onclick=()=>{delete cheios[id];pintaEspacos()};L.append(x)}}};
+const escolherArquivo=(id,tipo)=>{const d=document.createElement('div');d.setAttribute('role','dialog');d.style.cssText='position:fixed;inset:0;z-index:99;background:#000c';
+ d.innerHTML='<div data-testid=media-picker style="position:absolute;inset:80px 12px;background:#222"><input type=file data-testid=media-picker-file-input><span id=quantos>0/30 selected</span><button data-testid=media-picker-close>x</button><button data-testid=media-picker-confirm disabled>Add</button></div>';
+ document.body.append(d);T('media-picker-close').onclick=()=>d.remove();if(tipo=='video')T('media-picker-confirm').remove();
+ T('media-picker-file-input').onchange=async e=>{const f=e.target.files[0];const b=new Uint8Array(await f.arrayBuffer());const h=[...new Uint8Array(await crypto.subtle.digest('SHA-256',b))].map(x=>x.toString(16).padStart(2,'0')).join('');
+  let w=0,a=0;if(f.type.startsWith('image/')){const m=await createImageBitmap(f);w=m.width;a=m.height}
+  setTimeout(()=>{if(recusar||!d.isConnected)return;recebidas.push({id,nome:f.name,tipo:f.type,bytes:f.size,w,a,h,exif:new TextDecoder('latin1').decode(b.slice(0,4000)).includes('Exif')});
+   const por=()=>{cheios[id]=1;d.remove();pintaEspacos()};if(tipo=='video')por();else{q('#quantos').textContent='1/30 selected';T('media-picker-confirm').disabled=false;T('media-picker-confirm').onclick=por}},demora)}};
+pintaEspacos();for(const m of ['video','image'])T('mode-tab-'+m).addEventListener('click',()=>setTimeout(pintaEspacos,30));
+`;
+
 // As duas versões do painel da foto do site. Na "rail", o painel corta o que passa da borda, como no real.
 const MODAL = `
 const I={video:'M4 6h8v8H4zM12 9l4-2v6l-4-2',recriar:'M15 7a6 6 0 1 0 1 5M15 3v4h-4',usar:'M4 4h12v12H4zM4 13l4-4 8 6',ferramentas:'M4 4h7M4 4v12h12V9M9 11l7-7',baixar:'M10 3v9M6.5 8.7 10 12l3.500-3.500M4 16h12'};
@@ -111,7 +129,7 @@ const PAGINA = `<!doctype html><meta charset=utf-8><meta name=viewport content="
 <p id=grade></p><a id=fora href="https://accounts.google.com/o/oauth2/auth">Google</a></nav>
 <div><div data-testid=prompt-panel-shell><div data-testid=prompt-bar-v2 id=barra>
 <div data-testid=prompt-editor id=editor class="max-h-[160px]" contenteditable=plaintext-only role=textbox></div>
-<div><button data-testid=mode-tab-video role=tab aria-selected=true>Video</button><button data-testid=mode-tab-image role=tab aria-selected=false>Image</button>
+<div id=espacos></div><div><button data-testid=mode-tab-video role=tab aria-selected=true>Video</button><button data-testid=mode-tab-image role=tab aria-selected=false>Image</button>
 <button data-testid=model-selector></button><button data-testid=spec-params></button><button data-testid=spec-audio role=switch>Audio</button><button data-testid=spec-draft role=switch>Draft</button><button data-testid=count-decrement>-</button><span data-testid=count-value></span><button data-testid=count-increment>+</button>
 <button data-testid=generate-button>Generate</button></div></div></div><div id=janela></div><div id=visor></div></div></div></div><div id=pnWrapper><div id=pnCard style="position:fixed;z-index:999999;left:0;top:0;width:300px;height:150px;background:#000">Turn On Notifications</div></div><div data-testid=special-offer-popup style="position:fixed;inset:0;z-index:1001;background:#000c">Oferta</div><div data-testid=banner-content id=anuncio><button data-testid=promo-top-banner-button>Claim offer</button></div>
 <script nonce=x>
@@ -127,6 +145,7 @@ const agente=()=>{const a=q('[data-testid=agent-panel]');if(a)a.remove();else{co
 // O site pergunta o saldo ao abrir e depois de cada geração.
 window.pedirSaldo=()=>fetch('https://api.picsart.com/gw-v2/guard/credits?u='+(c()||''));pedirSaldo();q('#entrar').addEventListener('click',()=>setTimeout(pedirSaldo,50));
 ${GERACAO}
+${REFERENCIAS}
 ${MODAL}
 fetch('https://api.picsart.com/gw-v2/cloud-storage/v1/me/files').then(r=>r.json()).then(j=>{
  for(const f of [...j.response,{id:'desconhecida',preview:{url:'https://gcdn.picsart.com/previa/desconhecida?r=480'}}]){

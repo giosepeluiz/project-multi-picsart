@@ -35,7 +35,9 @@ try {
   await ate(() => barra.js('!!document.querySelector(".confirma .perigo")'), 'confirmação');
   const saiu = new Promise((r) => app.on('exit', r));
   const ini = Date.now();
-  await barra.clicar('.confirma .perigo').catch(() => {});
+  await barra.segurar('.confirma .perigo', 300);
+  confere('toque curto não apaga e explica', !fs.existsSync(path.join(dados, 'apagar-tudo')) && (await barra.js('document.querySelector("#recado").textContent')).startsWith('Segure'));
+  barra.segurar('.confirma .perigo').catch(() => {}); // o app fecha no meio: a resposta não chega
   await saiu;
   const nova = await ligar(await ate(async () => (await telas(PORTA).catch(() => [])).find((t) => t.url.includes('tauri.localhost')), 'app de volta', 30000));
   await ate(() => nova.js('!!document.querySelector(".conta")'), 'contas na barra');

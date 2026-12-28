@@ -39,7 +39,7 @@ export const abaBlocos = (p) => {
     } },
       p.campo(t('nome'), nome), p.campo(t('texto'), trecho, t('blocoDica')), p.campo(t('grupo'), grupo),
       el('div', { className: 'acoes' }, el('button', { type: 'submit', className: 'pilula destaque' }, t('salvar')), p.pilula(t('cancelar'), p.fecharForm),
-        ...(b.id ? [p.pilula(t('excluir'), excluir, 'perigo', 'excluir')] : [])))];
+        ...(b.id ? [p.perigo(t('excluir'), excluir)] : [])))];
   });
 
   /** A foto de exemplo. As de movimento são minivídeos, que ficam parados para quem desligou as animações no sistema. */

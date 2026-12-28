@@ -169,6 +169,61 @@ try {
   await voltar();
   confere('voltar fecha o vídeo', await ate(() => t.js("!document.querySelector('[data-testid=file-preview-root]')"), 'fechar', 5000).then(() => true, () => false));
 
+  // Câmera: a foto entra no espaço escolhido, reta e sem os dados do aparelho.
+  const naPasta = () => sh(`run-as ${APP} sh -c 'ls cache/referencias' 2>/dev/null || true`);
+  const recebida = (n, ms = 30000) => ate(async () => (await t.js('recebidas.length')) >= n && t.js(`recebidas[${n - 1}]`), 'referência ' + n, ms).catch(() => ({}));
+  const avisoDaPagina = (re) => ate(async () => (await t.sombra()).some((x) => x.tag === 'DIV' && re.test(x.texto)), 'aviso ' + re, 15000).then(() => true, () => false);
+  await tocar(/^Câmera e galeria$/);
+  await achar(/^Tirar foto$/, 30000); await dormir(2500); foto('10-camera');
+  const controles = pecas().map((p) => p.texto).filter(Boolean);
+  confere('câmera com flash, temporizador, grade, formato e troca', ['Flash desligado', 'Temporizador desligado', 'Grade desligada', 'Formato 4:3', 'Trocar de câmera', 'Escolher da galeria', 'Vídeo'].every((x) => controles.includes(x)), controles.join(' | '));
+  await tocar(/^Grade desligada$/); await tocar(/^Flash desligado$/); await tocar(/^Formato 4:3$/); await tocar(/^Formato 16:9$/); foto('10-camera-quadrada');
+  confere('flash e formato mudam', !!(await achar(/^Flash automático$/, 5000).catch(() => 0)) && !!(await achar(/^Formato 1:1$/, 5000).catch(() => 0)));
+  await tocar(/^Formato 1:1$/);
+  await tocar(/^Tirar foto$/);
+  await achar(/^Usar$/, 30000); await dormir(900); foto('10-revisao');
+  confere('escolhe onde usar', ['Início', 'Imagem de referência'].every((x) => pecas().some((p) => p.texto === x)), pecas().map((p) => p.texto).filter(Boolean).join(' | '));
+  await tocar(/^Usar$/);
+  let r = await recebida(1);
+  confere('a foto chega de pé, no espaço de imagem e sem dados da câmera', r.id === 'ref:imageUrls:0' && r.a > r.w && r.tipo === 'image/jpeg' && !r.exif, JSON.stringify(r));
+  confere('a página avisa que a referência entrou', await avisoDaPagina(/^Referência no campo/));
+  await dormir(400); foto('10-no-campo');
+  confere('o arquivo temporário some', await ate(() => !naPasta(), 'pasta vazia', 6000).then(() => true, () => false), naPasta());
+
+  // Botão de volume, a outra câmera e o vídeo.
+  await t.js('delete cheios["ref:imageUrls:0"];pintaEspacos()');
+  await tocar(/^Câmera e galeria$/);
+  await achar(/^Tirar foto$/, 30000);
+  await tocar(/^Trocar de câmera$/); await dormir(2500);
+  sh('input keyevent 24');
+  confere('o volume tira a foto, também na câmera da frente', await achar(/^Repetir$/, 30000).then(() => true, () => false), pecas().map((p) => p.texto).filter(Boolean).join(' | '));
+  await tocar(/^Repetir$/);
+  await tocar(/^Vídeo$/); await dormir(2500); foto('10-video');
+  await tocar(/^Gravar vídeo$/); await dormir(3000); foto('10-gravando');
+  confere('mostra o tempo e o limite do modelo', pecas().some((p) => /^0:0\d \/ 0:12$/.test(p.texto)), pecas().map((p) => p.texto).filter(Boolean).join(' | '));
+  await tocar(/^Parar a gravação$/);
+  await achar(/^Usar$/, 20000); await dormir(1200); foto('10-video-revisao');
+  await tocar(/^Usar$/);
+  r = await recebida(2, 60000);
+  confere('o vídeo chega no espaço de vídeo', r.id === 'ref:videoUrls:0' && r.tipo === 'video/mp4' && r.bytes > 10000, JSON.stringify(r));
+
+  // Cancelar, recusa do site e modelo sem espaço.
+  await t.js("for(const k in cheios)delete cheios[k];pintaEspacos();demora=20000");
+  await tocar(/^Câmera e galeria$/); await tocar(/^Tirar foto$/, 30000); await tocar(/^Usar$/, 30000);
+  await tocarSombra(t, /^Cancelar$/);
+  confere('cancelar fecha a janela do site', (await avisoDaPagina(/^Envio cancelado/)) && !(await t.js("!!document.querySelector('[data-testid=media-picker]')")) && (await t.js('recebidas.length')) === 2);
+  await t.js('semEspacos=true;pintaEspacos()');
+  await tocar(/^Câmera e galeria$/);
+  confere('modelo sem espaço: explica', await achar(/^Não há lugar para referência agora$/, 20000).then(() => true, () => false)); foto('10-sem-espaco');
+  await tocar(/^Voltar ao PicsArt$/);
+  await t.js('semEspacos=false;demora=400;pintaEspacos()');
+  await tocar(/^Câmera e galeria$/); await achar(/^Tirar foto$/, 30000);
+  sh('settings put system user_rotation 1'); await dormir(3000); foto('10-camera-deitada');
+  confere('deitada, os botões continuam à vista', ['Tirar foto', 'Trocar de câmera', 'Escolher da galeria', 'Fechar'].every((x) => pecas().some((p) => p.texto === x && p.a > 0)), pecas().map((p) => p.texto).filter(Boolean).join(' | '));
+  sh('settings put system user_rotation 0'); await dormir(2000);
+  await voltar();
+  confere('voltar fecha a câmera', !pecas().some((p) => p.texto === 'Tirar foto'));
+
   // Prompts, na folha que sobe.
   await tocar(/^Prompts, blocos, perfis e fotos$/);
   await dormir(900); foto('6-prompts');

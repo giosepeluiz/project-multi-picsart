@@ -31,6 +31,8 @@ export async function ligar(alvo) {
   };
   const mouse = (type, x, y, extra = {}) => manda('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1, ...extra });
   const clicarEm = async (x, y, button = 'left') => { await mouse('mouseMoved', x, y, { button: 'none' }); await mouse('mousePressed', x, y, { button }); await mouse('mouseReleased', x, y, { button }); };
+  /** Os botões vermelhos só agem segurados; `ms` menor que 900 é um toque curto. */
+  const segurarEm = async (x, y, ms = 1100) => { await mouse('mouseMoved', x, y, { button: 'none' }); await mouse('mousePressed', x, y); await dormir(ms); await mouse('mouseReleased', x, y).catch(() => {}); };
   const centro = async (sel) => { const p = await js(`(()=>{const r=document.querySelector(${JSON.stringify(sel)}).getBoundingClientRect();return r.width?[r.x+r.width/2,r.y+r.height/2]:null})()`); if (!p) throw new Error('invisível: ' + sel); return p; };
   // Texto e posição dentro do Shadow DOM fechado, que o JavaScript da página não alcança.
   const sombra = async () => {
@@ -51,6 +53,7 @@ export async function ligar(alvo) {
   };
   return {
     manda, js, mouse, clicarEm, centro, sombra, negrito, clicarSombra, erros: console_, fechar: () => ws.close(),
+    segurarEm, segurar: async (sel, ms) => segurarEm(...(await centro(sel)), ms),
     clicar: async (sel, botao) => clicarEm(...(await centro(sel)), botao),
     digitar: (text) => manda('Input.insertText', { text }),
     tecla: async (key, code, vk, modifiers = 0) => { await manda('Input.dispatchKeyEvent', { type: 'rawKeyDown', key, code, windowsVirtualKeyCode: vk, modifiers }); await manda('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk, modifiers }); },

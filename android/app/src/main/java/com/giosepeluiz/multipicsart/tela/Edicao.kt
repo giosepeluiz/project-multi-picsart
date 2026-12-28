@@ -270,7 +270,7 @@ fun EditarBloco(central: Central, b: BlocoLinha) {
     var nome by remember { mutableStateOf(b.nome) }
     var texto by remember { mutableStateOf(b.texto) }
     Pagina(t(if (b.id == 0L) "blocoNovo" else "blocoEditar"), central::fechar, {
-        if (b.id != 0L) BotaoIcone(R.drawable.ic_excluir, t("excluir"), cor = MaterialTheme.colorScheme.error) { central.fazer { central.biblioteca.excluirBloco(b.id); central.fechar(); central.recado("excluido", "nome" to b.nome) } }
+        if (b.id != 0L) IconeSegurar(t("excluir")) { central.fazer { central.biblioteca.excluirBloco(b.id); central.fechar(); central.recado("excluido", "nome" to b.nome) } }
     }) {
         Formulario({
             Pilula(t("cancelar"), aoTocar = central::fechar)
@@ -290,11 +290,10 @@ fun EditarEtiqueta(central: Central, e: Etiqueta, foto: Foto?) {
     val fotos by central.fotos.collectAsState()
     var nome by remember { mutableStateOf(e.nome) }
     var cor by remember { mutableIntStateOf(e.cor) }
-    var excluir by remember { mutableStateOf(false) }
     val n = fotos.count { e.id in it.etiquetas }
     fun apagar() = central.fazer { central.biblioteca.excluirEtiqueta(e.id); central.fechar(); central.recado("excluido", "nome" to e.nome) }
     Pagina(if (e.id == 0L) t("etiquetaNova") else t("etiquetaEditar", "nome" to e.nome), central::fechar, {
-        if (e.id != 0L) BotaoIcone(R.drawable.ic_excluir, t("excluir"), cor = MaterialTheme.colorScheme.error) { if (n > 0) excluir = true else apagar() }
+        if (e.id != 0L) IconeSegurar(t("excluir")) { apagar() }
     }) {
         Formulario({
             Pilula(t("cancelar"), aoTocar = central::fechar)
@@ -313,7 +312,7 @@ fun EditarEtiqueta(central: Central, e: Etiqueta, foto: Foto?) {
             }
             Explicacao(t("etiquetaDica"))
             if (foto != null) Explicacao(t("etiquetaDaFoto"))
+            if (e.id != 0L && n > 0) Explicacao(t("etiquetaExcluirDica", "n" to n))
         }
     }
-    if (excluir) Confirmar(t("excluir"), t("etiquetaExcluirDica", "n" to n), t("excluirMesmo"), { excluir = false }) { apagar() }
 }

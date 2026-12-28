@@ -29,6 +29,48 @@ export const el = (tag, props = {}, ...filhos) => {
 export const magia = (id) => el('div', { id, className: 'magia' }, el('div', { className: 'aura' }), estrelas(), el('p', { role: 'status' }));
 export const icone = (nome) => { const i = el('i'); i.style.setProperty('--i', `url(icones/${nome}.svg)`); return i; };
 
+let apertados = 0;
+const adiados = new Set();
+/** Desenho que troca os botões da tela: espera a pessoa soltar o que está segurando, senão o botão sumiria debaixo do dedo. */
+export const semTirarODedo = (desenhar) => { const f = () => { if (apertados) adiados.add(f); else desenhar(); }; return f; };
+const SEGURAR = 900; // ms; a mesma duração está no estilo, em `.segurar`
+/**
+ * Botão que só age depois de segurado, no mouse, no dedo ou no teclado. Soltar antes desiste e `avisar` diz como funciona.
+ * O leitor de tela não segura: para ele, vale acionar duas vezes em seguida.
+ */
+export const segurar = (botao, t, avisar, acao) => {
+  let relogio = null, armado = 0;
+  const soltar = () => {
+    if (!relogio) return;
+    clearTimeout(relogio); relogio = null; botao.classList.remove('apertado');
+    apertados--;
+    const l = [...adiados];
+    adiados.clear();
+    l.forEach((f) => f());
+  };
+  const apertar = () => {
+    if (relogio || botao.disabled) return;
+    apertados++;
+    botao.classList.add('apertado');
+    relogio = setTimeout(() => { soltar(); acao(botao); }, SEGURAR);
+  };
+  const curto = () => { if (relogio) { soltar(); avisar(t('segure')); } };
+  botao.classList.add('segurar');
+  botao.title = t('segure');
+  botao.addEventListener('pointerdown', (e) => { if (e.button === 0) apertar(); });
+  botao.addEventListener('pointerup', curto);
+  for (const tipo of ['pointerleave', 'pointercancel', 'blur']) botao.addEventListener(tipo, soltar);
+  botao.addEventListener('contextmenu', (e) => e.preventDefault());
+  const tecla = (e) => e.key === 'Enter' || e.key === ' ';
+  botao.addEventListener('keydown', (e) => { if (tecla(e)) { e.preventDefault(); if (!e.repeat) apertar(); } });
+  botao.addEventListener('keyup', (e) => { if (tecla(e)) { e.preventDefault(); curto(); } });
+  botao.addEventListener('click', (e) => {
+    if (e.detail) return; // mouse e dedo já passaram por cima
+    if (Date.now() - armado < 5000) { armado = 0; acao(botao); } else { armado = Date.now(); avisar(t('deNovo')); }
+  });
+  return botao;
+};
+
 const escuroDoSistema = matchMedia('(prefers-color-scheme: dark)');
 export const aparencia = ({ tema, fonte, idioma }) => {
   const r = document.documentElement;

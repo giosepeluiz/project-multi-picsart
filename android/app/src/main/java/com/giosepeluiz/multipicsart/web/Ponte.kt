@@ -1,6 +1,8 @@
 package com.giosepeluiz.multipicsart.web
 
 import com.giosepeluiz.multipicsart.Central
+import com.giosepeluiz.multipicsart.camera.Espaco
+import com.giosepeluiz.multipicsart.camera.Espacos
 import com.giosepeluiz.multipicsart.dados.Config
 import com.giosepeluiz.multipicsart.dados.Falha
 import com.giosepeluiz.multipicsart.dados.Foto
@@ -73,9 +75,19 @@ class Ponte(private val central: Central) {
         "video_baixar" -> central.baixarVideo(d.getString("url"), limparNome(d.getString("nome"), 200) ?: "PicsArt.mp4")
         "compartilhar" -> central.compartilhar(imagens.original(conta, d.getString("url")))
         "visor_abrir" -> d.getJSONArray("urls").let { u -> central.verImagens(List(u.length().coerceAtMost(2)) { imagens.original(conta, u.getString(it)) }) }
+        // Câmera e galeria: a página diz onde cabe e lê só o arquivo que a pessoa acabou de escolher para ela
+        "referencia_espacos" -> central.espacosDaPagina(conta, espacos(d))
+        "referencia_parte" -> central.referencias.parte(conta, d.getInt("id"), d.getLong("inicio"))
+        "referencia_fim" -> central.referencias.fim(conta, d.getInt("id"))
         else -> falha("acao")
     }
 
+    private fun espacos(d: JSONObject): Espacos {
+        val l = d.getJSONArray("espacos")
+        return Espacos(List(l.length().coerceAtMost(20)) { l.getJSONObject(it) }.map { e ->
+            Espaco(e.getString("id").take(100), e.getString("tipo") == "video", limparNome(e.optString("nome"), 30).orEmpty(), e.numero("segundos")?.toInt()?.takeIf { it in 1..600 })
+        }, d.getBoolean("campo"))
+    }
     private fun config(d: JSONObject) = Config.de(d.optJSONObject("config")) ?: falha("config")
     private fun JSONObject.texto(k: String) = if (isNull(k)) null else getString(k)
     private fun JSONObject.numero(k: String) = if (isNull(k)) null else getLong(k)
